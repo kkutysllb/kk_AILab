@@ -1,0 +1,114 @@
+"""
+AILab FastAPI 主应用
+"""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.exceptions import RequestValidationError
+
+from app.core.config import settings
+from app.core.response import (
+    http_exception_handler,
+    validation_exception_handler,
+    generic_exception_handler
+)
+from app.api import auth, ml, dl, rl, llm, notebooks, websocket
+
+# 创建 FastAPI 应用
+app = FastAPI(
+    title="AILab API",
+    version="0.1.0",
+    description="AI 学习实验室后端 API - 多用户交互式学习平台",
+    docs_url="/docs",
+    redoc_url="/redoc"
+)
+
+# 注册错误处理
+app.add_exception_handler(StarletteHTTPException, http_exception_handler)
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(Exception, generic_exception_handler)
+
+# 配置 CORS
+# 开发模式：允许所有来源
+origins = ["*"] if settings.CORS_ORIGINS == "*" else settings.cors_origin_list
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True if origins != ["*"] else False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# 注册路由
+app.include_router(auth.router, prefix="/api")
+app.include_router(ml.router, prefix="/api/ml", tags=["Machine Learning"])
+app.include_router(dl.router, prefix="/api/dl", tags=["Deep Learning"])
+app.include_router(rl.router, prefix="/api/rl", tags=["Reinforcement Learning"])
+app.include_router(llm.router, prefix="/api/llm", tags=["Large Language Models"])
+app.include_router(notebooks.router, prefix="/api/notebooks", tags=["Notebooks"])
+
+# 注册 WebSocket 路由
+app.include_router(websocket.router)
+
+
+@app.get("/")
+def root():
+    """根路径"""
+    return {
+        "message": "AILab API is running",
+        "version": "0.1.0",
+        "docs": "/docs",
+        "features": [
+            "多用户认证",
+            "交互式实验",
+            "知识库管理",
+            "LLM 辅助学习",
+            "WebSocket 实时推送"
+        ]
+    }
+
+
+@app.get("/health")
+def health_check():
+    """健康检查接口"""
+    return {
+        "status": "healthy",
+        "model": settings.LLM_MODEL,
+        "web_search_enabled": settings.LLM_ENABLE_WEB_SEARCH,
+        "features": {
+            "auth": True,
+            "experiments": True,
+            "websocket": True,
+            "vector_search": True
+        }
+    }
+
+
+# 启动事件
+@app.on_event("startup")
+async def startup_event():
+    """应用启动时执行"""
+    # 初始化数据库
+    from app.models.database import init_db
+    init_db()
+    print("✅ Database initialized")
+    
+    # 初始化 Chroma
+    try:
+        from app.services.vector_store import init_chroma
+        init_chroma()
+    except Exception as e:
+        print(f"⚠️ Chroma initialization failed: {e}")
+    
+    print(f"🚀 AILab API started")
+    print(f"   Model: {settings.LLM_MODEL}")
+    print(f"   Docs: http://localhost:{settings.BACKEND_PORT}/docs")
+
+
+# 关闭事件
+@app.on_event("shutdown")
+async def shutdown_event():
+    """应用关闭时执行"""
+    print("👋 AILab API shutting down")
