@@ -105,13 +105,81 @@ export const notebookApi = {
 // ── LLM API ─────────────────────────────────────────────────────────────────
 
 export const llmApi = {
-  chat: (message: string, enableSearch?: boolean) => 
+  chat: (message: string, enableSearch?: boolean) =>
     api.post('/llm/chat', { message, enable_search: enableSearch }),
   generateKnowledgeDoc: (topic: string, content: string, language?: string) =>
     api.post('/llm/generate-knowledge-doc', { topic, content, language }),
   summarize: (content: string, maxLength?: number) =>
     api.post('/llm/summarize', { content, max_length: maxLength }),
   getConfig: () => api.get('/llm/config'),
+}
+
+// ── Knowledge API ───────────────────────────────────────────────────────────
+
+export const knowledgeApi = {
+  listArticles: (module: string, category?: string, difficulty?: string) => {
+    const params = new URLSearchParams()
+    if (category) params.append('category', category)
+    if (difficulty) params.append('difficulty', difficulty)
+    const query = params.toString()
+    return api.get(`/knowledge/list/${module}${query ? `?${query}` : ''}`)
+  },
+  getArticleDetail: (articleId: number) =>
+    api.get(`/knowledge/detail/${articleId}`),
+  appendToArticle: (articleId: number, content: string, question?: string) =>
+    api.post(`/knowledge/append/${articleId}`, { content, question }),
+  // 流式 Q&A 使用原生 Fetch（SSE 不支持 axios）
+  chatStream: (
+    articleId: number,
+    messages: { role: string; content: string }[],
+    onChunk: (text: string) => void,
+    onDone: () => void,
+    onError: (err: string) => void,
+    signal?: AbortSignal
+  ) => {
+    const token = (() => {
+      try {
+        const s = localStorage.getItem('auth-storage')
+        return s ? JSON.parse(s)?.state?.token : null
+      } catch { return null }
+    })()
+
+    fetch('http://localhost:8000/api/knowledge/chat/stream', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ article_id: articleId, messages }),
+      signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) { onError(`请求失败: ${res.status}`); return }
+        const reader = res.body!.getReader()
+        const decoder = new TextDecoder()
+        let buf = ''
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          buf += decoder.decode(value, { stream: true })
+          const lines = buf.split('\n')
+          buf = lines.pop() ?? ''
+          for (const line of lines) {
+            if (!line.startsWith('data: ')) continue
+            const data = line.slice(6).trim()
+            if (data === '[DONE]') { onDone(); return }
+            try {
+              const parsed = JSON.parse(data)
+              if (parsed.error) { onError(parsed.error); return }
+              if (parsed.content) onChunk(parsed.content)
+            } catch { /* 忽略解析错误 */ }
+          }
+        }
+      })
+      .catch((err) => {
+        if (err.name !== 'AbortError') onError(err.message)
+      })
+  },
 }
 
 export default api

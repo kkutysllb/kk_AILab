@@ -51,11 +51,10 @@
 }
 
 #root {
-  width: 1126px;
+  width: 100%;
   max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
+  margin: 0;
+  text-align: left;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
@@ -64,6 +63,26 @@
 
 body {
   margin: 0;
+}
+
+/* 全局细滚动条样式（深色主题） */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #374151;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4b5563;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #374151 transparent;
 }
 
 h1,
@@ -108,4 +127,176 @@ code {
   line-height: 135%;
   padding: 4px 8px;
   background: var(--code-bg);
+}
+
+/* Markdown 内容样式 */
+.markdown-content {
+  color: #e5e7eb;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.markdown-content h1 {
+  font-size: 32px;
+  font-weight: 600;
+  color: #f9fafb;
+  margin: 32px 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #374151;
+}
+
+.markdown-content h2 {
+  font-size: 26px;
+  font-weight: 600;
+  color: #f3f4f6;
+  margin: 28px 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #374151;
+}
+
+.markdown-content h3 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #f3f4f6;
+  margin: 24px 0 12px;
+}
+
+.markdown-content h4 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #f3f4f6;
+  margin: 20px 0 10px;
+}
+
+.markdown-content p {
+  margin: 12px 0;
+  color: #d1d5db;
+}
+
+.markdown-content ul,
+.markdown-content ol {
+  margin: 12px 0;
+  padding-left: 28px;
+  color: #d1d5db;
+}
+
+.markdown-content li {
+  margin: 6px 0;
+}
+
+.markdown-content code {
+  background: #374151;
+  color: #fbbf24;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+}
+
+.markdown-content pre {
+  margin: 0;
+}
+
+.markdown-content pre code {
+  background: transparent;
+  color: #e5e7eb;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  display: block;
+}
+
+.markdown-content blockquote {
+  border-left: 4px solid #6366f1;
+  padding-left: 16px;
+  margin: 16px 0;
+  color: #9ca3af;
+  font-style: italic;
+}
+
+.markdown-content a {
+  color: #60a5fa;
+  text-decoration: none;
+}
+
+.markdown-content a:hover {
+  text-decoration: underline;
+}
+
+.markdown-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+}
+
+.markdown-content th,
+.markdown-content td {
+  border: 1px solid #374151;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.markdown-content th {
+  background: #374151;
+  color: #f9fafb;
+  font-weight: 600;
+}
+
+.markdown-content td {
+  background: #1f2937;
+}
+
+.markdown-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  margin: 16px 0;
+}
+
+.markdown-content hr {
+  border: none;
+  border-top: 1px solid #374151;
+  margin: 24px 0;
+}
+
+/* 追加到知识库按钮 hover 效果 */
+.append-btn:hover {
+  opacity: 1 !important;
+  color: #60a5fa !important;
+}
+.markdown-content .katex {
+  color: #e2e8f0;
+  font-size: 1em;
+}
+
+/* 行内公式 */
+.markdown-content .katex-html {
+  white-space: normal;
+}
+
+/* 块级公式：加背景、居中、支持横向滚动 */
+.markdown-content .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 16px 20px;
+  margin: 20px 0;
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.markdown-content .katex-display > .katex {
+  font-size: 1.15em;
+}
+
+/* 防止全局 code 样式影响 KaTeX 内部元素 */
+.markdown-content .katex code,
+.markdown-content .katex-display code {
+  display: inline;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: inherit;
+  font-size: inherit;
 }
