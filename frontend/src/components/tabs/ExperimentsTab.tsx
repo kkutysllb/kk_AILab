@@ -31,7 +31,6 @@ export default function ExperimentsTab({
   onRefresh,
 }: ExperimentsTabProps) {
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [selectedExperiment, setSelectedExperiment] = useState<Experiment>()
   const [form] = Form.useForm()
 
   const handleCreateExperiment = async (values: any) => {
@@ -77,67 +76,112 @@ export default function ExperimentsTab({
   }
 
   return (
-    <div>
+    <div style={{ height: 'calc(100vh - 230px)', display: 'flex', flexDirection: 'column', width: '100%' }}>
       {/* 新建实验按钮 */}
-      <div style={{ marginBottom: 16 }}>
+      <div style={{ marginBottom: 20, flexShrink: 0 }}>
         <Button
           type="primary"
-          icon={<PlusOutlined />}
+          icon={<PlusOutlined style={{ fontSize: 15 }} />}
           onClick={() => setIsModalOpen(true)}
+          size="large"
+          style={{ fontSize: 15, height: 44 }}
         >
           新建实验
         </Button>
       </div>
 
       {/* 实验列表 */}
-      <List
-        grid={{ gutter: 16, xs: 1, sm: 2, lg: 3 }}
-        dataSource={experiments}
-        renderItem={(experiment) => {
+      <div style={{ flex: 1, overflow: 'auto', minHeight: 0, width: '100%' }}>
+        <List
+          grid={{
+            gutter: [20, 20],
+            xs: 1,
+            sm: 2,
+            md: 2,
+            lg: 3,
+            xl: 4,
+            xxl: 5,
+          }}
+          dataSource={experiments}
+          renderItem={(experiment) => {
           const status = statusMap[experiment.status] || statusMap.pending
           return (
             <List.Item>
               <Card
                 hoverable
+                style={{
+                  background: '#1f2937',
+                  border: '1px solid #374151',
+                  height: '100%',
+                  transition: 'all 0.3s',
+                }}
+                styles={{ body: { padding: '24px' } }}
                 actions={[
                   experiment.status === 'running' ? (
-                    <Button type="link" icon={<PauseCircleOutlined />}>
+                    <Button
+                      type="link"
+                      icon={<PauseCircleOutlined style={{ fontSize: 15 }} />}
+                      style={{ fontSize: 14 }}
+                    >
                       暂停
                     </Button>
                   ) : (
                     <Button
                       type="link"
-                      icon={<PlayCircleOutlined />}
+                      icon={<PlayCircleOutlined style={{ fontSize: 15 }} />}
                       onClick={() => handleRunExperiment(experiment)}
-                      disabled={experiment.status === 'running'}
+                      style={{ fontSize: 14 }}
                     >
                       运行
                     </Button>
                   ),
-                  <Button type="link" icon={<SettingOutlined />}>
+                  <Button
+                    type="link"
+                    icon={<SettingOutlined style={{ fontSize: 15 }} />}
+                    style={{ fontSize: 14 }}
+                  >
                     配置
                   </Button>,
-                  <Button type="link" danger icon={<DeleteOutlined />}>
+                  <Button
+                    type="link"
+                    danger
+                    icon={<DeleteOutlined style={{ fontSize: 15 }} />}
+                    style={{ fontSize: 14 }}
+                  >
                     删除
                   </Button>,
                 ]}
               >
                 <Card.Meta
                   title={
-                    <Space>
-                      {experiment.name}
+                    <Space style={{ marginBottom: 8 }}>
+                      <span style={{
+                        color: '#f9fafb',
+                        fontSize: 16,
+                        fontWeight: 600,
+                      }}>
+                        {experiment.name}
+                      </span>
                       <Badge status={status.color as any} text={status.text} />
                     </Space>
                   }
                   description={
                     <div>
-                      <p style={{ color: '#666', marginBottom: 8 }}>
+                      <p style={{
+                        color: '#9ca3af',
+                        marginBottom: 12,
+                        fontSize: 14,
+                        lineHeight: 1.6,
+                        minHeight: 44,
+                      }}>
                         {experiment.description || '暂无描述'}
                       </p>
-                      <Space>
-                        <Tag color={color}>{experiment.execution_mode || 'python'}</Tag>
+                      <Space wrap>
+                        <Tag color={color} style={{ fontSize: 12 }}>
+                          {experiment.execution_mode || 'python'}
+                        </Tag>
                         {experiment.config?.algorithm && (
-                          <Tag>{experiment.config.algorithm}</Tag>
+                          <Tag style={{ fontSize: 12 }}>{experiment.config.algorithm}</Tag>
                         )}
                       </Space>
                     </div>
@@ -148,6 +192,7 @@ export default function ExperimentsTab({
           )
         }}
       />
+      </div>
 
       {/* 新建实验弹窗 */}
       <Modal

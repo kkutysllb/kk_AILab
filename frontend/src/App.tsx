@@ -1,14 +1,11 @@
 import { useEffect } from 'react'
-import { BrowserRouter, Routes, Route, NavLink, Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { Layout, Menu, Avatar, Dropdown, message } from 'antd'
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import { Layout, Avatar, Dropdown, message, ConfigProvider, theme, Tooltip } from 'antd'
 import {
   RobotOutlined,
-  ExperimentOutlined,
-  ThunderboltOutlined,
-  StarOutlined,
   UserOutlined,
   LogoutOutlined,
-  HomeOutlined,
+  ArrowLeftOutlined,
 } from '@ant-design/icons'
 import Dashboard from './pages/Dashboard'
 import ML from './pages/ml'
@@ -20,14 +17,7 @@ import { useAuthStore } from './stores'
 import { authApi } from './api'
 import 'antd/dist/reset.css'
 
-const { Sider, Content, Header } = Layout
-
-const modules = [
-  { key: 'ml', label: '机器学习', icon: <ExperimentOutlined /> },
-  { key: 'dl', label: '深度学习', icon: <RobotOutlined /> },
-  { key: 'rl', label: '强化学习', icon: <ThunderboltOutlined /> },
-  { key: 'llm', label: '大模型 & Agent', icon: <StarOutlined /> },
-]
+const { Content, Header } = Layout
 
 // 认证保护组件
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -43,7 +33,6 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 // 布局组件 - 用于模块页面
 function ModuleLayout() {
   const navigate = useNavigate()
-  const location = useLocation()
   const { user, logout, setUser } = useAuthStore()
 
   // 获取当前用户信息
@@ -71,12 +60,6 @@ function ModuleLayout() {
 
   const userMenuItems = [
     {
-      key: 'home',
-      icon: <HomeOutlined />,
-      label: '返回首页',
-      onClick: () => navigate('/'),
-    },
-    {
       key: 'logout',
       icon: <LogoutOutlined />,
       label: '退出登录',
@@ -84,12 +67,8 @@ function ModuleLayout() {
     },
   ]
 
-  // 获取当前选中的菜单项
-  const currentPath = location.pathname.split('/')[1]
-  const currentModule = currentPath || ''
-
   return (
-    <Layout style={{ minHeight: '100vh' }}>
+    <Layout style={{ minHeight: '100vh', width: '100%' }}>
       <Header
         style={{
           display: 'flex',
@@ -98,11 +77,38 @@ function ModuleLayout() {
           padding: '0 24px',
           background: 'linear-gradient(90deg, #1a1a2e 0%, #16213e 100%)',
           height: 56,
+          width: '100%',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Tooltip title="返回系统地图">
+            <div
+              onClick={() => navigate('/')}
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 8,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                color: '#9ca3af',
+                border: '1px solid #374151',
+                transition: 'all 0.2s',
+              }}
+              onMouseEnter={e => {
+                (e.currentTarget as HTMLDivElement).style.color = '#f9fafb'
+                ;(e.currentTarget as HTMLDivElement).style.borderColor = '#6b7280'
+              }}
+              onMouseLeave={e => {
+                (e.currentTarget as HTMLDivElement).style.color = '#9ca3af'
+                ;(e.currentTarget as HTMLDivElement).style.borderColor = '#374151'
+              }}
+            >
+              <ArrowLeftOutlined style={{ fontSize: 14 }} />
+            </div>
+          </Tooltip>
           <div
-            onClick={() => navigate('/')}
             style={{
               width: 32,
               height: 32,
@@ -111,17 +117,11 @@ function ModuleLayout() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              cursor: 'pointer',
             }}
           >
             <RobotOutlined style={{ color: '#fff', fontSize: 18 }} />
           </div>
-          <span
-            onClick={() => navigate('/')}
-            style={{ color: '#fff', fontSize: 18, fontWeight: 700, cursor: 'pointer' }}
-          >
-            KK_AILab
-          </span>
+          <span style={{ color: '#fff', fontSize: 18, fontWeight: 700 }}>KK_AILab</span>
           <span style={{ color: '#6b7280', fontSize: 13, marginLeft: 8 }}>AI 学习实验室</span>
         </div>
 
@@ -133,44 +133,14 @@ function ModuleLayout() {
         </Dropdown>
       </Header>
 
-      <Layout>
-        <Sider
-          width={220}
-          style={{
-            background: '#1f2937',
-            borderRight: '1px solid #374151',
-          }}
-        >
-          <Menu
-            mode="inline"
-            selectedKeys={[currentModule]}
-            style={{
-              height: '100%',
-              borderRight: 0,
-              background: 'transparent',
-              color: '#9ca3af',
-            }}
-            items={[
-              {
-                key: '',
-                icon: <HomeOutlined />,
-                label: <NavLink to="/">系统地图</NavLink>,
-              },
-              ...modules.map((m) => ({
-                key: m.key,
-                icon: m.icon,
-                label: <NavLink to={`/${m.key}`}>{m.label}</NavLink>,
-              })),
-            ]}
-          />
-        </Sider>
-
+      <Layout style={{ width: '100%' }}>
         <Content
           style={{
             background: '#111827',
             minHeight: 'calc(100vh - 56px)',
             padding: 0,
             overflow: 'auto',
+            width: '100%',
           }}
         >
           <Routes>
@@ -187,6 +157,35 @@ function ModuleLayout() {
 
 export default function App() {
   return (
+    <ConfigProvider
+      theme={{
+        algorithm: theme.darkAlgorithm,
+        token: {
+          colorBgContainer: '#1f2937',
+          colorBgElevated: '#1f2937',
+          colorBorder: '#374151',
+          colorBorderSecondary: '#374151',
+          colorText: '#e5e7eb',
+          colorTextSecondary: '#9ca3af',
+          colorTextTertiary: '#6b7280',
+          colorBgLayout: '#111827',
+          borderRadius: 8,
+        },
+        components: {
+          Menu: {
+            itemBg: 'transparent',
+            itemColor: '#9ca3af',
+            itemSelectedColor: '#f9fafb',
+            itemHoverColor: '#e5e7eb',
+          },
+          Tabs: {
+            inkBarColor: 'var(--module-color, #00d4ff)',
+            itemActiveColor: 'var(--module-color, #00d4ff)',
+            itemSelectedColor: 'var(--module-color, #00d4ff)',
+          },
+        },
+      }}
+    >
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
@@ -208,5 +207,6 @@ export default function App() {
         />
       </Routes>
     </BrowserRouter>
+    </ConfigProvider>
   )
 }

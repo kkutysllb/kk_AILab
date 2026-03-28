@@ -117,7 +117,7 @@ export default function KnowledgeBaseTab({
   }
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0, width: '100%' }}>
+    <div style={{ height: 'calc(100vh - 230px)', display: 'flex', flexDirection: 'column', width: '100%' }}>
       {/* 搜索和筛选 */}
       <Card style={{
         marginBottom: 20,

@@ -1,17 +1,18 @@
 /**
  * 知识点讲解 Tab
- * 左侧：课程大纲树（从知识库文章动态构建）
- * 右上：知识库文档内容（Markdown 渲染）
- * 右下：Q&A 对话区（流式 LLM，可将回复追加到知识库）
+ *
+ * 布局：左侧树（固定宽度可滚动）+ 右侧单列滚动区
+ *   右侧：文档标题（sticky top）→ 文档正文 → 分隔线 → 对话消息 → 输入框（sticky bottom）
+ *
+ * 不依赖任何 height:100% 链路，用固定 calc 高度 + 单列自然流解决所有布局问题。
  */
 
 import { useState, useRef, useEffect, useCallback } from 'react'
-import {
-  Tree, Empty, Button, Input, Spin, Tooltip, message, Tag,
-} from 'antd'
+import { Tree, Empty, Button, Input, Spin, Tooltip, message, Tag } from 'antd'
 import {
   SendOutlined, PlusCircleOutlined, LoadingOutlined,
   BookOutlined, MessageOutlined, UserOutlined, RobotOutlined,
+  MenuFoldOutlined, MenuUnfoldOutlined,
 } from '@ant-design/icons'
 import type { TreeDataNode } from 'antd'
 import ReactMarkdown from 'react-markdown'
@@ -22,12 +23,15 @@ import 'katex/dist/katex.min.css'
 import { knowledgeApi } from '../../api'
 import type { KnowledgeArticle } from '../../types'
 
-// ── 类型定义 ──────────────────────────────────────────────────────────────────
+// ── 常量：页面固定高度之和（nav 56 + 模块标题区 88 + tab bar 46 + 内容 padding 40）
+const FIXED_HEIGHT = 230
+
+// ── 类型 ─────────────────────────────────────────────────────────────────────
 
 interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
-  streaming?: boolean  // 正在流式输出中
+  streaming?: boolean
 }
 
 interface KnowledgeTabProps {
@@ -38,26 +42,20 @@ interface KnowledgeTabProps {
 
 // ── 工具函数 ──────────────────────────────────────────────────────────────────
 
-/** 从 file_path 提取分类目录名，去除前缀序号 */
 function parsePath(filePath: string | undefined) {
   if (!filePath) return { category: 'other', categoryDisplay: '未分类' }
   const parts = filePath.split('/')
-  // file_path 格式: ml/01_基础概念/01_什么是机器学习.md
   const category = parts.length >= 3 ? parts[1] : 'other'
-  const categoryDisplay = category.replace(/^\d+_/, '')
-  return { category, categoryDisplay }
+  return { category, categoryDisplay: category.replace(/^\d+_/, '') }
 }
 
-/** 从知识库文章列表构建树形结构 */
-function buildTreeFromArticles(articles: KnowledgeArticle[]): TreeDataNode[] {
+function buildTree(articles: KnowledgeArticle[]): TreeDataNode[] {
   const groups: Record<string, { display: string; items: KnowledgeArticle[] }> = {}
-
-  articles.forEach((article) => {
-    const { category, categoryDisplay } = parsePath(article.file_path)
+  articles.forEach((a) => {
+    const { category, categoryDisplay } = parsePath(a.file_path)
     if (!groups[category]) groups[category] = { display: categoryDisplay, items: [] }
-    groups[category].items.push(article)
+    groups[category].items.push(a)
   })
-
   return Object.entries(groups)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([cat, { display, items }]) => ({
@@ -66,19 +64,18 @@ function buildTreeFromArticles(articles: KnowledgeArticle[]): TreeDataNode[] {
       selectable: false,
       children: items
         .sort((a, b) => a.file_path.localeCompare(b.file_path))
-        .map((article) => ({
-          title: <span style={{ fontSize: 14, color: '#9ca3af' }}>{article.title}</span>,
-          key: `article-${article.id}`,
+        .map((a) => ({
+          title: <span style={{ fontSize: 14, color: '#9ca3af' }}>{a.title}</span>,
+          key: `article-${a.id}`,
           isLeaf: true,
         })),
     }))
 }
 
-// ── 代码块组件（带复制） ───────────────────────────────────────────────────────
+// ── 子组件 ────────────────────────────────────────────────────────────────────
 
-function CodeBlock({ inline, className, children, ...props }: any) {
-  const code = String(children).replace(/\n$/, '')
-  if (inline) return <code className={className} {...props}>{children}</code>
+function CodeBlock({ inline, className, children }: any) {
+  if (inline) return <code className={className}>{children}</code>
   return (
     <pre style={{
       background: '#111827', border: '1px solid #374151', borderRadius: 8,
@@ -91,9 +88,7 @@ function CodeBlock({ inline, className, children, ...props }: any) {
   )
 }
 
-// ── Markdown 渲染器（共用） ────────────────────────────────────────────────────
-
-function MarkdownRenderer({ content }: { content: string }) {
+function MD({ content }: { content: string }) {
   return (
     <div className="markdown-content">
       <ReactMarkdown
@@ -109,19 +104,19 @@ function MarkdownRenderer({ content }: { content: string }) {
 
 // ── 主组件 ────────────────────────────────────────────────────────────────────
 
-export default function KnowledgeTab({ module, color, articles }: KnowledgeTabProps) {
+export default function KnowledgeTab({ color, articles }: KnowledgeTabProps) {
   const [selectedArticleId, setSelectedArticleId] = useState<number | null>(null)
-  const [articleContent, setArticleContent] = useState<string>('')
+  const [articleContent, setArticleContent] = useState('')
   const [loadingArticle, setLoadingArticle] = useState(false)
   const [expandedKeys, setExpandedKeys] = useState<string[]>([])
-
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([])
   const [inputValue, setInputValue] = useState('')
   const [chatLoading, setChatLoading] = useState(false)
 
-  const chatContainerRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
-  const treeData = buildTreeFromArticles(articles)
+  const treeData = buildTree(articles)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
 
   // 默认展开第一个分类
   useEffect(() => {
@@ -130,28 +125,26 @@ export default function KnowledgeTab({ module, color, articles }: KnowledgeTabPr
     }
   }, [treeData.length])
 
-  // 在聊天容器内部滚动到底部（不影响外层页面）
+  // 新消息时滚动到底部
   useEffect(() => {
-    const container = chatContainerRef.current
-    if (container) container.scrollTop = container.scrollHeight
+    const el = scrollRef.current
+    if (el) el.scrollTop = el.scrollHeight
   }, [chatMessages])
 
-  // 选择知识点节点
   const handleSelect = async (keys: React.Key[]) => {
-    if (keys.length === 0) return
     const key = keys[0] as string
-    if (!key.startsWith('article-')) return
-
+    if (!key?.startsWith('article-')) return
     const articleId = parseInt(key.replace('article-', ''), 10)
     if (articleId === selectedArticleId) return
 
+    abortRef.current?.abort()
     setSelectedArticleId(articleId)
     setArticleContent('')
     setChatMessages([])
     setLoadingArticle(true)
 
-    // 中止上一次流式请求
-    abortRef.current?.abort()
+    // 切换文章时滚回顶部
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
 
     try {
       const res = await knowledgeApi.getArticleDetail(articleId)
@@ -168,38 +161,29 @@ export default function KnowledgeTab({ module, color, articles }: KnowledgeTabPr
     }
   }
 
-  // 发送消息
   const handleSend = useCallback(() => {
     const text = inputValue.trim()
     if (!text || chatLoading || selectedArticleId === null) return
 
     const userMsg: ChatMessage = { role: 'user', content: text }
     const assistantMsg: ChatMessage = { role: 'assistant', content: '', streaming: true }
-
     setChatMessages((prev) => [...prev, userMsg, assistantMsg])
     setInputValue('')
     setChatLoading(true)
 
-    // 构建发送给后端的历史（不含当前刚加的 assistant 占位）
-    const history = [...chatMessages, userMsg].map((m) => ({
-      role: m.role,
-      content: m.content,
-    }))
-
+    const history = [...chatMessages, userMsg].map((m) => ({ role: m.role, content: m.content }))
     const ctrl = new AbortController()
     abortRef.current = ctrl
-
-    let accumulated = ''
+    let acc = ''
 
     knowledgeApi.chatStream(
-      selectedArticleId,
-      history,
+      selectedArticleId, history,
       (chunk) => {
-        accumulated += chunk
+        acc += chunk
         setChatMessages((prev) => {
           const updated = [...prev]
           const last = updated[updated.length - 1]
-          if (last?.streaming) updated[updated.length - 1] = { ...last, content: accumulated }
+          if (last?.streaming) updated[updated.length - 1] = { ...last, content: acc }
           return updated
         })
       },
@@ -222,15 +206,9 @@ export default function KnowledgeTab({ module, color, articles }: KnowledgeTabPr
     )
   }, [inputValue, chatLoading, selectedArticleId, chatMessages])
 
-  // 追加 AI 回复到知识库
   const handleAppend = async (msg: ChatMessage, index: number) => {
     if (selectedArticleId === null) return
-    // 找到该消息之前最近的用户提问
-    const question = [...chatMessages]
-      .slice(0, index)
-      .reverse()
-      .find((m) => m.role === 'user')?.content
-
+    const question = [...chatMessages].slice(0, index).reverse().find((m) => m.role === 'user')?.content
     try {
       await knowledgeApi.appendToArticle(selectedArticleId, msg.content, question)
       message.success('已追加到知识库')
@@ -240,56 +218,99 @@ export default function KnowledgeTab({ module, color, articles }: KnowledgeTabPr
   }
 
   const selectedArticle = articles.find((a) => a.id === selectedArticleId)
+  const containerH = `calc(100vh - ${FIXED_HEIGHT}px)`
 
   return (
-    <div style={{ display: 'flex', gap: 16, height: '100%', minHeight: 0, overflow: 'hidden' }}>
-      {/* ── 左侧课程大纲树 ── */}
-      <div style={{
-        width: 260, flexShrink: 0, minHeight: 0, overflow: 'auto',
-        background: '#1f2937', border: '1px solid #374151',
-        borderRadius: 8, padding: '16px 12px',
-      }}>
-        <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BookOutlined style={{ color, fontSize: 16 }} />
-          <span style={{ color: '#f9fafb', fontWeight: 600, fontSize: 15 }}>课程大纲</span>
-          <Tag style={{
-            marginLeft: 'auto', background: `${color}20`,
-            border: `1px solid ${color}40`, color, fontSize: 11,
-          }}>
-            {articles.length} 篇
-          </Tag>
-        </div>
+    <div style={{ display: 'flex', gap: 16, height: containerH }}>
 
-        {treeData.length > 0 ? (
-          <Tree
-            treeData={treeData}
-            expandedKeys={expandedKeys}
-            onExpand={(keys) => setExpandedKeys(keys as string[])}
-            selectedKeys={selectedArticleId ? [`article-${selectedArticleId}`] : []}
-            onSelect={handleSelect}
-            style={{ background: 'transparent' }}
-          />
+      {/* ── 左侧：课程大纲树（可收起）── */}
+      <div style={{
+        width: sidebarCollapsed ? 40 : 260,
+        flexShrink: 0, height: '100%',
+        transition: 'width 0.25s ease',
+        position: 'relative',
+        overflow: 'hidden',
+        background: '#1f2937', border: '1px solid #374151', borderRadius: 8,
+        boxSizing: 'border-box',
+      }}>
+        {/* 收起时：只显示展开按钮 */}
+        {sidebarCollapsed ? (
+          <div style={{
+            height: '100%', display: 'flex', flexDirection: 'column',
+            alignItems: 'center', paddingTop: 12, gap: 16,
+          }}>
+            <Tooltip title="展开大纲" placement="right">
+              <Button
+                type="text" size="small"
+                icon={<MenuUnfoldOutlined style={{ fontSize: 16, color: '#9ca3af' }} />}
+                onClick={() => setSidebarCollapsed(false)}
+              />
+            </Tooltip>
+            {/* 竖排标题 */}
+            <span style={{
+              writingMode: 'vertical-rl', color: '#4b5563', fontSize: 12,
+              letterSpacing: 2, userSelect: 'none',
+            }}>
+              课程大纲
+            </span>
+          </div>
         ) : (
-          <Empty
-            description={<span style={{ color: '#6b7280', fontSize: 13 }}>暂无知识文档</span>}
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-          />
+          /* 展开时：完整内容 */
+          <div style={{ height: '100%', overflow: 'auto', padding: '16px 12px' }}>
+            {/* 标题栏 */}
+            <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <BookOutlined style={{ color, fontSize: 16 }} />
+              <span style={{ color: '#f9fafb', fontWeight: 600, fontSize: 15 }}>课程大纲</span>
+              <Tag style={{
+                marginLeft: 'auto', background: `${color}20`,
+                border: `1px solid ${color}40`, color, fontSize: 11,
+              }}>
+                {articles.length} 篇
+              </Tag>
+              <Tooltip title="收起大纲" placement="right">
+                <Button
+                  type="text" size="small"
+                  icon={<MenuFoldOutlined style={{ fontSize: 14, color: '#6b7280' }} />}
+                  onClick={() => setSidebarCollapsed(true)}
+                />
+              </Tooltip>
+            </div>
+
+            {/* 树形导航 */}
+            {treeData.length > 0 ? (
+              <Tree
+                treeData={treeData}
+                expandedKeys={expandedKeys}
+                onExpand={(keys) => setExpandedKeys(keys as string[])}
+                selectedKeys={selectedArticleId ? [`article-${selectedArticleId}`] : []}
+                onSelect={handleSelect}
+                style={{ background: 'transparent' }}
+              />
+            ) : (
+              <Empty
+                description={<span style={{ color: '#6b7280', fontSize: 13 }}>暂无知识文档</span>}
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+              />
+            )}
+          </div>
         )}
       </div>
 
-      {/* ── 右侧主区域 ── */}
+      {/* ── 右侧：单列滚动区 ── */}
       {selectedArticle ? (
-        /* position:relative flex item → absolute 内层获得确定尺寸 */
-        <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+        <div
+          ref={scrollRef}
+          style={{
+            flex: 1, minWidth: 0, height: '100%',
+            overflowY: 'auto', position: 'relative',
+          }}
+        >
+          {/* 文档标题：sticky 顶部 */}
           <div style={{
-            position: 'absolute', inset: 0,
-            display: 'flex', flexDirection: 'column', gap: 12,
-          }}>
-          {/* 文档标题栏 */}
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0,
-            padding: '10px 16px', background: '#1f2937',
-            border: '1px solid #374151', borderRadius: 8,
+            position: 'sticky', top: 0, zIndex: 10,
+            display: 'flex', alignItems: 'center', gap: 10,
+            padding: '10px 16px', marginBottom: 12,
+            background: '#111827', borderBottom: '1px solid #374151',
           }}>
             <BookOutlined style={{ color, fontSize: 16 }} />
             <span style={{ color: '#f9fafb', fontWeight: 600, fontSize: 16 }}>
@@ -300,49 +321,45 @@ export default function KnowledgeTab({ module, color, articles }: KnowledgeTabPr
             ))}
           </div>
 
-          {/* 上区：文档内容（比例 6）*/}
+          {/* 文档正文 */}
           <div style={{
-            flex: 6, minHeight: 0, overflow: 'auto',
             background: '#1f2937', border: '1px solid #374151',
-            borderRadius: 8, padding: '20px 24px',
+            borderRadius: 8, padding: '20px 24px', marginBottom: 12,
           }}>
             {loadingArticle ? (
-              <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 60 }}>
+              <div style={{ textAlign: 'center', padding: '60px 0' }}>
                 <Spin size="large" />
               </div>
             ) : (
-              <MarkdownRenderer content={articleContent} />
+              <MD content={articleContent} />
             )}
           </div>
 
-          {/* 下区：Q&A 对话（比例 4）*/}
+          {/* Q&A 区域 */}
           <div style={{
-            flex: 4, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden',
-            background: '#1f2937', border: '1px solid #374151', borderRadius: 8,
+            background: '#1f2937', border: '1px solid #374151',
+            borderRadius: 8, overflow: 'hidden',
           }}>
-            {/* 对话区标题 */}
+            {/* Q&A 标题 */}
             <div style={{
               padding: '10px 16px', borderBottom: '1px solid #374151',
-              display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0,
+              display: 'flex', alignItems: 'center', gap: 8,
             }}>
               <MessageOutlined style={{ color, fontSize: 14 }} />
               <span style={{ color: '#9ca3af', fontSize: 13 }}>与 AI 讨论这个知识点</span>
               <span style={{ marginLeft: 'auto', color: '#4b5563', fontSize: 12 }}>
-                点击 <PlusCircleOutlined /> 可将 AI 回复追加到知识库
+                点击 <PlusCircleOutlined /> 可将回复追加到知识库
               </span>
             </div>
 
-            {/* 消息列表 */}
-            <div
-              ref={chatContainerRef}
-              style={{ flex: 1, overflow: 'auto', padding: '12px 16px', minHeight: 0 }}
-            >
-              {chatMessages.map((msg, index) => (                <div key={index} style={{
+            {/* 对话消息（自然流，不限高） */}
+            <div style={{ padding: '12px 16px' }}>
+              {chatMessages.map((msg, index) => (
+                <div key={index} style={{
                   display: 'flex', gap: 10, marginBottom: 16,
                   flexDirection: msg.role === 'user' ? 'row-reverse' : 'row',
                   alignItems: 'flex-start',
                 }}>
-                  {/* 头像 */}
                   <div style={{
                     width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
                     background: msg.role === 'user' ? `${color}30` : '#374151',
@@ -352,8 +369,6 @@ export default function KnowledgeTab({ module, color, articles }: KnowledgeTabPr
                       ? <UserOutlined style={{ fontSize: 14, color }} />
                       : <RobotOutlined style={{ fontSize: 14, color: '#9ca3af' }} />}
                   </div>
-
-                  {/* 消息气泡 */}
                   <div style={{
                     maxWidth: '80%', position: 'relative',
                     background: msg.role === 'user' ? `${color}18` : '#111827',
@@ -361,31 +376,24 @@ export default function KnowledgeTab({ module, color, articles }: KnowledgeTabPr
                     borderRadius: msg.role === 'user' ? '12px 4px 12px 12px' : '4px 12px 12px 12px',
                     padding: '10px 14px',
                   }}>
-                    {msg.streaming && !msg.content ? (
-                      <LoadingOutlined style={{ color: '#6b7280' }} />
-                    ) : msg.role === 'assistant' ? (
-                      <MarkdownRenderer content={msg.content} />
-                    ) : (
-                      <span style={{ color: '#e5e7eb', fontSize: 14, lineHeight: 1.7 }}>
-                        {msg.content}
-                      </span>
-                    )}
+                    {msg.streaming && !msg.content
+                      ? <LoadingOutlined style={{ color: '#6b7280' }} />
+                      : msg.role === 'assistant'
+                        ? <MD content={msg.content} />
+                        : <span style={{ color: '#e5e7eb', fontSize: 14, lineHeight: 1.7 }}>{msg.content}</span>
+                    }
                     {msg.streaming && <LoadingOutlined style={{ marginLeft: 6, color: '#6b7280' }} />}
-
-                    {/* 追加到知识库按钮（AI 消息，非流式中） */}
                     {msg.role === 'assistant' && !msg.streaming && index > 0 && (
                       <Tooltip title="追加到知识库" placement="top">
                         <Button
-                          type="text"
-                          size="small"
+                          type="text" size="small"
                           icon={<PlusCircleOutlined />}
                           onClick={() => handleAppend(msg, index)}
+                          className="append-btn"
                           style={{
                             position: 'absolute', top: 4, right: 4,
-                            color: '#4b5563', fontSize: 13,
-                            opacity: 0.6,
+                            color: '#4b5563', fontSize: 13, opacity: 0.6,
                           }}
-                          className="append-btn"
                         />
                       </Tooltip>
                     )}
@@ -394,10 +402,13 @@ export default function KnowledgeTab({ module, color, articles }: KnowledgeTabPr
               ))}
             </div>
 
-            {/* 输入区 */}
+            {/* 输入框：sticky 底部 */}
             <div style={{
-              padding: '12px 16px', borderTop: '1px solid #374151',
-              display: 'flex', gap: 10, flexShrink: 0, alignItems: 'flex-end',
+              position: 'sticky', bottom: 0, zIndex: 10,
+              padding: '12px 16px',
+              borderTop: '1px solid #374151',
+              background: '#1f2937',
+              display: 'flex', gap: 10, alignItems: 'flex-end',
             }}>
               <Input.TextArea
                 value={inputValue}
@@ -407,7 +418,10 @@ export default function KnowledgeTab({ module, color, articles }: KnowledgeTabPr
                 }}
                 placeholder="输入问题与 AI 讨论（Enter 发送，Shift+Enter 换行）"
                 autoSize={{ minRows: 1, maxRows: 4 }}
-                style={{ flex: 1, background: '#111827', border: '1px solid #374151', color: '#e5e7eb', fontSize: 14 }}
+                style={{
+                  flex: 1, background: '#111827',
+                  border: '1px solid #374151', color: '#e5e7eb', fontSize: 14,
+                }}
                 disabled={chatLoading}
               />
               <Button
@@ -421,12 +435,14 @@ export default function KnowledgeTab({ module, color, articles }: KnowledgeTabPr
               </Button>
             </div>
           </div>
-          </div>
+
+          {/* 底部留白，防止输入框遮住最后一条消息 */}
+          <div style={{ height: 16 }} />
         </div>
       ) : (
-        /* 未选择知识点时的提示 */
         <div style={{
-          flex: 1, background: '#1f2937', border: '1px solid #374151', borderRadius: 8,
+          flex: 1, height: '100%',
+          background: '#1f2937', border: '1px solid #374151', borderRadius: 8,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
           <Empty

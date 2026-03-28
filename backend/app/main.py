@@ -13,7 +13,7 @@ from app.core.response import (
     validation_exception_handler,
     generic_exception_handler
 )
-from app.api import auth, ml, dl, rl, llm, notebooks, websocket
+from app.api import auth, ml, dl, rl, llm, notebooks, websocket, knowledge
 
 # 创建 FastAPI 应用
 app = FastAPI(
@@ -48,6 +48,7 @@ app.include_router(dl.router, prefix="/api/dl", tags=["Deep Learning"])
 app.include_router(rl.router, prefix="/api/rl", tags=["Reinforcement Learning"])
 app.include_router(llm.router, prefix="/api/llm", tags=["Large Language Models"])
 app.include_router(notebooks.router, prefix="/api/notebooks", tags=["Notebooks"])
+app.include_router(knowledge.router, prefix="/api/knowledge", tags=["Knowledge Base"])
 
 # 注册 WebSocket 路由
 app.include_router(websocket.router)

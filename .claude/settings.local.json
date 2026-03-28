@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(find /home/libing/kk_Projects/kk_AILab -maxdepth 3 -type d -not -path */node_modules/* -not -path */__pycache__/*)"
+      "Bash(find /home/libing/kk_Projects/kk_AILab -maxdepth 3 -type d -not -path */node_modules/* -not -path */__pycache__/*)",
+      "Bash(python:*)",
+      "mcp__ide__getDiagnostics"
     ]
   }
 }

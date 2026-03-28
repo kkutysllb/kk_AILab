@@ -9,13 +9,11 @@ import ReactECharts from 'echarts-for-react'
 import type { Experiment } from '../../types'
 
 interface AnalysisTabProps {
-  module: string
   experiments: Experiment[]
   color: string
 }
 
 export default function AnalysisTab({
-  module,
   experiments,
   color,
 }: AnalysisTabProps) {
@@ -33,12 +31,14 @@ export default function AnalysisTab({
   ]
 
   const statusChartOption = {
-    tooltip: { trigger: 'item' },
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'item', backgroundColor: '#1f2937', borderColor: '#374151', textStyle: { color: '#e5e7eb' } },
     series: [
       {
         type: 'pie',
         radius: '60%',
         data: statusData,
+        label: { color: '#9ca3af' },
         emphasis: {
           itemStyle: {
             shadowBlur: 10,
@@ -52,68 +52,127 @@ export default function AnalysisTab({
 
   if (experiments.length === 0) {
     return (
-      <Card>
-        <Empty description="暂无实验记录，请先创建并运行实验" />
-      </Card>
+      <div style={{
+        height: 'calc(100vh - 230px)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: '#1f2937', border: '1px solid #374151', borderRadius: 8,
+      }}>
+        <Empty
+          description={<span style={{ fontSize: 15, color: '#9ca3af' }}>暂无实验记录，请先创建并运行实验</span>}
+          style={{ padding: '80px 0' }}
+        />
+      </div>
     )
   }
 
   return (
-    <div>
+    <div style={{ height: 'calc(100vh - 230px)', display: 'flex', flexDirection: 'column', width: '100%' }}>
       {/* 实验选择器 */}
-      <Card style={{ marginBottom: 16 }}>
-        <Space>
-          <span>选择实验进行对比:</span>
+      <Card style={{
+        marginBottom: 20,
+        background: '#1f2937',
+        border: '1px solid #374151',
+        flexShrink: 0,
+      }}>
+        <Space size="middle" wrap>
+          <span style={{ color: '#9ca3af', fontSize: 14, fontWeight: 500 }}>选择实验进行对比:</span>
           <Select
             mode="multiple"
-            style={{ width: 400 }}
+            style={{ minWidth: 400 }}
             placeholder="选择要对比的实验"
+            size="large"
             options={completedExperiments.map((e) => ({
               value: e.id,
               label: e.name,
             }))}
           />
-          <Button type="primary" icon={<SwapOutlined />}>
+          <Button
+            type="primary"
+            icon={<SwapOutlined style={{ fontSize: 15 }} />}
+            size="large"
+            style={{ fontSize: 15 }}
+          >
             对比分析
           </Button>
-          <Button icon={<DownloadOutlined />}>导出报告</Button>
+          <Button
+            icon={<DownloadOutlined style={{ fontSize: 15 }} />}
+            size="large"
+            style={{ fontSize: 15 }}
+          >
+            导出报告
+          </Button>
         </Space>
       </Card>
 
       {/* 实验统计 */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        <Card title="实验状态分布">
-          <ReactECharts option={statusChartOption} style={{ height: 300 }} />
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))',
+        gap: 20,
+        flex: 1,
+        overflow: 'auto',
+        minHeight: 0,
+        width: '100%',
+        alignContent: 'start',
+      }}>
+        <Card
+          title={<span style={{ fontSize: 16, fontWeight: 600 }}>实验状态分布</span>}
+          style={{
+            background: '#1f2937',
+            border: '1px solid #374151',
+          }}
+        >
+          <ReactECharts option={statusChartOption} style={{ height: 350 }} />
         </Card>
 
-        <Card title="实验列表">
+        <Card
+          title={<span style={{ fontSize: 16, fontWeight: 600 }}>实验列表</span>}
+          style={{
+            background: '#1f2937',
+            border: '1px solid #374151',
+            maxHeight: 600,
+            overflow: 'auto',
+          }}
+        >
           {completedExperiments.length > 0 ? (
             <div>
               {completedExperiments.map((exp) => (
                 <div
                   key={exp.id}
                   style={{
-                    padding: '12px 0',
-                    borderBottom: '1px solid #f0f0f0',
+                    padding: '16px 0',
+                    borderBottom: '1px solid #374151',
                   }}
                 >
-                  <div style={{ fontWeight: 500 }}>{exp.name}</div>
-                  <div style={{ color: '#666', fontSize: 12 }}>
+                  <div style={{
+                    fontWeight: 600,
+                    color: '#f9fafb',
+                    fontSize: 15,
+                    marginBottom: 8,
+                  }}>
+                    {exp.name}
+                  </div>
+                  <div style={{
+                    color: '#9ca3af',
+                    fontSize: 13,
+                    marginBottom: 8,
+                  }}>
                     状态: {exp.status} | 创建:{' '}
                     {new Date(exp.created_at).toLocaleDateString()}
                   </div>
                   {exp.metrics && (
-                    <div style={{ marginTop: 4 }}>
+                    <div style={{ marginTop: 8 }}>
                       {Object.entries(exp.metrics).map(([key, value]) => (
                         <span
                           key={key}
                           style={{
-                            marginRight: 16,
-                            fontSize: 12,
+                            marginRight: 20,
+                            fontSize: 13,
                             color: color,
+                            fontWeight: 500,
                           }}
                         >
-                          {key}: {value as string}
+                          {key}: {String(value)}
                         </span>
                       ))}
                     </div>
@@ -122,7 +181,10 @@ export default function AnalysisTab({
               ))}
             </div>
           ) : (
-            <Empty description="暂无已完成的实验" />
+            <Empty
+              description={<span style={{ fontSize: 14, color: '#9ca3af' }}>暂无已完成的实验</span>}
+              style={{ padding: '60px 0' }}
+            />
           )}
         </Card>
       </div>
