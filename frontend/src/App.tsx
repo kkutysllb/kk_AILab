@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
-import { Layout, Avatar, Dropdown, message, ConfigProvider, theme, Tooltip } from 'antd'
+import { Layout, Avatar, Dropdown, message, ConfigProvider, App as AntApp, theme, Tooltip } from 'antd'
 import {
   RobotOutlined,
   UserOutlined,
@@ -186,6 +186,7 @@ export default function App() {
         },
       }}
     >
+    <AntApp>
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
@@ -207,6 +208,7 @@ export default function App() {
         />
       </Routes>
     </BrowserRouter>
+    </AntApp>
     </ConfigProvider>
   )
 }

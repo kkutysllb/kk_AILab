@@ -91,7 +91,18 @@ export const moduleApi = {
   getExperiment: (module: string, id: number) => api.get(`/${module}/experiments/${id}`),
   createExperiment: (module: string, data: any) => api.post(`/${module}/experiments`, data),
   runExperiment: (module: string, id: number) => api.post(`/${module}/experiments/${id}/run`),
+  deleteExperiment: (module: string, id: number) => api.delete(`/${module}/experiments/${id}`),
   getResults: (module: string, id: number) => api.get(`/${module}/experiments/${id}/results`),
+  uploadDataset: (module: string, file: File) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    return api.post(`/${module}/upload/dataset`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
+  uploadScript: (module: string, file: File) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    return api.post(`/${module}/upload/script`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
 }
 
 // ── Notebook API ────────────────────────────────────────────────────────────

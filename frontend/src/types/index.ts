@@ -4,11 +4,55 @@ export interface Experiment {
   name: string
   description: string
   notebook_path: string
-  metrics: Record<string, number>
+  metrics: Record<string, number> | null
   status: 'pending' | 'running' | 'paused' | 'done' | 'failed' | 'cancelled'
   execution_mode?: string
   config?: Record<string, any>
   created_at: string
+}
+
+export interface ExperimentRunResult {
+  id: number
+  status: string
+  metrics: Record<string, number>
+  visualization: ExperimentVisualization
+  model_info: Record<string, any>
+  analysis_data?: {
+    train_metrics: Record<string, number>
+    test_metrics: Record<string, number>
+    residuals: {
+      train: number[]
+      test: number[]
+    }
+    predictions: {
+      train: {
+        y_true: number[]
+        y_pred: number[]
+      }
+      test: {
+        y_true: number[]
+        y_pred: number[]
+      }
+    }
+  }
+}
+
+export interface ExperimentVisualization {
+  type: 'regression' | 'confusion_matrix' | 'feature_importance' | 'clusters'
+  // regression
+  scatter?: [number, number][]
+  fit_line?: [number, number][]
+  residuals?: number[]
+  // confusion_matrix
+  matrix?: number[][]
+  labels?: string[]
+  // feature_importance
+  features?: string[]
+  importances?: number[]
+  // clusters
+  clusters?: [number, number][][]
+  centers?: [number, number][]
+  n_clusters?: number
 }
 
 export interface KnowledgeArticle {

@@ -71,7 +71,7 @@ function ModuleCard({ title, subtitle, description, icon, color, gradient, path,
             <Progress
               percent={progress}
               strokeColor={color}
-              trailColor="rgba(255,255,255,0.1)"
+              railColor="rgba(255,255,255,0.1)"
               showInfo={false}
               size="small"
             />

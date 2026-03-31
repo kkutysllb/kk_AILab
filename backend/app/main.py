@@ -30,13 +30,20 @@ app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(Exception, generic_exception_handler)
 
 # 配置 CORS
-# 开发模式：允许所有来源
-origins = ["*"] if settings.CORS_ORIGINS == "*" else settings.cors_origin_list
+if settings.CORS_ORIGINS == "*":
+    origins = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+    ]
+else:
+    origins = settings.cors_origin_list
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_credentials=True if origins != ["*"] else False,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )

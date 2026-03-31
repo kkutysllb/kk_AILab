@@ -236,6 +236,7 @@ export default function ModulePage({ module, color }: ModulePageProps) {
               ),
               children: (
                 <AnalysisTab
+                  module={module}
                   experiments={experiments}
                   color={color}
                 />

@@ -1,16 +1,79 @@
-from fastapi import APIRouter, Depends
+from datetime import datetime
+from pydantic import BaseModel
+from typing import Optional, Any
+import shutil
+import uuid
+import sys
+import subprocess
+import json
+import re
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
+
 from app.models.database import get_db
 from app.models.db import Experiment, KnowledgeArticle
+from app.core.auth import get_current_user
+from app.core.response import success_response, error_response
+from app.services.ml_runner import run_ml_algorithm
+from app.services.llm_service import LLMService
 
 router = APIRouter()
 
 MODULE = "ml"
 
+UPLOAD_DIR = Path(__file__).parent.parent.parent / "uploads"
+
+
+# ── 请求模型 ──────────────────────────────────────────────────────────────────
+
+class CreateExperimentRequest(BaseModel):
+    name: str
+    description: Optional[str] = ""
+    algorithm: str
+    execution_mode: Optional[str] = "python"
+    config: Optional[dict[str, Any]] = {}
+
+
+# ── 上传端点 ──────────────────────────────────────────────────────────────────
+
+@router.post("/upload/dataset")
+async def upload_dataset(
+    file: UploadFile = File(...),
+    current_user=Depends(get_current_user),
+):
+    dest = UPLOAD_DIR / "datasets" / f"{uuid.uuid4().hex}.csv"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("wb") as f:
+        shutil.copyfileobj(file.file, f)
+    import pandas as pd
+    df = pd.read_csv(dest, nrows=5)
+    return success_response(data={
+        "path": str(dest),
+        "columns": df.columns.tolist(),
+        "preview": df.head(3).to_dict(),
+    })
+
+
+@router.post("/upload/script")
+async def upload_script(
+    file: UploadFile = File(...),
+    current_user=Depends(get_current_user),
+):
+    dest = UPLOAD_DIR / "scripts" / f"{uuid.uuid4().hex}.py"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("wb") as f:
+        shutil.copyfileobj(file.file, f)
+    return success_response(data={"path": str(dest), "filename": file.filename})
+
+
+# ── 端点 ──────────────────────────────────────────────────────────────────────
 
 @router.get("/overview")
 def overview():
-    return {
+    return success_response(data={
         "module": MODULE,
         "title": "机器学习",
         "sections": ["知识点讲解", "知识库构建", "实验环境搭建", "实验结果分析"],
@@ -18,22 +81,307 @@ def overview():
             "线性回归", "逻辑回归", "决策树", "随机森林",
             "SVM", "KNN", "朴素贝叶斯", "聚类算法", "降维算法"
         ]
-    }
+    })
 
 
 @router.get("/knowledge")
 def list_knowledge(db: Session = Depends(get_db)):
     articles = db.query(KnowledgeArticle).filter(KnowledgeArticle.module == MODULE).all()
-    return articles
+    return success_response(data=[
+        {"id": a.id, "title": a.title, "tags": a.tags, "difficulty": a.difficulty}
+        for a in articles
+    ])
 
 
 @router.get("/experiments")
-def list_experiments(db: Session = Depends(get_db)):
-    exps = db.query(Experiment).filter(Experiment.module == MODULE).all()
-    return exps
+def list_experiments(current_user=Depends(get_current_user), db: Session = Depends(get_db)):
+    exps = db.query(Experiment).filter(
+        Experiment.module == MODULE,
+        Experiment.owner_id == current_user.id,
+    ).order_by(Experiment.created_at.desc()).all()
+    return success_response(data=[
+        {
+            "id": e.id, "module": e.module, "name": e.name,
+            "description": e.description, "status": e.status,
+            "execution_mode": e.execution_mode, "config": e.config,
+            "metrics": e.metrics,
+            "created_at": e.created_at.isoformat() if e.created_at else None,
+        }
+        for e in exps
+    ])
+
+
+@router.post("/experiments")
+def create_experiment(
+    req: CreateExperimentRequest,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    exp = Experiment(
+        module=MODULE,
+        name=req.name,
+        description=req.description,
+        execution_mode=req.execution_mode,
+        config={"algorithm": req.algorithm, **(req.config or {})},
+        status="pending",
+        owner_id=current_user.id,
+    )
+    db.add(exp)
+    db.commit()
+    db.refresh(exp)
+    return success_response(data={"id": exp.id, "name": exp.name, "status": exp.status})
+
+
+@router.post("/experiments/{exp_id}/run")
+def run_experiment(
+    exp_id: int,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    exp = db.query(Experiment).filter(
+        Experiment.id == exp_id,
+        Experiment.owner_id == current_user.id,
+    ).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="实验不存在")
+    if exp.status == "running":
+        raise HTTPException(status_code=400, detail="实验正在运行中")
+
+    # 更新状态为运行中
+    exp.status = "running"
+    exp.started_at = datetime.utcnow()
+    db.commit()
+
+    try:
+        if exp.execution_mode == "script":
+            script_path = (exp.config or {}).get("script_path")
+            if not script_path or not Path(script_path).exists():
+                raise ValueError("脚本文件不存在")
+
+            # 构建命令
+            cmd = [sys.executable, script_path]
+
+            # 如果有数据集路径，通过命令行参数传递
+            dataset_path = (exp.config or {}).get("dataset_path")
+            if dataset_path:
+                cmd.extend(["--dataset", dataset_path])
+
+            proc = subprocess.run(
+                cmd,
+                capture_output=True, text=True, timeout=60
+            )
+
+            # 脚本模式也生成图表数据
+            algorithm = (exp.config or {}).get("algorithm", "")
+            if algorithm:
+                # 使用相同的配置运行算法生成图表数据
+                algo_config = {k: v for k, v in (exp.config or {}).items() if k not in ["algorithm", "script_path", "execution_mode"]}
+                try:
+                    result = run_ml_algorithm(algorithm, algo_config)
+                    # 合并脚本输出和算法结果
+                    exp.status = "done"
+                    exp.metrics = result["metrics"]
+                    exp.config = {**(exp.config or {}), "result": {
+                        "metrics": result["metrics"],
+                        "visualization": result["visualization"],
+                        "model_info": {
+                            "stdout": proc.stdout,
+                            "stderr": proc.stderr,
+                            **result["model_info"]
+                        },
+                        "analysis_data": result.get("analysis_data"),
+                    }}
+                    exp.completed_at = datetime.utcnow()
+                    db.commit()
+                    db.refresh(exp)
+                    return success_response(data={
+                        "id": exp.id, "status": "done",
+                        "metrics": result["metrics"],
+                        "visualization": result["visualization"],
+                        "model_info": {
+                            "stdout": proc.stdout,
+                            "stderr": proc.stderr,
+                            **result["model_info"]
+                        },
+                        "analysis_data": result.get("analysis_data"),
+                    })
+                except Exception as e:
+                    # 如果算法运行失败，至少保存脚本输出
+                    print(f"算法运行失败: {e}")
+
+            # 如果没有算法或算法失败，只保存脚本输出
+            exp.status = "done"
+            exp.metrics = {}
+            exp.config = {**(exp.config or {}), "result": {
+                "metrics": {},
+                "visualization": None,
+                "model_info": {"stdout": proc.stdout, "stderr": proc.stderr},
+            }}
+            exp.completed_at = datetime.utcnow()
+            db.commit()
+            db.refresh(exp)
+            return success_response(data={
+                "id": exp.id, "status": "done",
+                "metrics": {},
+                "visualization": None,
+                "model_info": {"stdout": proc.stdout, "stderr": proc.stderr},
+            })
+
+        algorithm = (exp.config or {}).get("algorithm", "")
+        algo_config = {k: v for k, v in (exp.config or {}).items() if k != "algorithm"}
+        result = run_ml_algorithm(algorithm, algo_config)
+
+        # 保存结果
+        exp.status = "done"
+        exp.metrics = result["metrics"]
+        exp.config = {**(exp.config or {}), "result": result}
+        exp.completed_at = datetime.utcnow()
+        db.commit()
+        db.refresh(exp)
+
+        return success_response(data={
+            "id": exp.id,
+            "status": "done",
+            "metrics": result["metrics"],
+            "visualization": result["visualization"],
+            "model_info": result["model_info"],
+            "analysis_data": result.get("analysis_data"),
+        })
+    except Exception as e:
+        exp.status = "failed"
+        exp.error_message = str(e)
+        db.commit()
+        raise HTTPException(status_code=500, detail=f"实验运行失败: {str(e)}")
+
+
+@router.delete("/experiments/{exp_id}")
+def delete_experiment(
+    exp_id: int,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    exp = db.query(Experiment).filter(
+        Experiment.id == exp_id,
+        Experiment.owner_id == current_user.id,
+    ).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="实验不存在")
+    db.delete(exp)
+    db.commit()
+    return success_response(data={"ok": True})
 
 
 @router.get("/experiments/{exp_id}/results")
-def get_results(exp_id: int, db: Session = Depends(get_db)):
-    exp = db.query(Experiment).filter(Experiment.id == exp_id).first()
-    return exp
+def get_results(
+    exp_id: int,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    exp = db.query(Experiment).filter(
+        Experiment.id == exp_id,
+        Experiment.owner_id == current_user.id,
+    ).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="实验不存在")
+    config = exp.config or {}
+    return success_response(data={
+        "id": exp.id,
+        "status": exp.status,
+        "metrics": exp.metrics,
+        "visualization": config.get("result", {}).get("visualization"),
+        "model_info": config.get("result", {}).get("model_info"),
+        "analysis_data": config.get("result", {}).get("analysis_data"),
+    })
+
+
+@router.post("/experiments/{exp_id}/analyze")
+async def analyze_experiment(
+    exp_id: int,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """使用 LLM 分析实验结果（SSE 流式输出）"""
+    exp = db.query(Experiment).filter(
+        Experiment.id == exp_id,
+        Experiment.owner_id == current_user.id,
+    ).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="实验不存在")
+    if exp.status != "done":
+        raise HTTPException(status_code=400, detail="实验尚未完成")
+
+    # 构建分析提示词
+    config = exp.config or {}
+    result = config.get("result", {})
+    algorithm = config.get("algorithm", "未知算法")
+
+    prompt = f"""你是一位资深的机器学习专家，请对以下实验结果进行深入分析：
+
+**实验信息：**
+- 实验名称：{exp.name}
+- 算法：{algorithm}
+- 描述：{exp.description or '无'}
+
+**实验配置：**
+{json.dumps({k: v for k, v in config.items() if k not in ['result', 'algorithm']}, indent=2, ensure_ascii=False)}
+
+**评估指标：**
+{json.dumps(exp.metrics or {}, indent=2, ensure_ascii=False)}
+
+**模型信息：**
+{json.dumps(result.get("model_info", {}), indent=2, ensure_ascii=False)}
+
+请从以下几个方面进行分析：
+1. **结果评估**：评价模型的整体性能，指标是否达到预期
+2. **优势分析**：指出模型表现好的方面
+3. **问题诊断**：识别可能存在的问题（过拟合、欠拟合、数据问题等）
+4. **改进建议**：提供具体的优化方向和参数调整建议
+5. **总结**：给出简洁的结论和下一步行动建议
+
+请用专业但易懂的语言，提供实用的分析和建议。"""
+
+    async def generate():
+        llm = LLMService()
+        buffer = ""  # 缓冲区用于处理跨 chunk 的标签
+        in_think = False  # 标记是否在 <think> 标签内
+
+        # 使用 chat 方法并设置 stream=True，enable_search=False
+        for chunk in llm.chat(
+            messages=[{"role": "user", "content": prompt}],
+            stream=True,
+            enable_search=False
+        ):
+            buffer += chunk
+
+            # 检查是否进入 think 标签
+            if '<think>' in buffer:
+                in_think = True
+                # 输出 <think> 之前的内容
+                before_think = buffer.split('<think>')[0]
+                if before_think.strip():
+                    yield f"data: {json.dumps({'content': before_think}, ensure_ascii=False)}\n\n"
+                buffer = buffer[len(before_think) + 7:]  # 7 = len('<think>')
+
+            # 检查是否离开 think 标签
+            if '</think>' in buffer:
+                in_think = False
+                # 丢弃 </think> 之前的内容，保留之后的内容
+                after_think = buffer.split('</think>', 1)[1] if '</think>' in buffer else ''
+                buffer = after_think
+
+            # 如果不在 think 标签内，且缓冲区有内容，输出
+            if not in_think and buffer:
+                # 保留最后 10 个字符以防标签被截断
+                if len(buffer) > 10:
+                    output = buffer[:-10]
+                    buffer = buffer[-10:]
+                    if output.strip():
+                        yield f"data: {json.dumps({'content': output}, ensure_ascii=False)}\n\n"
+
+        # 输出剩余缓冲区内容（如果不在 think 标签内）
+        if not in_think and buffer.strip():
+            yield f"data: {json.dumps({'content': buffer}, ensure_ascii=False)}\n\n"
+
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(generate(), media_type="text/event-stream")
