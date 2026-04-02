@@ -261,19 +261,34 @@ class KnowledgeGenerator:
         # 3. 估算阅读时间（按300字/分钟计算）
         reading_time = max(1, len(content) // 300)
 
-        # 4. 保存到数据库
-        article = KnowledgeArticle(
-            module=module,
-            title=metadata.get('title'),
-            summary=summary,
-            file_path=f"{module}/{file_path}",
-            category=metadata.get('category', 'concept'),
-            tags=metadata.get('tags', []),
-            difficulty=metadata.get('difficulty', 'beginner'),
-            reading_time=reading_time,
-            is_published=True
-        )
-        db.add(article)
+        # 4. 保存到数据库（去重：file_path 唯一）
+        db_file_path = f"{module}/{file_path}"
+        article = db.query(KnowledgeArticle).filter(
+            KnowledgeArticle.file_path == db_file_path
+        ).first()
+
+        if article:
+            # 更新已有记录
+            article.title = metadata.get('title')
+            article.summary = summary
+            article.category = metadata.get('category', 'concept')
+            article.tags = metadata.get('tags', [])
+            article.difficulty = metadata.get('difficulty', 'beginner')
+            article.reading_time = reading_time
+        else:
+            article = KnowledgeArticle(
+                module=module,
+                title=metadata.get('title'),
+                summary=summary,
+                file_path=db_file_path,
+                category=metadata.get('category', 'concept'),
+                tags=metadata.get('tags', []),
+                difficulty=metadata.get('difficulty', 'beginner'),
+                reading_time=reading_time,
+                is_published=True
+            )
+            db.add(article)
+
         db.commit()
         db.refresh(article)
 

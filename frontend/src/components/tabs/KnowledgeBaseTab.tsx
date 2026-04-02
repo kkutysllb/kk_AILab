@@ -5,7 +5,7 @@
 
 import { useState } from 'react'
 import { Card, List, Input, Tag, Empty, Button, Space, Modal, Spin, message } from 'antd'
-import { FileTextOutlined, SearchOutlined, EyeOutlined, ClockCircleOutlined, CopyOutlined, CheckOutlined } from '@ant-design/icons'
+import { FileTextOutlined, SearchOutlined, EyeOutlined, ClockCircleOutlined, CopyOutlined, CheckOutlined, FilterOutlined, CloseOutlined } from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
@@ -82,6 +82,7 @@ export default function KnowledgeBaseTab({
 }: KnowledgeBaseTabProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedTag, setSelectedTag] = useState<string>()
+  const [filterOpen, setFilterOpen] = useState(false)
   const [viewModalOpen, setViewModalOpen] = useState(false)
   const [currentArticle, setCurrentArticle] = useState<any>(null)
   const [loadingContent, setLoadingContent] = useState(false)
@@ -118,54 +119,84 @@ export default function KnowledgeBaseTab({
 
   return (
     <div style={{ height: 'calc(100vh - 230px)', display: 'flex', flexDirection: 'column', width: '100%' }}>
-      {/* 搜索和筛选 */}
-      <Card style={{
-        marginBottom: 20,
-        background: '#1f2937',
-        border: '1px solid #374151',
-        flexShrink: 0,
-      }}>
-        <Space direction="vertical" style={{ width: '100%', display: 'flex' }} size="large">
+      {/* 搜索栏 */}
+      <div style={{ marginBottom: 12, flexShrink: 0 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <Input
             placeholder="搜索知识文档..."
-            prefix={<SearchOutlined style={{ fontSize: 16 }} />}
+            prefix={<SearchOutlined style={{ fontSize: 15, color: '#6b7280' }} />}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             allowClear
-            size="large"
-            style={{ fontSize: 15 }}
+            style={{ flex: 1, background: '#1f2937', borderColor: '#374151', color: '#f9fafb' }}
           />
-          {allTags.length > 0 && (
-            <div>
+          <Button
+            icon={<FilterOutlined />}
+            onClick={() => setFilterOpen((v) => !v)}
+            style={{
+              background: filterOpen || selectedTag ? `${color}20` : '#1f2937',
+              borderColor: filterOpen || selectedTag ? color : '#374151',
+              color: filterOpen || selectedTag ? color : '#9ca3af',
+              flexShrink: 0,
+            }}
+          >
+            筛选
+            {selectedTag && (
               <span style={{
-                marginRight: 12,
-                color: '#9ca3af',
-                fontSize: 14,
-                fontWeight: 500,
-              }}>
-                标签筛选:
-              </span>
+                marginLeft: 6, background: color, color: '#fff',
+                borderRadius: 10, padding: '0 6px', fontSize: 11,
+              }}>1</span>
+            )}
+          </Button>
+          {selectedTag && (
+            <Tag
+              closable
+              onClose={() => setSelectedTag(undefined)}
+              closeIcon={<CloseOutlined style={{ fontSize: 10 }} />}
+              style={{
+                background: `${color}20`, borderColor: `${color}60`,
+                color, flexShrink: 0, margin: 0,
+              }}
+            >
+              {selectedTag}
+            </Tag>
+          )}
+        </div>
+
+        {/* 折叠标签面板 */}
+        {filterOpen && allTags.length > 0 && (
+          <div style={{
+            marginTop: 8, padding: '12px 16px',
+            background: '#1f2937', border: '1px solid #374151',
+            borderRadius: 8,
+          }}>
+            <div style={{ marginBottom: 8, color: '#6b7280', fontSize: 12 }}>
+              选择标签筛选（共 {allTags.length} 个）
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {allTags.map((tag) => (
                 <Tag
                   key={tag}
-                  color={selectedTag === tag ? color : undefined}
                   style={{
-                    cursor: 'pointer',
-                    fontSize: 13,
-                    padding: '4px 12px',
-                    marginBottom: 8,
+                    cursor: 'pointer', margin: 0,
+                    background: selectedTag === tag ? `${color}30` : '#374151',
+                    borderColor: selectedTag === tag ? color : '#4b5563',
+                    color: selectedTag === tag ? color : '#d1d5db',
+                    fontSize: 12, padding: '2px 10px',
+                    transition: 'all 0.15s',
                   }}
-                  onClick={() =>
+                  onClick={() => {
                     setSelectedTag(selectedTag === tag ? undefined : tag)
-                  }
+                    setFilterOpen(false)
+                  }}
                 >
                   {tag}
                 </Tag>
               ))}
             </div>
-          )}
-        </Space>
-      </Card>
+          </div>
+        )}
+      </div>
 
       {/* 文档列表 */}
       <div style={{ flex: 1, overflow: 'auto', minHeight: 0, width: '100%' }}>

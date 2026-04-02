@@ -42,34 +42,96 @@ interface KnowledgeTabProps {
 
 // ── 工具函数 ──────────────────────────────────────────────────────────────────
 
-function parsePath(filePath: string | undefined) {
-  if (!filePath) return { category: 'other', categoryDisplay: '未分类' }
-  const parts = filePath.split('/')
-  const category = parts.length >= 3 ? parts[1] : 'other'
-  return { category, categoryDisplay: category.replace(/^\d+_/, '') }
+const ZH_NAMES: Record<string, string> = {
+  // 顶级目录
+  math: '数学基础',
+  // math 子目录
+  calculus: '高等数学',
+  linear_algebra: '线性代数',
+  probability: '概率统计',
+  information_theory: '信息论',
+  functional_analysis: '泛函分析',
+  optimization: '数值优化',
+  graph_theory: '图论',
+  analytic_geometry: '解析几何',
+  matrix_decomposition: '矩阵分解',
+  applications: '应用数学',
 }
 
+function stripPrefix(s: string) {
+  const bare = s.replace(/^\d+_/, '')
+  return ZH_NAMES[bare] ?? bare
+}
+
+// 支持两层分组：普通文档 ml/cat/file.md，数学文档 ml/math/subcat/file.md
 function buildTree(articles: KnowledgeArticle[]): TreeDataNode[] {
-  const groups: Record<string, { display: string; items: KnowledgeArticle[] }> = {}
+  // top-level groups keyed by parts[1] (e.g. "01_基础概念" or "math")
+  const topGroups: Record<string, {
+    display: string
+    items: KnowledgeArticle[]
+    subGroups: Record<string, { display: string; items: KnowledgeArticle[] }>
+  }> = {}
+
   articles.forEach((a) => {
-    const { category, categoryDisplay } = parsePath(a.file_path)
-    if (!groups[category]) groups[category] = { display: categoryDisplay, items: [] }
-    groups[category].items.push(a)
+    if (!a.file_path) return
+    const parts = a.file_path.split('/')
+    // parts[0]=module, parts[1]=top-cat, [parts[2]=sub-cat or file], [parts[3]=file]
+    const topCat = parts.length >= 2 ? parts[1] : 'other'
+    const topDisplay = stripPrefix(topCat)
+
+    if (!topGroups[topCat]) topGroups[topCat] = { display: topDisplay, items: [], subGroups: {} }
+
+    if (parts.length >= 4) {
+      // has sub-category (e.g. math/01_calculus/file.md)
+      const subCat = parts[2]
+      const subDisplay = stripPrefix(subCat)
+      if (!topGroups[topCat].subGroups[subCat]) {
+        topGroups[topCat].subGroups[subCat] = { display: subDisplay, items: [] }
+      }
+      topGroups[topCat].subGroups[subCat].items.push(a)
+    } else {
+      topGroups[topCat].items.push(a)
+    }
   })
-  return Object.entries(groups)
+
+  return Object.entries(topGroups)
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([cat, { display, items }]) => ({
-      title: <span style={{ fontSize: 14, fontWeight: 600, color: '#d1d5db' }}>{display}</span>,
-      key: `cat-${cat}`,
-      selectable: false,
-      children: items
+    .map(([topCat, { display, items, subGroups }]) => {
+      const hasSubGroups = Object.keys(subGroups).length > 0
+      const leafStyle = { fontSize: 14, color: '#9ca3af' }
+      const catStyle = { fontSize: 14, fontWeight: 600, color: '#d1d5db' }
+      const subCatStyle = { fontSize: 13, fontWeight: 600, color: '#6b7280' }
+
+      const directChildren = items
         .sort((a, b) => a.file_path.localeCompare(b.file_path))
         .map((a) => ({
-          title: <span style={{ fontSize: 14, color: '#9ca3af' }}>{a.title}</span>,
+          title: <span style={leafStyle}>{a.title}</span>,
           key: `article-${a.id}`,
           isLeaf: true,
-        })),
-    }))
+        }))
+
+      const subChildren = Object.entries(subGroups)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([subCat, { display: subDisplay, items: subItems }]) => ({
+          title: <span style={subCatStyle}>{subDisplay}</span>,
+          key: `subcat-${topCat}-${subCat}`,
+          selectable: false,
+          children: subItems
+            .sort((a, b) => a.file_path.localeCompare(b.file_path))
+            .map((a) => ({
+              title: <span style={leafStyle}>{a.title}</span>,
+              key: `article-${a.id}`,
+              isLeaf: true,
+            })),
+        }))
+
+      return {
+        title: <span style={catStyle}>{display}</span>,
+        key: `cat-${topCat}`,
+        selectable: false,
+        children: hasSubGroups ? subChildren : directChildren,
+      }
+    })
 }
 
 // ── 子组件 ────────────────────────────────────────────────────────────────────
