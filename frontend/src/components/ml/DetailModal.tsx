@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, Tag, Descriptions, Divider } from 'antd';
-import { ExperimentTemplate } from '../../types/ml';
+import type { ExperimentTemplate } from '../../types/ml';
 import CodeBlock from './CodeBlock';
 
 interface DetailModalProps {

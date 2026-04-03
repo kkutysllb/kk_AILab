@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Card, Tag, Button, Tooltip, message } from 'antd';
 import { PlayCircleOutlined, EyeOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import CodeBlock from './CodeBlock';
-import { ExperimentTemplate } from '../../types/ml';
+import type { ExperimentTemplate } from '../../types/ml';
 import { templateApi } from '../../api/ml/template';
 
 const { Meta } = Card;

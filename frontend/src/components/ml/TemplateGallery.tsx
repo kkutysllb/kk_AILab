@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Input, Row, Col, Spin, Empty, Tag, Space, App } from 'antd';
+import React, { useState, useEffect } from 'react';
+import { Input, Row, Col, Spin, App, Tag, Space, Empty } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import ExperimentCard from './ExperimentCard';
 import DetailModal from './DetailModal';
 import RunDrawer from './RunDrawer';
 import { templateApi } from '../../api/ml/template';
-import { ExperimentTemplate, ExperimentResult } from '../../types/ml';
+import type { ExperimentTemplate, ExperimentResult } from '../../types/ml';
 
 const { Search } = Input;
 
@@ -56,7 +56,7 @@ const TemplateGallery: React.FC = () => {
     setLoading(true);
     try {
       const response = await templateApi.getTemplates();
-      setTemplates(response.data.data || response.data);
+      setTemplates(response.data as ExperimentTemplate[]);
     } catch (error: any) {
       message.error(error.response?.data?.message || '加载模板失败');
     } finally {
@@ -86,9 +86,15 @@ const TemplateGallery: React.FC = () => {
     setFilteredTemplates(filtered);
   };
 
-  const handleRun = (template: ExperimentTemplate) => {
-    setSelectedTemplate(template);
-    setRunDrawerVisible(true);
+  // 运行实验并显示结果
+  const handleRun = (templateId: string, results: ExperimentResult) => {
+    const template = templates.find(t => t.id === templateId);
+    if (template) {
+      setSelectedTemplate(template);
+      setExperimentResult(results);
+      setRunDrawerVisible(true);
+      message.success('实验运行成功');
+    }
   };
 
   const handleDetail = (template: ExperimentTemplate) => {
@@ -96,9 +102,9 @@ const TemplateGallery: React.FC = () => {
     setDetailModalVisible(true);
   };
 
-  const handleRunComplete = (templateId: string, results: ExperimentResult) => {
-    setExperimentResult(results);
-    message.success('实验运行成功');
+  // RunDrawer 完成时的回调（用于重试等功能）
+  const handleRunComplete = (_templateId: string, _results: ExperimentResult) => {
+    // 结果已在 RunDrawer 中显示，此处可做额外处理
   };
 
   const getCategoryCount = (key: string): number => {
@@ -180,6 +186,7 @@ const TemplateGallery: React.FC = () => {
       {/* Run Drawer */}
       <RunDrawer
         template={selectedTemplate}
+        experimentResult={experimentResult}
         visible={runDrawerVisible}
         onClose={() => setRunDrawerVisible(false)}
         onComplete={handleRunComplete}

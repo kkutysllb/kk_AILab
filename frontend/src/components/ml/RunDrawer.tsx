@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Drawer, Button, Spin, Result, Tag, Space, Progress, Card, Statistic, Row, Col } from 'antd';
-import { ExperimentTemplate, ExperimentResult } from '../../types/ml';
+import type { ExperimentTemplate, ExperimentResult } from '../../types/ml';
 import { templateApi } from '../../api/ml/template';
 
 interface RunDrawerProps {
   template: ExperimentTemplate | null;
+  experimentResult?: ExperimentResult | null;
   visible: boolean;
   onClose: () => void;
   onComplete?: (templateId: string, results: ExperimentResult) => void;
@@ -12,6 +13,7 @@ interface RunDrawerProps {
 
 const RunDrawer: React.FC<RunDrawerProps> = ({
   template,
+  experimentResult,
   visible,
   onClose,
   onComplete,
@@ -19,16 +21,23 @@ const RunDrawer: React.FC<RunDrawerProps> = ({
   const [loading, setLoading] = useState(false);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<ExperimentResult | null>(null);
+  const [result, setResult] = useState<ExperimentResult | null>(experimentResult || null);
 
   useEffect(() => {
     if (!visible) {
       setLoading(false);
       setRunning(false);
       setError(null);
-      setResult(null);
+      // 不重置 result，因为可能从外部传入了 experimentResult
     }
   }, [visible]);
+
+  // 当外部传入 experimentResult 时，更新内部 result 状态
+  useEffect(() => {
+    if (experimentResult) {
+      setResult(experimentResult);
+    }
+  }, [experimentResult]);
 
   const handleRun = async () => {
     if (!template) return;
@@ -179,15 +188,18 @@ const RunDrawer: React.FC<RunDrawerProps> = ({
           </div>
         )}
 
-        <Button
-          type="primary"
-          size="large"
-          block
-          onClick={handleRun}
-          style={{ marginTop: 24 }}
-        >
-          开始运行
-        </Button>
+        {/* 如果没有外部传入的结果，显示开始运行按钮 */}
+        {!experimentResult && (
+          <Button
+            type="primary"
+            size="large"
+            block
+            onClick={handleRun}
+            style={{ marginTop: 24 }}
+          >
+            开始运行
+          </Button>
+        )}
       </div>
     );
   };
