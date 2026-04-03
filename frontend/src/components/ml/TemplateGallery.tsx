@@ -124,7 +124,7 @@ const TemplateGallery: React.FC = () => {
   }
 
   return (
-    <div style={{ padding: 0, height: '100%', overflow: 'auto' }}>
+    <div style={{ height: 'calc(100vh - 230px)', overflow: 'auto' }}>
       {/* Search and Filter Section */}
       <div style={{ marginBottom: 24 }}>
         <Search
