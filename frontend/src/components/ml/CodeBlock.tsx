@@ -1,6 +1,4 @@
 import React from 'react';
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 interface CodeBlockProps {
   code: string;
@@ -10,28 +8,29 @@ interface CodeBlockProps {
 
 const CodeBlock: React.FC<CodeBlockProps> = ({
   code,
-  language = 'python',
-  maxHeight = 120,
+  maxHeight,
 }) => {
   return (
-    <div style={{ maxHeight: maxHeight ? `${maxHeight}px` : 'none', overflow: 'auto', borderRadius: 6 }}>
-      <SyntaxHighlighter
-        style={oneDark}
-        language={language}
-        PreTag="div"
-        customStyle={{
-          whiteSpace: 'pre-wrap',
-          wordBreak: 'break-word',
-          margin: 0,
-        }}
-        codeStyle={{
-          whiteSpace: 'pre-wrap',
-          wordBreak: 'break-word',
-        }}
-      >
+    <pre
+      className="ml-code-block"
+      style={{
+        background: '#1e1e1e',
+        color: '#d4d4d4',
+        padding: '12px',
+        borderRadius: '6px',
+        overflow: 'auto',
+        maxHeight: maxHeight ? `${maxHeight}px` : 'calc(100vh - 250px)',
+        margin: 0,
+        fontSize: maxHeight ? 12 : 13,
+        lineHeight: 1.5,
+        whiteSpace: 'pre-wrap',
+        wordBreak: 'break-all',
+      }}
+    >
+      <code style={{ fontFamily: 'Consolas, Monaco, "Courier New", monospace' }}>
         {code}
-      </SyntaxHighlighter>
-    </div>
+      </code>
+    </pre>
   );
 };
 

@@ -16,15 +16,36 @@ import {
 } from '@ant-design/icons'
 import type { TreeDataNode } from 'antd'
 import ReactMarkdown from 'react-markdown'
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
+import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
+import { visit } from 'unist-util-visit'
 import 'katex/dist/katex.min.css'
 import { knowledgeApi } from '../../api'
 import type { KnowledgeArticle } from '../../types'
 
 // ── 常量：页面固定高度之和（nav 56 + 模块标题区 88 + tab bar 46 + 内容 padding 40）
 const FIXED_HEIGHT = 230
+
+// ── Remark 插件：转换 algorithm 算法块为代码块 ─────────────────────────────────
+/**
+ * 将 $$ 包裹的 LaTeX 算法块（algorithm/alorithmic）转换为代码块，
+ * 避免 KaTeX 渲染失败。因为 KaTeX 不支持 algorithm 环境。
+ */
+function remarkAlgorithmAsCode() {
+  return (tree: any) => {
+    visit(tree, (node: any) => {
+      if (node.type === 'math' && node.value) {
+        if (node.value.includes('\\begin{algorithm') || node.value.includes('\\begin{algorithmic')) {
+          node.type = 'code'
+          node.className = 'language-latex'
+        }
+      }
+    })
+  }
+}
 
 // ── 类型 ─────────────────────────────────────────────────────────────────────
 
@@ -136,8 +157,27 @@ function buildTree(articles: KnowledgeArticle[]): TreeDataNode[] {
 
 // ── 子组件 ────────────────────────────────────────────────────────────────────
 
-function CodeBlock({ inline, className, children }: any) {
-  if (inline) return <code className={className}>{children}</code>
+function CodeBlock({ inline, className, children, ...props }: any) {
+  const match = /language-(\w+)/.exec(className || '')
+  // 如果是带语言标识的代码块，使用语法高亮
+  if (!inline && match) {
+    return (
+      <SyntaxHighlighter
+        style={oneDark}
+        language={match[1]}
+        PreTag="div"
+        customStyle={{
+          margin: '12px 0',
+          borderRadius: 8,
+          border: '1px solid #374151',
+        }}
+        {...props}
+      >
+        {String(children).replace(/\n$/, '')}
+      </SyntaxHighlighter>
+    )
+  }
+  if (inline) return <code className={className} {...props}>{children}</code>
   return (
     <pre style={{
       background: '#111827', border: '1px solid #374151', borderRadius: 8,
@@ -150,13 +190,46 @@ function CodeBlock({ inline, className, children }: any) {
   )
 }
 
+// 处理 KaTeX 无法渲染的算法环境（如 algorithm, algorithmic 等）
+function LatexBlock({ children, ...props }: any) {
+  // 检测是否是 KaTeX 渲染失败产生的错误元素
+  if (children?.props?.className === 'katex-error') {
+    // 从错误元素中提取原始 LaTeX 代码
+    const rawLatex = children.props.children || ''
+    return (
+      <pre style={{
+        background: '#1e1e1e',
+        border: '1px solid #374151',
+        borderRadius: 8,
+        padding: '16px',
+        overflow: 'auto',
+        margin: '16px 0',
+        fontFamily: 'Consolas, Monaco, "Courier New", monospace',
+        fontSize: 13,
+        lineHeight: 1.6,
+        color: '#d4d4d4',
+        whiteSpace: 'pre-wrap',
+        wordBreak: 'break-all',
+      }}>
+        <code>{rawLatex}</code>
+      </pre>
+    )
+  }
+
+  // 其他情况，正常渲染
+  return <pre {...props}><code>{children}</code></pre>
+}
+
 function MD({ content }: { content: string }) {
   return (
     <div className="markdown-content">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath]}
+        remarkPlugins={[remarkGfm, remarkMath, remarkAlgorithmAsCode]}
         rehypePlugins={[rehypeKatex]}
-        components={{ code: CodeBlock }}
+        components={{
+          code: CodeBlock,
+          pre: LatexBlock,
+        }}
       >
         {content}
       </ReactMarkdown>

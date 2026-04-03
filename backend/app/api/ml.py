@@ -452,8 +452,21 @@ async def run_template(
     db.commit()
     db.refresh(exp)
 
-    # 使用 pgm_runner 运行模板
-    result = await pgm_runner.run(template_id, params or {})
+    # 根据模板类别选择运行器
+    if template.get("category") == "pgm":
+        # PGM 算法使用 pgm_runner
+        algorithm = template.get("algorithm", "")
+        if algorithm == "bayesian_network":
+            result = pgm_runner.run_bayesian_network(params or {})
+        elif algorithm == "hmm":
+            result = pgm_runner.run_hmm(params or {})
+        elif algorithm == "markov_chain":
+            result = pgm_runner.run_markov_chain(params or {})
+        else:
+            raise HTTPException(status_code=400, detail=f"未知的 PGM 算法: {algorithm}")
+    else:
+        # 普通 ML 算法使用 ml_runner
+        result = run_ml_algorithm(template.get("algorithm", ""), params or {})
 
     # 更新实验状态
     exp.status = "done"

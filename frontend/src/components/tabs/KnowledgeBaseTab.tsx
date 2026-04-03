@@ -7,12 +7,29 @@ import { useState } from 'react'
 import { Card, List, Input, Tag, Empty, Button, Space, Modal, Spin, message } from 'antd'
 import { FileTextOutlined, SearchOutlined, EyeOutlined, ClockCircleOutlined, CopyOutlined, CheckOutlined, FilterOutlined, CloseOutlined } from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
+import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
+import { visit } from 'unist-util-visit'
 import 'katex/dist/katex.min.css'
 import { knowledgeApi } from '../../api'
 import type { KnowledgeArticle } from '../../types'
+
+// ── Remark 插件：转换 algorithm 算法块为代码块 ─────────────────────────────────
+function remarkAlgorithmAsCode() {
+  return (tree: any) => {
+    visit(tree, (node: any) => {
+      if (node.type === 'math' && node.value) {
+        if (node.value.includes('\\begin{algorithm') || node.value.includes('\\begin{algorithmic')) {
+          node.type = 'code'
+          node.className = 'language-latex'
+        }
+      }
+    })
+  }
+}
 
 interface KnowledgeBaseTabProps {
   articles: KnowledgeArticle[]
@@ -22,8 +39,8 @@ interface KnowledgeBaseTabProps {
 // 自定义代码块组件，带复制功能
 function CodeBlock({ inline, className, children, ...props }: any) {
   const [copied, setCopied] = useState(false)
-  const match = /language-(\w+)/.exec(className || '')
   const code = String(children).replace(/\n$/, '')
+  const match = /language-(\w+)/.exec(className || '')
 
   const handleCopy = async () => {
     try {
@@ -41,7 +58,44 @@ function CodeBlock({ inline, className, children, ...props }: any) {
     return <code className={className} {...props}>{children}</code>
   }
 
-  // 代码块
+  // 如果是带语言标识的代码块，使用语法高亮
+  if (match) {
+    return (
+      <div style={{ position: 'relative', marginBottom: 16 }}>
+        <Button
+          type="text"
+          size="small"
+          icon={copied ? <CheckOutlined /> : <CopyOutlined />}
+          onClick={handleCopy}
+          style={{
+            position: 'absolute',
+            top: 8,
+            right: 8,
+            zIndex: 1,
+            color: copied ? '#52c41a' : '#9ca3af',
+            background: 'rgba(0, 0, 0, 0.3)',
+          }}
+        >
+          {copied ? '已复制' : '复制'}
+        </Button>
+        <SyntaxHighlighter
+          style={oneDark}
+          language={match[1]}
+          PreTag="div"
+          customStyle={{
+            margin: 0,
+            borderRadius: 8,
+            border: '1px solid #374151',
+          }}
+          {...props}
+        >
+          {code}
+        </SyntaxHighlighter>
+      </div>
+    )
+  }
+
+  // 普通代码块
   return (
     <div style={{ position: 'relative', marginBottom: 16 }}>
       <Button
@@ -74,6 +128,34 @@ function CodeBlock({ inline, className, children, ...props }: any) {
       </pre>
     </div>
   )
+}
+
+// 处理 KaTeX 无法渲染的算法环境（如 algorithm, algorithmic 等）
+function LatexBlock({ children, ...props }: any) {
+  // 检测是否是 KaTeX 渲染失败产生的错误元素
+  if (children?.props?.className === 'katex-error') {
+    // 从错误元素中提取原始 LaTeX 代码
+    const rawLatex = children.props.children || ''
+    return (
+      <pre style={{
+        background: '#1e1e1e',
+        border: '1px solid #374151',
+        borderRadius: 8,
+        padding: '16px',
+        overflow: 'auto',
+        margin: '16px 0',
+        fontFamily: 'Consolas, Monaco, "Courier New", monospace',
+        fontSize: 13,
+        lineHeight: 1.6,
+        color: '#d4d4d4',
+        whiteSpace: 'pre-wrap',
+        wordBreak: 'break-all',
+      }}>
+        <code>{rawLatex}</code>
+      </pre>
+    )
+  }
+  return <pre {...props}><code>{children}</code></pre>
 }
 
 export default function KnowledgeBaseTab({
@@ -360,10 +442,11 @@ export default function KnowledgeBaseTab({
               lineHeight: 1.8,
             }} className="markdown-content">
               <ReactMarkdown
-                remarkPlugins={[remarkGfm, remarkMath]}
+                remarkPlugins={[remarkGfm, remarkMath, remarkAlgorithmAsCode]}
                 rehypePlugins={[rehypeKatex]}
                 components={{
                   code: CodeBlock,
+                  pre: LatexBlock,
                 }}
               >
                 {currentArticle.content || ''}

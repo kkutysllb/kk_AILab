@@ -6,10 +6,14 @@
 import React from 'react';
 import TemplateGallery from '../ml/TemplateGallery';
 
-const ExperimentsTab: React.FC = () => {
+interface ExperimentsTabProps {
+  onRefresh?: () => void;
+}
+
+const ExperimentsTab: React.FC<ExperimentsTabProps> = ({ onRefresh }) => {
   return (
     <div style={{ height: '100%', overflow: 'auto' }}>
-      <TemplateGallery />
+      <TemplateGallery onRefresh={onRefresh} />
     </div>
   );
 };

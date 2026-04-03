@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Card, Tag, Button, Tooltip, message } from 'antd';
-import { PlayCircleOutlined, EyeOutlined, CheckCircleOutlined } from '@ant-design/icons';
+import { Card, Tag, Button, Tooltip, message, Modal } from 'antd';
+import { PlayCircleOutlined, EyeOutlined, CheckCircleOutlined, CodeOutlined } from '@ant-design/icons';
 import CodeBlock from './CodeBlock';
 import type { ExperimentTemplate } from '../../types/ml';
 import { templateApi } from '../../api/ml/template';
@@ -202,6 +202,7 @@ const ExperimentCard: React.FC<ExperimentCardProps> = ({
   onDetail,
 }) => {
   const [loading, setLoading] = useState(false);
+  const [codeModalVisible, setCodeModalVisible] = useState(false);
   const code = template.code || defaultCode[template.algorithm] || '# 暂无代码';
 
   const handleRun = async () => {
@@ -281,11 +282,24 @@ const ExperimentCard: React.FC<ExperimentCardProps> = ({
             </div>
 
             <div>
-              <strong style={{ fontSize: 12 }}>核心代码</strong>
-              <div style={{ marginTop: 4 }}>
-                <CodeBlock code={code} maxHeight={120} />
-              </div>
+              <Button
+                icon={<CodeOutlined />}
+                onClick={() => setCodeModalVisible(true)}
+              >
+                查看代码
+              </Button>
             </div>
+
+            <Modal
+              title="代码详情"
+              open={codeModalVisible}
+              onCancel={() => setCodeModalVisible(false)}
+              footer={null}
+              width={800}
+              styles={{ body: { maxHeight: 'calc(100vh - 200px)', overflow: 'auto' } }}
+            >
+              <CodeBlock code={code} />
+            </Modal>
           </div>
         }
       />

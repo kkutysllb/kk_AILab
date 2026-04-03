@@ -4,12 +4,12 @@ import type { ExperimentTemplate, ExperimentResult } from '../../types/ml';
 export const templateApi = {
   /** 获取所有模板 */
   getTemplates: () => {
-    return api.get<ExperimentTemplate[]>('/ml/templates');
+    return api.get<{ code: number; data: ExperimentTemplate[] }>('/ml/templates');
   },
 
   /** 获取单个模板详情 */
   getTemplate: (templateId: string) => {
-    return api.get<ExperimentTemplate>(`/ml/templates/${templateId}`);
+    return api.get<{ code: number; data: ExperimentTemplate }>(`/ml/templates/${templateId}`);
   },
 
   /** 运行模板实验 */

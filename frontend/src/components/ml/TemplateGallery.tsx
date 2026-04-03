@@ -30,7 +30,11 @@ const categoryColors: Record<string, string> = {
   pgm: 'purple',
 };
 
-const TemplateGallery: React.FC = () => {
+interface TemplateGalleryProps {
+  onRefresh?: () => void;
+}
+
+const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onRefresh }) => {
   const { message } = App.useApp();
   const [templates, setTemplates] = useState<ExperimentTemplate[]>([]);
   const [filteredTemplates, setFilteredTemplates] = useState<ExperimentTemplate[]>([]);
@@ -96,6 +100,8 @@ const TemplateGallery: React.FC = () => {
       setExperimentResult(results);
       setRunDrawerVisible(true);
       message.success('实验运行成功');
+      // 刷新实验列表，以便在结果分析页面能看到新实验
+      onRefresh?.();
     }
   };
 

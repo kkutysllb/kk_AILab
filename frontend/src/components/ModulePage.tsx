@@ -213,9 +213,6 @@ export default function ModulePage({ module, color }: ModulePageProps) {
               ),
               children: (
                 <ExperimentsTab
-                  module={module}
-                  experiments={experiments}
-                  color={color}
                   onRefresh={loadData}
                 />
               ),

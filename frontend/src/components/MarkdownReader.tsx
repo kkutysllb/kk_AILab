@@ -10,6 +10,7 @@ import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
+import { visit } from 'unist-util-visit'
 import 'katex/dist/katex.min.css'
 
 interface MarkdownReaderProps {
@@ -17,11 +18,53 @@ interface MarkdownReaderProps {
   className?: string
 }
 
+// ── Remark 插件：转换 algorithm 算法块为代码块 ─────────────────────────────────
+function remarkAlgorithmAsCode() {
+  return (tree: any) => {
+    visit(tree, (node: any) => {
+      if (node.type === 'math' && node.value) {
+        if (node.value.includes('\\begin{algorithm') || node.value.includes('\\begin{algorithmic')) {
+          node.type = 'code'
+          node.className = 'language-latex'
+        }
+      }
+    })
+  }
+}
+
+// 处理 KaTeX 无法渲染的算法环境
+function LatexBlock({ children, ...props }: any) {
+  // 检测是否是 KaTeX 渲染失败产生的错误元素
+  if (children?.props?.className === 'katex-error') {
+    // 从错误元素中提取原始 LaTeX 代码
+    const rawLatex = children.props.children || ''
+    return (
+      <pre style={{
+        background: '#1e1e1e',
+        border: '1px solid #374151',
+        borderRadius: 8,
+        padding: '16px',
+        overflow: 'auto',
+        margin: '16px 0',
+        fontFamily: 'Consolas, Monaco, "Courier New", monospace',
+        fontSize: 13,
+        lineHeight: 1.6,
+        color: '#d4d4d4',
+        whiteSpace: 'pre-wrap',
+        wordBreak: 'break-all',
+      }}>
+        <code>{rawLatex}</code>
+      </pre>
+    )
+  }
+  return <pre {...props}><code>{children}</code></pre>
+}
+
 const MarkdownReader: React.FC<MarkdownReaderProps> = ({ content, className }) => {
   return (
     <div className={`markdown-body ${className || ''}`} style={styles.container}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath]}
+        remarkPlugins={[remarkGfm, remarkMath, remarkAlgorithmAsCode]}
         rehypePlugins={[rehypeKatex]}
         components={{
           // 代码块高亮
@@ -42,6 +85,8 @@ const MarkdownReader: React.FC<MarkdownReaderProps> = ({ content, className }) =
               </code>
             )
           },
+          // 处理 KaTeX 无法渲染的算法块
+          pre: LatexBlock,
           // 链接在新窗口打开
           a({ children, href, ...props }: any) {
             return (
