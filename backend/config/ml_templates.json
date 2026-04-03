@@ -1,0 +1,356 @@
+{
+  "templates": [
+    {
+      "id": "ml-01",
+      "name": "线性回归",
+      "category": "supervised",
+      "subCategory": "regression",
+      "algorithm": "linear_regression",
+      "purpose": "通过最小二乘法拟合线性模型，理解回归与分类的区别，掌握 R²、MSE 等评估指标",
+      "dataset": {
+        "name": "make_regression",
+        "description": "自动生成的回归数据集，包含连续目标变量",
+        "source": "sklearn.datasets.make_regression",
+        "autoLoad": true
+      },
+      "defaultParams": {
+        "n_samples": 1000,
+        "n_features": 4,
+        "noise": 0.1,
+        "test_size": 0.2,
+        "random_state": 42
+      },
+      "difficulty": "入门"
+    },
+    {
+      "id": "ml-02",
+      "name": "逻辑回归",
+      "category": "supervised",
+      "subCategory": "classification",
+      "algorithm": "logistic_regression",
+      "purpose": "掌握二分类问题的概率预测，理解 sigmoid 函数和交叉熵损失",
+      "dataset": {
+        "name": "make_classification",
+        "description": "自动生成的分类数据集，支持二分类和多分类",
+        "source": "sklearn.datasets.make_classification",
+        "autoLoad": true
+      },
+      "defaultParams": {
+        "n_samples": 1000,
+        "n_features": 20,
+        "n_informative": 15,
+        "n_classes": 2,
+        "test_size": 0.2,
+        "random_state": 42
+      },
+      "difficulty": "入门"
+    },
+    {
+      "id": "ml-03",
+      "name": "决策树",
+      "category": "supervised",
+      "subCategory": "classification",
+      "algorithm": "decision_tree",
+      "purpose": "理解决策树的分裂准则（信息增益、基尼系数），掌握剪枝策略避免过拟合",
+      "dataset": {
+        "name": "load_iris",
+        "description": "鸢尾花数据集，包含 150 个样本和 4 个特征，适合多分类任务",
+        "source": "sklearn.datasets.load_iris",
+        "autoLoad": true
+      },
+      "defaultParams": {
+        "max_depth": 5,
+        "min_samples_split": 5,
+        "min_samples_leaf": 2,
+        "test_size": 0.2,
+        "random_state": 42
+      },
+      "difficulty": "入门"
+    },
+    {
+      "id": "ml-04",
+      "name": "随机森林",
+      "category": "supervised",
+      "subCategory": "classification",
+      "algorithm": "random_forest",
+      "purpose": "理解集成学习的Bagging思想，掌握随机森林的特征选择和投票机制",
+      "dataset": {
+        "name": "load_iris",
+        "description": "鸢尾花数据集，多分类任务适合展示集成效果",
+        "source": "sklearn.datasets.load_iris",
+        "autoLoad": true
+      },
+      "defaultParams": {
+        "n_estimators": 100,
+        "max_depth": 10,
+        "min_samples_split": 5,
+        "test_size": 0.2,
+        "random_state": 42
+      },
+      "difficulty": "初级"
+    },
+    {
+      "id": "ml-05",
+      "name": "SVM",
+      "category": "supervised",
+      "subCategory": "classification",
+      "algorithm": "svm",
+      "purpose": "理解支持向量机的最大间隔分类思想，掌握核函数的作用和选择",
+      "dataset": {
+        "name": "make_classification",
+        "description": "自动生成的分类数据集，适合展示 SVM 的分类效果",
+        "source": "sklearn.datasets.make_classification",
+        "autoLoad": true
+      },
+      "defaultParams": {
+        "n_samples": 500,
+        "n_features": 10,
+        "n_informative": 8,
+        "C": 1.0,
+        "kernel": "rbf",
+        "test_size": 0.2,
+        "random_state": 42
+      },
+      "difficulty": "初级"
+    },
+    {
+      "id": "ml-06",
+      "name": "KNN",
+      "category": "supervised",
+      "subCategory": "classification",
+      "algorithm": "knn",
+      "purpose": "理解基于距离的分类方法，掌握 K 值选择对模型的影响",
+      "dataset": {
+        "name": "make_classification",
+        "description": "自动生成的分类数据集，适合展示 KNN 的近邻特性",
+        "source": "sklearn.datasets.make_classification",
+        "autoLoad": true
+      },
+      "defaultParams": {
+        "n_samples": 500,
+        "n_features": 10,
+        "n_neighbors": 5,
+        "weights": "uniform",
+        "test_size": 0.2,
+        "random_state": 42
+      },
+      "difficulty": "入门"
+    },
+    {
+      "id": "ml-07",
+      "name": "朴素贝叶斯",
+      "category": "supervised",
+      "subCategory": "classification",
+      "algorithm": "naive_bayes",
+      "purpose": "理解贝叶斯概率理论，掌握条件独立假设在分类中的应用",
+      "dataset": {
+        "name": "make_classification",
+        "description": "自动生成的分类数据集，适合展示朴素贝叶斯的概率分类",
+        "source": "sklearn.datasets.make_classification",
+        "autoLoad": true
+      },
+      "defaultParams": {
+        "n_samples": 1000,
+        "n_features": 20,
+        "n_informative": 15,
+        "test_size": 0.2,
+        "random_state": 42
+      },
+      "difficulty": "入门"
+    },
+    {
+      "id": "ml-08",
+      "name": "K-Means 聚类",
+      "category": "unsupervised",
+      "subCategory": "clustering",
+      "algorithm": "kmeans",
+      "purpose": "掌握 K-Means 聚类算法，理解肘部法则选择最优 K 值",
+      "dataset": {
+        "name": "make_blobs",
+        "description": "自动生成的聚类数据集，样本围绕中心点分布",
+        "source": "sklearn.datasets.make_blobs",
+        "autoLoad": true
+      },
+      "defaultParams": {
+        "n_samples": 500,
+        "n_features": 2,
+        "centers": 4,
+        "cluster_std": 1.0,
+        "random_state": 42
+      },
+      "difficulty": "入门"
+    },
+    {
+      "id": "ml-09",
+      "name": "PCA 降维",
+      "category": "unsupervised",
+      "subCategory": "dimensionality_reduction",
+      "algorithm": "pca",
+      "purpose": "理解主成分分析的降维思想，掌握方差解释率和成分选择",
+      "dataset": {
+        "name": "make_classification",
+        "description": "高维分类数据集，适合展示 PCA 降维效果",
+        "source": "sklearn.datasets.make_classification",
+        "autoLoad": true
+      },
+      "defaultParams": {
+        "n_samples": 500,
+        "n_features": 20,
+        "n_informative": 15,
+        "n_redundant": 3,
+        "test_size": 0.2,
+        "random_state": 42
+      },
+      "difficulty": "初级"
+    },
+    {
+      "id": "ml-10",
+      "name": "DBSCAN 聚类",
+      "category": "unsupervised",
+      "subCategory": "clustering",
+      "algorithm": "dbscan",
+      "purpose": "理解基于密度的聚类方法，掌握 eps 和 min_samples 参数对聚类结果的影响",
+      "dataset": {
+        "name": "make_blobs",
+        "description": "自动生成的聚类数据集，包含不同密度的簇",
+        "source": "sklearn.datasets.make_blobs",
+        "autoLoad": true
+      },
+      "defaultParams": {
+        "n_samples": 500,
+        "n_features": 2,
+        "centers": 4,
+        "cluster_std": [0.5, 1.0, 1.5, 2.0],
+        "eps": 0.5,
+        "min_samples": 5,
+        "random_state": 42
+      },
+      "difficulty": "初级"
+    },
+    {
+      "id": "ml-11",
+      "name": "交叉验证",
+      "category": "evaluation",
+      "subCategory": "model_selection",
+      "algorithm": "cross_validation",
+      "purpose": "掌握 K 折交叉验证评估模型性能，理解偏差-方差权衡",
+      "dataset": {
+        "name": "load_iris",
+        "description": "鸢尾花数据集，适合多分类的交叉验证评估",
+        "source": "sklearn.datasets.load_iris",
+        "autoLoad": true
+      },
+      "defaultParams": {
+        "cv": 5,
+        "scoring": "accuracy",
+        "test_size": 0.2,
+        "random_state": 42
+      },
+      "difficulty": "初级"
+    },
+    {
+      "id": "ml-12",
+      "name": "ROC 曲线",
+      "category": "evaluation",
+      "subCategory": "classification_metrics",
+      "algorithm": "roc_curve",
+      "purpose": "理解 ROC 曲线和 AUC 指标，掌握分类阈值的选择",
+      "dataset": {
+        "name": "make_classification",
+        "description": "二分类数据集，适合展示 ROC 曲线的分类器比较",
+        "source": "sklearn.datasets.make_classification",
+        "autoLoad": true
+      },
+      "defaultParams": {
+        "n_samples": 1000,
+        "n_features": 20,
+        "n_informative": 15,
+        "n_classes": 2,
+        "test_size": 0.2,
+        "random_state": 42
+      },
+      "difficulty": "中级"
+    },
+    {
+      "id": "ml-13",
+      "name": "学习曲线",
+      "category": "evaluation",
+      "subCategory": "model_selection",
+      "algorithm": "learning_curve",
+      "purpose": "通过学习曲线诊断模型偏差和方差，理解训练集大小对模型的影响",
+      "dataset": {
+        "name": "make_classification",
+        "description": "自动生成的分类数据集，适合展示学习曲线分析",
+        "source": "sklearn.datasets.make_classification",
+        "autoLoad": true
+      },
+      "defaultParams": {
+        "n_samples": 1000,
+        "n_features": 20,
+        "n_informative": 15,
+        "train_sizes": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
+        "test_size": 0.2,
+        "random_state": 42
+      },
+      "difficulty": "中级"
+    },
+    {
+      "id": "ml-14",
+      "name": "贝叶斯网络",
+      "category": "pgm",
+      "subCategory": "bayesian_network",
+      "algorithm": "bayesian_network",
+      "purpose": "理解贝叶斯网络的图结构条件概率建模，掌握 pgmpy 库的基本使用",
+      "dataset": {
+        "name": "student_model",
+        "description": "pgmpy 内置的学生成绩模型，包含成绩、智力、难度等变量",
+        "source": "pgmpy.models.BayesianNetwork",
+        "autoLoad": false
+      },
+      "defaultParams": {
+        "n_samples": 1000
+      },
+      "difficulty": "中级"
+    },
+    {
+      "id": "ml-15",
+      "name": "隐马尔可夫模型",
+      "category": "pgm",
+      "subCategory": "hidden_markov_model",
+      "algorithm": "hmm",
+      "purpose": "理解隐马尔可夫模型的状态转移和观测发射概率，掌握前向-后向算法",
+      "dataset": {
+        "name": "weather_activity",
+        "description": "天气-活动预测案例，包含隐藏天气状态和可观测活动",
+        "source": "手工构造",
+        "autoLoad": false
+      },
+      "defaultParams": {
+        "n_states": 2,
+        "n_observations": 3,
+        "n_samples": 500
+      },
+      "difficulty": "高级"
+    },
+    {
+      "id": "ml-16",
+      "name": "马尔可夫链",
+      "category": "pgm",
+      "subCategory": "markov_chain",
+      "algorithm": "markov_chain",
+      "purpose": "理解马尔可夫链的平稳分布和遍历性，掌握随机过程的基本概念",
+      "dataset": {
+        "name": "gaussian_ar1",
+        "description": "高斯 AR(1) 过程，自动相关随机过程数据",
+        "source": "手工构造",
+        "autoLoad": false
+      },
+      "defaultParams": {
+        "n_samples": 1000,
+        "alpha": 0.9,
+        "sigma": 1.0
+      },
+      "difficulty": "高级"
+    }
+  ]
+}
