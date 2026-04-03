@@ -56,7 +56,9 @@ const TemplateGallery: React.FC = () => {
     setLoading(true);
     try {
       const response = await templateApi.getTemplates();
-      setTemplates(response.data as ExperimentTemplate[]);
+      // API 返回格式: {code: 200, data: [...]}
+      const templatesData = response.data?.data || response.data || [];
+      setTemplates(Array.isArray(templatesData) ? templatesData : []);
     } catch (error: any) {
       message.error(error.response?.data?.message || '加载模板失败');
     } finally {
