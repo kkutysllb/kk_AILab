@@ -1,0 +1,425 @@
+{
+  "templates": [
+    {
+      "id": "dl-01",
+      "name": "多层感知机 (MLP)",
+      "category": "basic",
+      "subCategory": "mlp",
+      "algorithm": "mlp",
+      "purpose": "理解多层感知机的结构、前向传播和反向传播机制，掌握ReLU激活函数和Softmax分类器",
+      "dataset": {
+        "name": "MNIST",
+        "description": "手写数字识别数据集，包含60000个训练样本和10000个测试样本，28x28灰度图像",
+        "source": "torchvision.datasets.MNIST",
+        "autoLoad": true,
+        "features": ["784维像素值", "10分类标签"]
+      },
+      "defaultParams": {
+        "hidden_dims": [256, 128],
+        "activation": "relu",
+        "dropout": 0.2,
+        "lr": 0.001,
+        "epochs": 10,
+        "batch_size": 64,
+        "optimizer": "adam"
+      },
+      "difficulty": "入门"
+    },
+    {
+      "id": "dl-02",
+      "name": "卷积神经网络 (LeNet)",
+      "category": "basic",
+      "subCategory": "cnn",
+      "algorithm": "lenet",
+      "purpose": "理解卷积层、池化层的工作原理，掌握LeNet经典架构的设计思想",
+      "dataset": {
+        "name": "MNIST",
+        "description": "手写数字识别数据集，LeNet的经典应用场景",
+        "source": "torchvision.datasets.MNIST",
+        "autoLoad": true,
+        "features": ["1x28x28图像", "10分类标签"]
+      },
+      "defaultParams": {
+        "conv_channels": [6, 16],
+        "kernel_size": 5,
+        "pool_size": 2,
+        "hidden_dim": 120,
+        "lr": 0.001,
+        "epochs": 10,
+        "batch_size": 64,
+        "optimizer": "adam"
+      },
+      "difficulty": "入门"
+    },
+    {
+      "id": "dl-03",
+      "name": "AlexNet",
+      "category": "basic",
+      "subCategory": "cnn",
+      "algorithm": "alexnet",
+      "purpose": "理解深度卷积神经网络的里程碑架构，掌握ReLU、Dropout和LRN归一化技术",
+      "dataset": {
+        "name": "CIFAR-10",
+        "description": "10类彩色图像数据集，包含50000训练样本和10000测试样本，32x32RGB图像",
+        "source": "torchvision.datasets.CIFAR10",
+        "autoLoad": true,
+        "features": ["3x32x32图像", "10分类标签"]
+      },
+      "defaultParams": {
+        "conv_channels": [64, 256, 192, 384, 256],
+        "kernel_sizes": [5, 3, 3, 3],
+        "pool_size": 3,
+        "hidden_dim": 2048,
+        "dropout": 0.5,
+        "lr": 0.001,
+        "epochs": 20,
+        "batch_size": 128,
+        "optimizer": "adam"
+      },
+      "difficulty": "初级"
+    },
+    {
+      "id": "dl-04",
+      "name": "ResNet",
+      "category": "basic",
+      "subCategory": "cnn",
+      "algorithm": "resnet",
+      "purpose": "理解残差连接解决深层网络梯度消失问题，掌握恒等映射和跳跃连接",
+      "dataset": {
+        "name": "CIFAR-10",
+        "description": "10类彩色图像数据集，适合展示ResNet的深度特征提取能力",
+        "source": "torchvision.datasets.CIFAR10",
+        "autoLoad": true,
+        "features": ["3x32x32图像", "10分类标签"]
+      },
+      "defaultParams": {
+        "num_blocks": [3, 3, 3],
+        "channels": [64, 128, 256],
+        "use_batchnorm": true,
+        "dropout": 0.3,
+        "lr": 0.1,
+        "epochs": 50,
+        "batch_size": 128,
+        "optimizer": "sgd",
+        "momentum": 0.9,
+        "weight_decay": 0.0001
+      },
+      "difficulty": "中级"
+    },
+    {
+      "id": "dl-05",
+      "name": "基础RNN",
+      "category": "sequence",
+      "subCategory": "rnn",
+      "algorithm": "rnn",
+      "purpose": "理解循环神经网络处理序列数据的基本原理，掌握BPTT梯度反向传播",
+      "dataset": {
+        "name": "MNIST序列",
+        "description": "将MNIST图像转换为序列形式（像素行依次输入），用于序列建模任务",
+        "source": "torchvision.datasets.MNIST",
+        "autoLoad": true,
+        "features": ["28时间步序列", "28维特征", "10分类"]
+      },
+      "defaultParams": {
+        "hidden_size": 128,
+        "num_layers": 2,
+        "dropout": 0.2,
+        "bidirectional": false,
+        "lr": 0.001,
+        "epochs": 15,
+        "batch_size": 64,
+        "optimizer": "adam"
+      },
+      "difficulty": "入门"
+    },
+    {
+      "id": "dl-06",
+      "name": "LSTM/GRU",
+      "category": "sequence",
+      "subCategory": "lstm_gru",
+      "algorithm": "lstm_gru",
+      "purpose": "理解长短期记忆网络和门控循环单元的门控机制，掌握解决长期依赖问题的方法",
+      "dataset": {
+        "name": "文本分类数据集",
+        "description": "二分类文本数据集，用于情感分析等任务",
+        "source": "torchtext.datasets.IMDB",
+        "autoLoad": true,
+        "features": ["变长文本序列", "二分类标签"]
+      },
+      "defaultParams": {
+        "hidden_size": 256,
+        "num_layers": 2,
+        "dropout": 0.3,
+        "bidirectional": true,
+        "cell_type": "lstm",
+        "lr": 0.001,
+        "epochs": 10,
+        "batch_size": 32,
+        "optimizer": "adam",
+        "vocab_size": 50000
+      },
+      "difficulty": "初级"
+    },
+    {
+      "id": "dl-07",
+      "name": "Seq2Seq + Attention",
+      "category": "sequence",
+      "subCategory": "seq2seq",
+      "algorithm": "seq2seq_attention",
+      "purpose": "理解编码器-解码器架构和注意力机制，掌握序列到序列的变换方法",
+      "dataset": {
+        "name": "简单序列任务",
+        "description": "数字序列反转或简单加法任务，如输入[1,2,3]输出[3,2,1]",
+        "source": "手工构造",
+        "autoLoad": false,
+        "features": ["变长输入序列", "变长输出序列"]
+      },
+      "defaultParams": {
+        "hidden_size": 256,
+        "num_layers": 2,
+        "dropout": 0.2,
+        "bidirectional_encoder": true,
+        "attention_type": "luong",
+        "lr": 0.001,
+        "epochs": 20,
+        "batch_size": 32,
+        "optimizer": "adam",
+        "max_len": 20
+      },
+      "difficulty": "中级"
+    },
+    {
+      "id": "dl-08",
+      "name": "Transformer",
+      "category": "sequence",
+      "subCategory": "transformer",
+      "algorithm": "transformer",
+      "purpose": "理解自注意力机制和Transformer架构，掌握位置编码和多头注意力",
+      "dataset": {
+        "name": "简单序列任务",
+        "description": "序列复制或简单模式匹配任务，如输入[1,2,3,4]输出[1,2,3,4]",
+        "source": "手工构造",
+        "autoLoad": false,
+        "features": ["变长序列", "相同长度输出"]
+      },
+      "defaultParams": {
+        "d_model": 512,
+        "nhead": 8,
+        "num_layers": 4,
+        "dim_feedforward": 2048,
+        "dropout": 0.1,
+        "lr": 0.0001,
+        "epochs": 30,
+        "batch_size": 64,
+        "optimizer": "adam",
+        "max_len": 100
+      },
+      "difficulty": "高级"
+    },
+    {
+      "id": "dl-09",
+      "name": "BERT预训练",
+      "category": "nlp",
+      "subCategory": "bert",
+      "algorithm": "bert",
+      "purpose": "理解BERT的双向Transformer架构和预训练任务（MLM+NSP），掌握掩码语言模型",
+      "dataset": {
+        "name": "文本分类数据集",
+        "description": "使用Wikipedia或BookCorpus风格的文本语料进行MLM预训练",
+        "source": "torchtext.datasets.Wikipedia",
+        "autoLoad": true,
+        "features": ["变长文本序列", "MLM标签"]
+      },
+      "defaultParams": {
+        "d_model": 768,
+        "nhead": 12,
+        "num_layers": 12,
+        "vocab_size": 30522,
+        "max_len": 512,
+        "hidden_dim": 3072,
+        "dropout": 0.1,
+        "mlm_prob": 0.15,
+        "lr": 0.0001,
+        "epochs": 10,
+        "batch_size": 16,
+        "optimizer": "adamw",
+        "warmup_steps": 10000
+      },
+      "difficulty": "高级"
+    },
+    {
+      "id": "dl-10",
+      "name": "GPT因果语言模型",
+      "category": "nlp",
+      "subCategory": "gpt",
+      "algorithm": "gpt",
+      "purpose": "理解因果语言模型的自回归生成和Transformer解码器架构，掌握文本生成任务",
+      "dataset": {
+        "name": "文本生成数据集",
+        "description": "莎士比亚文学或代码语料库，用于文本生成任务",
+        "source": "torchtext.datasets.wikitext",
+        "autoLoad": true,
+        "features": ["变长文本序列", "下一个token预测"]
+      },
+      "defaultParams": {
+        "d_model": 768,
+        "nhead": 12,
+        "num_layers": 12,
+        "vocab_size": 50257,
+        "max_len": 1024,
+        "dropout": 0.1,
+        "lr": 0.0001,
+        "epochs": 20,
+        "batch_size": 8,
+        "optimizer": "adamw",
+        "warmup_steps": 500,
+        "seq_len": 512
+      },
+      "difficulty": "高级"
+    },
+    {
+      "id": "dl-11",
+      "name": "DCGAN",
+      "category": "generative",
+      "subCategory": "gan",
+      "algorithm": "dcgan",
+      "purpose": "理解深度卷积生成对抗网络的博弈思想，掌握生成器和判别器的对抗训练",
+      "dataset": {
+        "name": "MNIST",
+        "description": "手写数字图像，适合GAN的图像生成任务",
+        "source": "torchvision.datasets.MNIST",
+        "autoLoad": true,
+        "features": ["1x28x28图像", "潜在向量"]
+      },
+      "defaultParams": {
+        "latent_dim": 100,
+        "features_g": 64,
+        "features_d": 64,
+        "lr": 0.0002,
+        "beta1": 0.5,
+        "epochs": 50,
+        "batch_size": 64,
+        "optimizer": "adam"
+      },
+      "difficulty": "中级"
+    },
+    {
+      "id": "dl-12",
+      "name": "DDPM扩散模型",
+      "category": "generative",
+      "subCategory": "diffusion",
+      "algorithm": "ddpm",
+      "purpose": "理解去噪扩散概率模型的渐进式生成机制，掌握前向加噪和反向去噪过程",
+      "dataset": {
+        "name": "MNIST",
+        "description": "手写数字图像，适合扩散模型的细粒度生成任务",
+        "source": "torchvision.datasets.MNIST",
+        "autoLoad": true,
+        "features": ["1x28x28图像", "时间步嵌入"]
+      },
+      "defaultParams": {
+        "timesteps": 1000,
+        "beta_start": 0.0001,
+        "beta_end": 0.02,
+        "latent_dim": 100,
+        "hidden_dim": 256,
+        "num_layers": 3,
+        "lr": 0.001,
+        "epochs": 100,
+        "batch_size": 128,
+        "optimizer": "adam"
+      },
+      "difficulty": "高级"
+    },
+    {
+      "id": "dl-13",
+      "name": "SGD vs Adam对比",
+      "category": "optimization",
+      "subCategory": "optimizer_comparison",
+      "algorithm": "optimizer_compare",
+      "purpose": "对比SGD和Adam优化器的收敛速度和最终性能，理解动量和自适应学习率的作用",
+      "dataset": {
+        "name": "CIFAR-10",
+        "description": "10类彩色图像数据集，适合对比不同优化器的训练效果",
+        "source": "torchvision.datasets.CIFAR10",
+        "autoLoad": true,
+        "features": ["3x32x32图像", "10分类标签"]
+      },
+      "defaultParams": {
+        "model": "resnet18",
+        "optimizers": ["sgd", "adam"],
+        "sgd_lr": 0.1,
+        "sgd_momentum": 0.9,
+        "sgd_weight_decay": 0.0001,
+        "adam_lr": 0.001,
+        "adam_beta1": 0.9,
+        "adam_beta2": 0.999,
+        "epochs": 50,
+        "batch_size": 128,
+        "compare_metrics": ["train_loss", "test_accuracy", "convergence_speed"]
+      },
+      "difficulty": "中级"
+    },
+    {
+      "id": "dl-14",
+      "name": "学习率调度",
+      "category": "optimization",
+      "subCategory": "lr_scheduler",
+      "algorithm": "lr_scheduler",
+      "purpose": "掌握多种学习率调度策略（Step、Cosine、ReduceLROnPlateau等），理解学习率对训练的影响",
+      "dataset": {
+        "name": "CIFAR-10",
+        "description": "10类彩色图像数据集，适合展示学习率调度对训练的影响",
+        "source": "torchvision.datasets.CIFAR10",
+        "autoLoad": true,
+        "features": ["3x32x32图像", "10分类标签"]
+      },
+      "defaultParams": {
+        "model": "resnet18",
+        "base_lr": 0.1,
+        "scheduler_type": "cosine",
+        "step_size": 30,
+        "step_gamma": 0.1,
+        "cosine_T_max": 50,
+        "plateau_patience": 10,
+        "plateau_factor": 0.1,
+        "min_lr": 0.00001,
+        "epochs": 50,
+        "batch_size": 128,
+        "optimizer": "sgd",
+        "momentum": 0.9,
+        "weight_decay": 0.0001
+      },
+      "difficulty": "中级"
+    },
+    {
+      "id": "dl-15",
+      "name": "Dropout/BatchNorm正则化",
+      "category": "regularization",
+      "subCategory": "regularization",
+      "algorithm": "regularization",
+      "purpose": "对比Dropout和BatchNorm在防止过拟合中的作用，理解它们在训练和推理时的不同行为",
+      "dataset": {
+        "name": "CIFAR-10",
+        "description": "10类彩色图像数据集，适合展示正则化技术对小样本训练的效果",
+        "source": "torchvision.datasets.CIFAR10",
+        "autoLoad": true,
+        "features": ["3x32x32图像", "10分类标签"]
+      },
+      "defaultParams": {
+        "model": "vgg11",
+        "dropout_rates": [0.0, 0.2, 0.5],
+        "use_batchnorm": true,
+        "compare_ablation": true,
+        "lr": 0.01,
+        "epochs": 50,
+        "batch_size": 128,
+        "optimizer": "sgd",
+        "momentum": 0.9,
+        "weight_decay": 0.0005,
+        "compare_metrics": ["train_loss", "test_accuracy", "train_acc", "val_acc"]
+      },
+      "difficulty": "中级"
+    }
+  ]
+}
