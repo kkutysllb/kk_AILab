@@ -7,7 +7,11 @@ import React from 'react';
 import TemplateGallery from '../ml/TemplateGallery';
 
 const ExperimentsTab: React.FC = () => {
-  return <TemplateGallery />;
+  return (
+    <div style={{ height: '100%', overflow: 'auto' }}>
+      <TemplateGallery />
+    </div>
+  );
 };
 
 export default ExperimentsTab;
