@@ -19,12 +19,20 @@ from app.core.auth import get_current_user
 from app.core.response import success_response, error_response
 from app.services.ml_runner import run_ml_algorithm
 from app.services.llm_service import LLMService
+from app.services.pgm_runner import pgm_runner
 
 router = APIRouter()
 
 MODULE = "ml"
 
 UPLOAD_DIR = Path(__file__).parent.parent.parent / "uploads"
+
+
+def load_ml_templates():
+    """加载 ML 实验模板配置"""
+    config_path = Path(__file__).parent.parent.parent.parent / "config" / "ml_templates.json"
+    with open(config_path, "r", encoding="utf-8") as f:
+        return json.load(f)
 
 
 # ── 请求模型 ──────────────────────────────────────────────────────────────────
@@ -385,3 +393,79 @@ async def analyze_experiment(
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(generate(), media_type="text/event-stream")
+
+
+# ── 模板路由 ──────────────────────────────────────────────────────────────────
+
+@router.get("/templates", summary="获取所有 ML 实验模板")
+async def get_templates():
+    """获取所有机器学习实验模板"""
+    templates_data = load_ml_templates()
+    return success_response(templates_data["templates"])
+
+
+@router.get("/templates/{template_id}", summary="获取单个模板详情")
+async def get_template(template_id: str):
+    """获取指定实验模板的详细信息"""
+    templates_data = load_ml_templates()
+    templates = templates_data.get("templates", [])
+
+    for template in templates:
+        if template.get("id") == template_id:
+            return success_response(template)
+
+    raise HTTPException(status_code=404, detail="模板不存在")
+
+
+@router.post("/run-template/{template_id}", summary="运行模板实验")
+async def run_template(
+    template_id: str,
+    params: Optional[Dict[str, Any]] = None,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """运行指定的模板实验"""
+    templates_data = load_ml_templates()
+    templates = templates_data.get("templates", [])
+
+    template = None
+    for t in templates:
+        if t.get("id") == template_id:
+            template = t
+            break
+
+    if not template:
+        raise HTTPException(status_code=404, detail="模板不存在")
+
+    # 创建实验
+    exp = Experiment(
+        module=MODULE,
+        name=template.get("name", f"模板实验-{template_id}"),
+        description=template.get("description", ""),
+        execution_mode=template.get("execution_mode", "python"),
+        config={**template.get("config", {}), **(params or {})},
+        status="pending",
+        owner_id=current_user.id,
+    )
+    db.add(exp)
+    db.commit()
+    db.refresh(exp)
+
+    # 使用 pgm_runner 运行模板
+    result = await pgm_runner.run(template_id, params or {})
+
+    # 更新实验状态
+    exp.status = "done"
+    exp.completed_at = datetime.utcnow()
+    if result:
+        exp.metrics = result.get("metrics")
+        exp.config = {**(exp.config or {}), "result": result}
+    db.commit()
+    db.refresh(exp)
+
+    return success_response(data={
+        "id": exp.id,
+        "status": exp.status,
+        "metrics": exp.metrics,
+        "result": result,
+    })
