@@ -15,9 +15,10 @@ export const dlTemplateApi = {
   /** 运行模板实验 */
   runTemplate: (templateId: string, params?: Record<string, any>) => {
     return api.post<{
-      experiment_id: string;
+      id: number;
       status: string;
-      results: ExperimentResult;
+      metrics: any;
+      result: any;
     }>(`/dl/run-template/${templateId}`, params);
   },
 };

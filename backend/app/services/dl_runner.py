@@ -823,6 +823,40 @@ def run_optimizer_comparison(config: dict) -> dict:
     }
 
 
+# ── LR Scheduler ──────────────────────────────────────────────────────────────
+
+def run_lr_scheduler(config: dict) -> dict:
+    """学习率调度实验（占位实现）"""
+    device = _get_device()
+    return {
+        "metrics": {
+            "status": "placeholder",
+            "message": "学习率调度实验待实现",
+        },
+        "model_info": {
+            "device": str(device),
+            "scheduler_type": config.get('scheduler_type', 'cosine'),
+        }
+    }
+
+
+# ── Regularization ────────────────────────────────────────────────────────────
+
+def run_regularization(config: dict) -> dict:
+    """正则化对比实验（占位实现）"""
+    device = _get_device()
+    return {
+        "metrics": {
+            "status": "placeholder",
+            "message": "正则化对比实验待实现",
+        },
+        "model_info": {
+            "device": str(device),
+            "dropout_rates": config.get('dropout_rates', []),
+        }
+    }
+
+
 # ── 分发入口 ──────────────────────────────────────────────────────────────────
 
 ALGORITHM_RUNNERS = {
@@ -833,6 +867,8 @@ ALGORITHM_RUNNERS = {
     "gan": run_gan,
     "diffusion": run_diffusion,
     "optimizer_comparison": run_optimizer_comparison,
+    "lr_scheduler": run_lr_scheduler,
+    "regularization": run_regularization,
 }
 
 

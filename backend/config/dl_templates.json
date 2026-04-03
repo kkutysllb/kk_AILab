@@ -30,7 +30,7 @@
       "name": "卷积神经网络 (LeNet)",
       "category": "basic",
       "subCategory": "cnn",
-      "algorithm": "lenet",
+      "algorithm": "cnn",
       "purpose": "理解卷积层、池化层的工作原理，掌握LeNet经典架构的设计思想",
       "dataset": {
         "name": "MNIST",
@@ -56,7 +56,7 @@
       "name": "AlexNet",
       "category": "basic",
       "subCategory": "cnn",
-      "algorithm": "alexnet",
+      "algorithm": "cnn",
       "purpose": "理解深度卷积神经网络的里程碑架构，掌握ReLU、Dropout和LRN归一化技术",
       "dataset": {
         "name": "CIFAR-10",
@@ -83,7 +83,7 @@
       "name": "ResNet",
       "category": "basic",
       "subCategory": "cnn",
-      "algorithm": "resnet",
+      "algorithm": "cnn",
       "purpose": "理解残差连接解决深层网络梯度消失问题，掌握恒等映射和跳跃连接",
       "dataset": {
         "name": "CIFAR-10",
@@ -111,7 +111,7 @@
       "name": "基础RNN",
       "category": "sequence",
       "subCategory": "rnn",
-      "algorithm": "rnn",
+      "algorithm": "lstm",
       "purpose": "理解循环神经网络处理序列数据的基本原理，掌握BPTT梯度反向传播",
       "dataset": {
         "name": "MNIST序列",
@@ -137,7 +137,7 @@
       "name": "LSTM/GRU",
       "category": "sequence",
       "subCategory": "lstm_gru",
-      "algorithm": "lstm_gru",
+      "algorithm": "lstm",
       "purpose": "理解长短期记忆网络和门控循环单元的门控机制，掌握解决长期依赖问题的方法",
       "dataset": {
         "name": "文本分类数据集",
@@ -165,7 +165,7 @@
       "name": "Seq2Seq + Attention",
       "category": "sequence",
       "subCategory": "seq2seq",
-      "algorithm": "seq2seq_attention",
+      "algorithm": "lstm",
       "purpose": "理解编码器-解码器架构和注意力机制，掌握序列到序列的变换方法",
       "dataset": {
         "name": "简单序列任务",
@@ -221,7 +221,7 @@
       "name": "BERT预训练",
       "category": "nlp",
       "subCategory": "bert",
-      "algorithm": "bert",
+      "algorithm": "transformer",
       "purpose": "理解BERT的双向Transformer架构和预训练任务（MLM+NSP），掌握掩码语言模型",
       "dataset": {
         "name": "文本分类数据集",
@@ -252,7 +252,7 @@
       "name": "GPT因果语言模型",
       "category": "nlp",
       "subCategory": "gpt",
-      "algorithm": "gpt",
+      "algorithm": "transformer",
       "purpose": "理解因果语言模型的自回归生成和Transformer解码器架构，掌握文本生成任务",
       "dataset": {
         "name": "文本生成数据集",
@@ -282,7 +282,7 @@
       "name": "DCGAN",
       "category": "generative",
       "subCategory": "gan",
-      "algorithm": "dcgan",
+      "algorithm": "gan",
       "purpose": "理解深度卷积生成对抗网络的博弈思想，掌握生成器和判别器的对抗训练",
       "dataset": {
         "name": "MNIST",
@@ -308,7 +308,7 @@
       "name": "DDPM扩散模型",
       "category": "generative",
       "subCategory": "diffusion",
-      "algorithm": "ddpm",
+      "algorithm": "diffusion",
       "purpose": "理解去噪扩散概率模型的渐进式生成机制，掌握前向加噪和反向去噪过程",
       "dataset": {
         "name": "MNIST",
@@ -336,7 +336,7 @@
       "name": "SGD vs Adam对比",
       "category": "optimization",
       "subCategory": "optimizer_comparison",
-      "algorithm": "optimizer_compare",
+      "algorithm": "optimizer_comparison",
       "purpose": "对比SGD和Adam优化器的收敛速度和最终性能，理解动量和自适应学习率的作用",
       "dataset": {
         "name": "CIFAR-10",

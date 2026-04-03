@@ -41,19 +41,19 @@ def overview():
 @router.get("/knowledge")
 def list_knowledge(db: Session = Depends(get_db)):
     articles = db.query(KnowledgeArticle).filter(KnowledgeArticle.module == MODULE).all()
-    return articles
+    return success_response(articles)
 
 
 @router.get("/experiments")
 def list_experiments(db: Session = Depends(get_db)):
     exps = db.query(Experiment).filter(Experiment.module == MODULE).all()
-    return exps
+    return success_response(exps)
 
 
 @router.get("/experiments/{exp_id}/results")
 def get_results(exp_id: int, db: Session = Depends(get_db)):
     exp = db.query(Experiment).filter(Experiment.id == exp_id).first()
-    return exp
+    return success_response(exp)
 
 
 # ── 模板路由 ──────────────────────────────────────────────────────────────────
