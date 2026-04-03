@@ -11,7 +11,14 @@
       "Bash(npm run:*)",
       "Bash(python3:*)",
       "WebFetch(domain:raw.githubusercontent.com)",
-      "WebFetch(domain:api.github.com)"
+      "WebFetch(domain:api.github.com)",
+      "Bash(git clone:*)",
+      "WebFetch(domain:github.com)",
+      "mcp__MiniMax__web_search",
+      "WebFetch(domain:hml.boyuai.com)",
+      "WebFetch(domain:www.epubit.com)",
+      "Bash(git add:*)",
+      "Bash(git commit -m ':*)"
     ]
   }
 }

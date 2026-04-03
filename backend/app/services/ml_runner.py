@@ -491,6 +491,351 @@ def run_svm(config: dict) -> dict:
     }
 
 
+# ── KNN 分类 ─────────────────────────────────────────────────────────────────
+
+def run_knn(config: dict) -> dict:
+    from sklearn.neighbors import KNeighborsClassifier
+    from sklearn.model_selection import train_test_split
+    from sklearn.metrics import accuracy_score, classification_report
+
+    n_samples = config.get("n_samples", 500)
+    n_neighbors = config.get("n_neighbors", 5)
+    test_size = config.get("test_size", 0.2)
+    random_state = config.get("random_state", 42)
+    dataset_path = config.get("dataset_path")
+
+    if dataset_path:
+        import pandas as pd
+        df = pd.read_csv(dataset_path)
+        X = df.iloc[:, :-1].values
+        y = df.iloc[:, -1].values.astype(int)
+    else:
+        X, y = _make_classification_dataset(n_samples, 2, 2, random_state)
+
+    if config.get('preprocessing'):
+        X, y = preprocess_data(X, y, config['preprocessing'])
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=test_size, random_state=random_state
+    )
+
+    model = KNeighborsClassifier(n_neighbors=n_neighbors)
+    model.fit(X_train, y_train)
+    y_pred = model.predict(X_test)
+
+    accuracy = accuracy_score(y_test, y_pred)
+    report = classification_report(y_test, y_pred, output_dict=True)
+
+    return {
+        "algorithm": "KNN",
+        "accuracy": round(accuracy, 4),
+        "classification_report": report,
+        "n_neighbors": n_neighbors,
+        "train_size": len(X_train),
+        "test_size": len(X_test),
+    }
+
+
+# ── 朴素贝叶斯 ────────────────────────────────────────────────────────────────
+
+def run_naive_bayes(config: dict) -> dict:
+    from sklearn.naive_bayes import GaussianNB
+    from sklearn.model_selection import train_test_split
+    from sklearn.metrics import accuracy_score, classification_report
+
+    n_samples = config.get("n_samples", 1000)
+    test_size = config.get("test_size", 0.2)
+    random_state = config.get("random_state", 42)
+    dataset_path = config.get("dataset_path")
+
+    if dataset_path:
+        import pandas as pd
+        df = pd.read_csv(dataset_path)
+        X = df.iloc[:, :-1].values
+        y = df.iloc[:, -1].values.astype(int)
+    else:
+        X, y = _make_classification_dataset(n_samples, 2, 2, random_state)
+
+    if config.get('preprocessing'):
+        X, y = preprocess_data(X, y, config['preprocessing'])
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=test_size, random_state=random_state
+    )
+
+    model = GaussianNB()
+    model.fit(X_train, y_train)
+    y_pred = model.predict(X_test)
+
+    accuracy = accuracy_score(y_test, y_pred)
+    report = classification_report(y_test, y_pred, output_dict=True)
+
+    return {
+        "algorithm": "Naive Bayes",
+        "accuracy": round(accuracy, 4),
+        "classification_report": report,
+        "class_prior": [round(float(p), 4) for p in model.class_prior_],
+        "train_size": len(X_train),
+        "test_size": len(X_test),
+    }
+
+
+# ── PCA 降维 ─────────────────────────────────────────────────────────────────
+
+def run_pca(config: dict) -> dict:
+    from sklearn.decomposition import PCA
+    from sklearn.datasets import make_classification
+
+    n_samples = config.get("n_samples", 500)
+    n_features = config.get("n_features", 10)
+    n_components = config.get("n_components", 2)
+    random_state = config.get("random_state", 42)
+    dataset_path = config.get("dataset_path")
+
+    if dataset_path:
+        import pandas as pd
+        df = pd.read_csv(dataset_path)
+        X = df.iloc[:, :-1].values
+        n_features = X.shape[1]
+    else:
+        X, _ = make_classification(n_samples=n_samples, n_features=n_features,
+                                   n_informative=n_features, n_redundant=0,
+                                   random_state=random_state)
+
+    if config.get('preprocessing'):
+        from sklearn.preprocessing import StandardScaler
+        X = StandardScaler().fit_transform(X)
+
+    pca = PCA(n_components=n_components)
+    X_reduced = pca.fit_transform(X)
+
+    explained_variance_ratio = pca.explained_variance_ratio_.tolist()
+    cumulative_variance = float(np.sum(explained_variance_ratio))
+
+    # 散点数据（降维后）
+    scatter_data = [[round(float(x[0]), 4), round(float(x[1]), 4)] for x in X_reduced[:100]]
+
+    return {
+        "algorithm": "PCA",
+        "original_features": n_features,
+        "reduced_features": n_components,
+        "explained_variance_ratio": [round(float(v), 4) for v in explained_variance_ratio],
+        "cumulative_variance": round(cumulative_variance, 4),
+        "visualization": {
+            "type": "pca_scatter",
+            "scatter": scatter_data,
+        },
+    }
+
+
+# ── DBSCAN 聚类 ──────────────────────────────────────────────────────────────
+
+def run_dbscan(config: dict) -> dict:
+    from sklearn.cluster import DBSCAN
+    from sklearn.metrics import silhouette_score
+
+    n_samples = config.get("n_samples", 500)
+    eps = config.get("eps", 0.5)
+    min_samples = config.get("min_samples", 5)
+    random_state = config.get("random_state", 42)
+    dataset_path = config.get("dataset_path")
+
+    if dataset_path:
+        import pandas as pd
+        df = pd.read_csv(dataset_path)
+        X = df.values[:, :2]
+    else:
+        X, _ = _make_blobs_dataset(n_samples, 3, random_state)
+
+    if config.get('preprocessing'):
+        X, _ = preprocess_data(X, np.zeros(len(X)), config['preprocessing'])
+
+    model = DBSCAN(eps=eps, min_samples=min_samples)
+    labels = model.fit_predict(X)
+
+    n_clusters = len(set(labels)) - (1 if -1 in labels else 0)
+    n_noise = list(labels).count(-1)
+
+    sil = silhouette_score(X, labels) if n_clusters > 1 and n_noise < len(X) else 0.0
+
+    # 按簇分组
+    clusters: list[list] = []
+    for cluster_id in sorted(set(labels)):
+        cluster_points = X[labels == cluster_id].tolist()
+        clusters.append([[round(float(p[0]), 4), round(float(p[1]), 4)] for p in cluster_points[:50]])
+
+    return {
+        "algorithm": "DBSCAN",
+        "n_clusters": n_clusters,
+        "n_noise": n_noise,
+        "silhouette_score": round(float(sil), 4),
+        "eps": eps,
+        "min_samples": min_samples,
+        "visualization": {
+            "type": "dbscan_clusters",
+            "clusters": clusters,
+        },
+    }
+
+
+# ── 交叉验证 ─────────────────────────────────────────────────────────────────
+
+def run_cross_validation(config: dict) -> dict:
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import cross_val_score, train_test_split
+    from sklearn.datasets import make_classification
+
+    cv = config.get("cv", 5)
+    test_size = config.get("test_size", 0.2)
+    random_state = config.get("random_state", 42)
+    n_samples = config.get("n_samples", 1000)
+    dataset_path = config.get("dataset_path")
+
+    if dataset_path:
+        import pandas as pd
+        df = pd.read_csv(dataset_path)
+        X = df.iloc[:, :-1].values
+        y = df.iloc[:, -1].values.astype(int)
+    else:
+        X, y = make_classification(n_samples=n_samples, n_features=4, n_informative=3,
+                                   n_redundant=0, random_state=random_state)
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=test_size, random_state=random_state
+    )
+
+    model = LogisticRegression(random_state=random_state, max_iter=500)
+    cv_scores = cross_val_score(model, X_train, y_train, cv=cv)
+
+    model.fit(X_train, y_train)
+    test_score = model.score(X_test, y_test)
+
+    return {
+        "algorithm": "Cross Validation",
+        "cv_folds": cv,
+        "cv_scores": [round(float(s), 4) for s in cv_scores],
+        "cv_mean": round(float(cv_scores.mean()), 4),
+        "cv_std": round(float(cv_scores.std()), 4),
+        "test_score": round(float(test_score), 4),
+        "dataset": "generated" if not dataset_path else "uploaded",
+    }
+
+
+# ── ROC 曲线 ─────────────────────────────────────────────────────────────────
+
+def run_roc_curve(config: dict) -> dict:
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import train_test_split
+    from sklearn.metrics import roc_curve, auc
+
+    n_samples = config.get("n_samples", 1000)
+    test_size = config.get("test_size", 0.2)
+    random_state = config.get("random_state", 42)
+    dataset_path = config.get("dataset_path")
+
+    if dataset_path:
+        import pandas as pd
+        df = pd.read_csv(dataset_path)
+        X = df.iloc[:, :-1].values
+        y = df.iloc[:, -1].values.astype(int)
+    else:
+        X, y = _make_classification_dataset(n_samples, 2, 2, random_state)
+
+    if config.get('preprocessing'):
+        X, y = preprocess_data(X, y, config['preprocessing'])
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=test_size, random_state=random_state
+    )
+
+    model = LogisticRegression(random_state=random_state, max_iter=500)
+    model.fit(X_train, y_train)
+    y_prob = model.predict_proba(X_test)[:, 1]
+
+    fpr, tpr, thresholds = roc_curve(y_test, y_prob)
+    roc_auc = auc(fpr, tpr)
+
+    # 找最优阈值（Youden's J statistic）
+    j_scores = tpr - fpr
+    optimal_idx = int(np.argmax(j_scores))
+    optimal_threshold = float(thresholds[optimal_idx])
+
+    # 采样点用于可视化
+    n_points = min(100, len(fpr))
+    step = max(1, len(fpr) // n_points)
+    fpr_sample = [round(float(f), 4) for f in fpr[::step]]
+    tpr_sample = [round(float(t), 4) for t in tpr[::step]]
+
+    return {
+        "algorithm": "ROC Curve",
+        "auc": round(float(roc_auc), 4),
+        "fpr": fpr_sample,
+        "tpr": tpr_sample,
+        "optimal_threshold": round(optimal_threshold, 4),
+        "visualization": {
+            "type": "roc_curve",
+            "fpr": fpr_sample,
+            "tpr": tpr_sample,
+            "auc": round(float(roc_auc), 4),
+        },
+    }
+
+
+# ── 学习曲线 ─────────────────────────────────────────────────────────────────
+
+def run_learning_curve(config: dict) -> dict:
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import learning_curve
+    from sklearn.datasets import make_classification
+
+    n_samples = config.get("n_samples", 1000)
+    train_sizes = config.get("train_sizes", [0.1, 0.3, 0.5, 0.7, 1.0])
+    test_size = config.get("test_size", 0.2)
+    random_state = config.get("random_state", 42)
+    cv = config.get("cv", 5)
+    dataset_path = config.get("dataset_path")
+
+    if dataset_path:
+        import pandas as pd
+        df = pd.read_csv(dataset_path)
+        X = df.iloc[:, :-1].values
+        y = df.iloc[:, -1].values.astype(int)
+    else:
+        X, y = make_classification(n_samples=n_samples, n_features=4, n_informative=3,
+                                   n_redundant=0, random_state=random_state)
+
+    if config.get('preprocessing'):
+        X, y = preprocess_data(X, y, config['preprocessing'])
+
+    model = LogisticRegression(random_state=random_state, max_iter=500)
+
+    train_sizes_abs, train_scores, test_scores = learning_curve(
+        model, X, y, train_sizes=train_sizes, cv=cv, n_jobs=-1
+    )
+
+    train_scores_mean = train_scores.mean(axis=1).tolist()
+    train_scores_std = train_scores.std(axis=1).tolist()
+    test_scores_mean = test_scores.mean(axis=1).tolist()
+    test_scores_std = test_scores.std(axis=1).tolist()
+
+    return {
+        "algorithm": "Learning Curve",
+        "train_sizes": [int(s) for s in train_sizes_abs],
+        "train_scores_mean": [round(float(s), 4) for s in train_scores_mean],
+        "train_scores_std": [round(float(s), 4) for s in train_scores_std],
+        "test_scores_mean": [round(float(s), 4) for s in test_scores_mean],
+        "test_scores_std": [round(float(s), 4) for s in test_scores_std],
+        "visualization": {
+            "type": "learning_curve",
+            "train_sizes": [int(s) for s in train_sizes_abs],
+            "train_scores_mean": [round(float(s), 4) for s in train_scores_mean],
+            "train_scores_std": [round(float(s), 4) for s in train_scores_std],
+            "test_scores_mean": [round(float(s), 4) for s in test_scores_mean],
+            "test_scores_std": [round(float(s), 4) for s in test_scores_std],
+        },
+    }
+
+
 # ── 分发入口 ──────────────────────────────────────────────────────────────────
 
 ALGORITHM_RUNNERS = {
@@ -500,6 +845,13 @@ ALGORITHM_RUNNERS = {
     "random_forest": run_random_forest,
     "kmeans": run_kmeans,
     "svm": run_svm,
+    "knn": run_knn,
+    "naive_bayes": run_naive_bayes,
+    "pca": run_pca,
+    "dbscan": run_dbscan,
+    "cross_validation": run_cross_validation,
+    "roc_curve": run_roc_curve,
+    "learning_curve": run_learning_curve,
 }
 
 
