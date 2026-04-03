@@ -24,6 +24,10 @@ const CodeBlock: React.FC<CodeBlockProps> = ({
           wordBreak: 'break-word',
           margin: 0,
         }}
+        codeStyle={{
+          whiteSpace: 'pre-wrap',
+          wordBreak: 'break-word',
+        }}
       >
         {code}
       </SyntaxHighlighter>
