@@ -30,7 +30,8 @@ UPLOAD_DIR = Path(__file__).parent.parent.parent / "uploads"
 
 def load_ml_templates():
     """加载 ML 实验模板配置"""
-    config_path = Path(__file__).parent.parent.parent.parent / "config" / "ml_templates.json"
+    # backend/app/api/ml.py -> backend/config/ml_templates.json
+    config_path = Path(__file__).parent.parent.parent / "config" / "ml_templates.json"
     with open(config_path, "r", encoding="utf-8") as f:
         return json.load(f)
 

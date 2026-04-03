@@ -208,7 +208,7 @@ const RunDrawer: React.FC<RunDrawerProps> = ({
     <Drawer
       title="运行实验"
       placement="right"
-      width={400}
+      size="large"
       open={visible}
       onClose={onClose}
       styles={{
