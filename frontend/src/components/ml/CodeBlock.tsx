@@ -14,23 +14,15 @@ const CodeBlock: React.FC<CodeBlockProps> = ({
   maxHeight = 120,
 }) => {
   return (
-    <SyntaxHighlighter
-      style={oneDark}
-      language={language}
-      PreTag="div"
-      customStyle={{
-        margin: 0,
-        padding: '12px',
-        fontSize: '12px',
-        lineHeight: '1.5',
-        borderRadius: '6px',
-        maxHeight: maxHeight ? `${maxHeight}px` : 'none',
-        overflow: 'auto',
-      }}
-      {...({} as any)}
-    >
-      {code}
-    </SyntaxHighlighter>
+    <div style={{ maxHeight: maxHeight ? `${maxHeight}px` : 'none', overflow: 'auto', borderRadius: 6 }}>
+      <SyntaxHighlighter
+        style={oneDark}
+        language={language}
+        PreTag="div"
+      >
+        {code}
+      </SyntaxHighlighter>
+    </div>
   );
 };
 
