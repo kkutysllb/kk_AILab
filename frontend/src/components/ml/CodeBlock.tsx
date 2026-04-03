@@ -19,6 +19,11 @@ const CodeBlock: React.FC<CodeBlockProps> = ({
         style={oneDark}
         language={language}
         PreTag="div"
+        customStyle={{
+          whiteSpace: 'pre-wrap',
+          wordBreak: 'break-word',
+          margin: 0,
+        }}
       >
         {code}
       </SyntaxHighlighter>
