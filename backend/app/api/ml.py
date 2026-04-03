@@ -1,6 +1,6 @@
 from datetime import datetime
 from pydantic import BaseModel
-from typing import Optional, Any
+from typing import Optional, Any, Dict
 import shutil
 import uuid
 import sys
