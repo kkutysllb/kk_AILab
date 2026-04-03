@@ -28,6 +28,8 @@ const CodeBlock: React.FC<CodeBlockProps> = ({
           padding: '16px',
           fontSize: 13,
           lineHeight: 1.5,
+          whiteSpace: 'pre-wrap',
+          wordBreak: 'break-word',
         }}
         showLineNumbers
       >
