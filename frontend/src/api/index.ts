@@ -6,7 +6,7 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { useAuthStore } from '../stores'
 
-const API_BASE_URL = 'http://localhost:8000/api'
+const API_BASE_URL = 'http://localhost:8897/api'
 
 // 创建 axios 实例
 const api = axios.create({
@@ -155,7 +155,7 @@ export const knowledgeApi = {
       } catch { return null }
     })()
 
-    fetch('http://localhost:8000/api/knowledge/chat/stream', {
+    fetch('http://localhost:8897/api/knowledge/chat/stream', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

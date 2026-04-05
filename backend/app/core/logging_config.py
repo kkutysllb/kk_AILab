@@ -42,9 +42,13 @@ def setup_logging(name: str = "ailab", level: int = logging.INFO) -> logging.Log
     console_handler.setFormatter(formatter)
     logger.addHandler(console_handler)
 
-    # 文件输出（按大小轮转，最大 10MB，保留 5 个文件）
+    # 文件输出（每次启动清空文件）
+    log_file = LOG_DIR / f"{name}.log"
+    # 启动时清空日志文件
+    with open(log_file, 'w') as f:
+        pass
     file_handler = RotatingFileHandler(
-        LOG_DIR / f"{name}.log",
+        log_file,
         maxBytes=10 * 1024 * 1024,
         backupCount=5,
         encoding="utf-8"

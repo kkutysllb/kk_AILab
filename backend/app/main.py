@@ -14,7 +14,7 @@ from app.core.response import (
     generic_exception_handler
 )
 from app.core.logging_config import logger
-from app.api import auth, ml, dl, rl, llm, notebooks, websocket, knowledge
+from app.api import ml, dl, rl, llm, notebooks, websocket, knowledge
 
 # 创建 FastAPI 应用
 app = FastAPI(
@@ -50,7 +50,6 @@ app.add_middleware(
 )
 
 # 注册路由
-app.include_router(auth.router, prefix="/api")
 app.include_router(ml.router, prefix="/api/ml", tags=["Machine Learning"])
 app.include_router(dl.router, prefix="/api/dl", tags=["Deep Learning"])
 app.include_router(rl.router, prefix="/api/rl", tags=["Reinforcement Learning"])
@@ -70,7 +69,6 @@ def root():
         "version": "0.1.0",
         "docs": "/docs",
         "features": [
-            "多用户认证",
             "交互式实验",
             "知识库管理",
             "LLM 辅助学习",
@@ -87,7 +85,6 @@ def health_check():
         "model": settings.LLM_MODEL,
         "web_search_enabled": settings.LLM_ENABLE_WEB_SEARCH,
         "features": {
-            "auth": True,
             "experiments": True,
             "websocket": True,
             "vector_search": True

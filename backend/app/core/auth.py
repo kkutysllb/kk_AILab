@@ -15,8 +15,8 @@ from app.core.config import settings
 from app.models.database import get_db
 from app.models.db import User
 
-# OAuth2 scheme
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+# OAuth2 scheme - 设置为可选
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -42,7 +42,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
         expire = datetime.utcnow() + expires_delta
     else:
         expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    
+
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
@@ -57,39 +57,81 @@ def decode_access_token(token: str) -> Optional[dict]:
         return None
 
 
+# 默认 Guest 用户 ID（单用户模式）
+DEFAULT_GUEST_USER_ID = 1
+
+
 async def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    token: Optional[str] = Depends(oauth2_scheme),
     db: Session = Depends(get_db)
 ) -> User:
     """
     获取当前用户（依赖注入）
-    用于需要认证的路由
+    无 token 时返回默认 Guest 用户，支持单用户模式
     """
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="无效的认证凭据",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    
+    # 无 token 或 token 无效时，返回默认用户
+    if not token:
+        # 尝试获取默认用户
+        user = db.query(User).filter(User.id == DEFAULT_GUEST_USER_ID).first()
+        if user:
+            return user
+        # 如果默认用户不存在，创建一个
+        return _create_default_user(db)
+
     payload = decode_access_token(token)
     if payload is None:
-        raise credentials_exception
-    
+        # token 无效时也返回默认用户
+        user = db.query(User).filter(User.id == DEFAULT_GUEST_USER_ID).first()
+        if user:
+            return user
+        return _create_default_user(db)
+
     user_id: str = payload.get("sub")
     if user_id is None:
-        raise credentials_exception
-    
+        user = db.query(User).filter(User.id == DEFAULT_GUEST_USER_ID).first()
+        if user:
+            return user
+        return _create_default_user(db)
+
     user = db.query(User).filter(User.id == int(user_id)).first()
     if user is None:
-        raise credentials_exception
-    
+        user = db.query(User).filter(User.id == DEFAULT_GUEST_USER_ID).first()
+        if user:
+            return user
+        return _create_default_user(db)
+
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="用户已被禁用"
         )
-    
+
     return user
+
+
+def _create_default_user(db: Session) -> User:
+    """创建默认 Guest 用户"""
+    # 检查是否已存在
+    existing = db.query(User).filter(User.id == DEFAULT_GUEST_USER_ID).first()
+    if existing:
+        return existing
+
+    from app.models.db import User as UserModel
+    guest_user = UserModel(
+        id=DEFAULT_GUEST_USER_ID,
+        username="guest",
+        email="guest@ailab.local",
+        hashed_password=get_password_hash("guest"),
+        is_active=True,
+        is_superuser=False,
+        total_experiments=0,
+        completed_experiments=0,
+        total_articles_read=0
+    )
+    db.add(guest_user)
+    db.commit()
+    db.refresh(guest_user)
+    return guest_user
 
 
 async def get_current_active_user(current_user: User = Depends(get_current_user)) -> User:

@@ -117,8 +117,12 @@ fi
 # 确保 logs 目录存在
 mkdir -p "$ROOT_DIR/logs"
 
+# 启动时清空日志文件
+> "$ROOT_DIR/logs/backend.log"
+> "$ROOT_DIR/logs/frontend.log"
+
 # 后端日志同时写入文件和控制台
-uvicorn app.main:app --reload --port 8897 --host 0.0.0.0 2>&1 | tee -a "$ROOT_DIR/logs/backend.log" &
+uvicorn app.main:app --reload --port 8897 --host 0.0.0.0 2>&1 | tee "$ROOT_DIR/logs/backend.log" &
 BACKEND_PID=$!
 
 # 等待后端就绪
@@ -167,7 +171,7 @@ if lsof -Pi :5173 -sTCP:LISTEN -t >/dev/null 2>&1; then
     sleep 1
 fi
 
-npm run dev 2>&1 | tee -a "$ROOT_DIR/logs/frontend.log" &
+npm run dev 2>&1 | tee "$ROOT_DIR/logs/frontend.log" &
 FRONTEND_PID=$!
 
 # 等待前端就绪

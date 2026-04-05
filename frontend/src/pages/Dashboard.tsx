@@ -92,6 +92,9 @@ function ModuleCard({ title, subtitle, description, icon, color, gradient, path,
 export default function Dashboard() {
   const { user } = useAuthStore()
 
+  // 默认用户名（无登录状态）
+  const username = user?.username || '学习者'
+
   const modules = [
     {
       title: '机器学习',
@@ -600,7 +603,7 @@ export default function Dashboard() {
               <BulbOutlined style={{ fontSize: 26, color: '#fff' }} />
             </div>
             <div className="welcome-text">
-              <h1>欢迎回来，{user?.username || '学习者'}</h1>
+              <h1>欢迎回来，{username}</h1>
               <p>选择一个学习模块，开始你的 AI 之旅</p>
             </div>
           </div>
@@ -611,7 +614,7 @@ export default function Dashboard() {
                 <CodeOutlined />
               </div>
               <div>
-                <div className="stat-value">{user?.total_experiments || 0}</div>
+                <div className="stat-value">{user?.total_experiments ?? 0}</div>
                 <div className="stat-label">完成实验</div>
               </div>
             </div>
@@ -620,7 +623,7 @@ export default function Dashboard() {
                 <StarOutlined />
               </div>
               <div>
-                <div className="stat-value">{user?.total_articles_read || 0}</div>
+                <div className="stat-value">{user?.total_articles_read ?? 0}</div>
                 <div className="stat-label">阅读文章</div>
               </div>
             </div>

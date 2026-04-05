@@ -54,7 +54,7 @@ export default function AnalysisTab({ module, experiments, color }: AnalysisTabP
     setAnalysis('')
     try {
       const token = JSON.parse(localStorage.getItem('auth-storage') || '{}').state?.token
-      const res = await fetch(`http://localhost:8000/api/ml/experiments/${selectedExpId}/analyze`, {
+      const res = await fetch(`http://localhost:8897/api/ml/experiments/${selectedExpId}/analyze`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
       })
