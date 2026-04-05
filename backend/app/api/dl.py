@@ -27,7 +27,7 @@ def load_dl_templates():
 
 @router.get("/overview")
 def overview():
-    return {
+    return success_response({
         "module": MODULE,
         "title": "深度学习",
         "sections": ["知识点讲解", "知识库构建", "实验环境搭建", "实验结果分析"],
@@ -35,7 +35,7 @@ def overview():
             "神经网络基础", "CNN", "RNN/LSTM", "Transformer",
             "ResNet", "BERT", "目标检测", "图像分割", "生成模型"
         ]
-    }
+    })
 
 
 @router.get("/knowledge")
