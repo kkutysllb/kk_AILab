@@ -174,7 +174,7 @@ export default function ModulePage({ module, color }: ModulePageProps) {
                   <BookOutlined style={{ fontSize: 16 }} /> 知识点讲解
                 </span>
               ),
-              children: <KnowledgeTab module={module} color={color} articles={knowledgeBaseArticles} />,
+              children: <KnowledgeTab module={module} color={color} articles={knowledge} />,
             },
             {
               key: 'knowledgebase',

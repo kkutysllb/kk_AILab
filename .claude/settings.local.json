@@ -21,7 +21,8 @@
       "Bash(git commit -m ':*)",
       "Bash(git commit:*)",
       "Bash(git:*)",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "mcp__MiniMax__understand_image"
     ]
   }
 }
