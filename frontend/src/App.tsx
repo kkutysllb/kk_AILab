@@ -35,7 +35,7 @@ function ModuleLayout() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Tooltip title="返回系统地图">
             <div
-              onClick={() => navigate('/')}
+              onClick={() => navigate('/home')}
               style={{
                 width: 32,
                 height: 32,

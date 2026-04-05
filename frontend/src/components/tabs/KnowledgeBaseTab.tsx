@@ -285,17 +285,17 @@ export default function KnowledgeBaseTab({
         {filteredArticles.length > 0 ? (
           <List
           grid={{
-            gutter: [20, 20],
+            gutter: [16, 16],
             xs: 1,
             sm: 2,
-            md: 2,
-            lg: 3,
-            xl: 4,
-            xxl: 5,
+            md: 3,
+            lg: 4,
+            xl: 5,
+            xxl: 6,
           }}
           dataSource={filteredArticles}
           renderItem={(article) => (
-            <List.Item style={{ height: 'auto' }}>
+            <List.Item style={{ height: '100%' }}>
               <Card
                 hoverable
                 style={{
@@ -304,55 +304,83 @@ export default function KnowledgeBaseTab({
                   display: 'flex',
                   flexDirection: 'column',
                   transition: 'all 0.3s',
+                  height: 220,
                 }}
-                styles={{ body: { padding: '24px', flex: 1 } }}
+                styles={{
+                  body: { padding: '16px', flex: 1, overflow: 'hidden' },
+                  actions: { background: '#1f2937', borderTop: '1px solid #374151', padding: '8px 0' },
+                }}
                 actions={[
                   <Button
                     key="read"
                     type="link"
-                    icon={<EyeOutlined style={{ fontSize: 15 }} />}
-                    style={{ fontSize: 15 }}
+                    icon={<EyeOutlined style={{ fontSize: 14 }} />}
+                    style={{ fontSize: 14, color: color }}
                     onClick={() => handleViewArticle(article)}
                   >
                     阅读
                   </Button>,
                 ]}
               >
-                <Card.Meta
-                  avatar={
-                    <FileTextOutlined
-                      style={{ fontSize: 40, color }}
-                    />
-                  }
-                  title={
+                <div style={{ display: 'flex', gap: 12, height: '100%' }}>
+                  <FileTextOutlined style={{ fontSize: 32, color, flexShrink: 0, marginTop: 4 }} />
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                     <span style={{
                       color: '#f9fafb',
-                      fontSize: 16,
+                      fontSize: 15,
                       fontWeight: 600,
+                      marginBottom: 8,
+                      display: 'block',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
                     }}>
                       {article.title}
                     </span>
-                  }
-                  description={
-                    <div>
-                      <p style={{
-                        color: '#9ca3af',
-                        marginBottom: 12,
-                        fontSize: 14,
-                        lineHeight: 1.6,
-                      }}>
-                        {article.summary || '暂无摘要'}
-                      </p>
-                      <div>
-                        {article.tags?.map((tag) => (
-                          <Tag key={tag} style={{ fontSize: 12, marginBottom: 4 }}>
-                            {tag}
-                          </Tag>
-                        ))}
-                      </div>
+                    <p style={{
+                      color: '#9ca3af',
+                      margin: 0,
+                      fontSize: 13,
+                      lineHeight: 1.5,
+                      flex: 1,
+                      overflow: 'hidden',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 3,
+                      WebkitBoxOrient: 'vertical',
+                    }}>
+                      {article.summary || '暂无摘要'}
+                    </p>
+                    <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                      {article.tags?.slice(0, 3).map((tag) => (
+                        <Tag
+                          key={tag}
+                          style={{
+                            fontSize: 10,
+                            margin: 0,
+                            background: '#374151',
+                            borderColor: '#4b5563',
+                            color: '#d1d5db',
+                            padding: '0 6px',
+                          }}
+                        >
+                          {tag}
+                        </Tag>
+                      ))}
+                      {article.tags && article.tags.length > 3 && (
+                        <Tag style={{
+                          fontSize: 10,
+                          margin: 0,
+                          background: 'transparent',
+                          borderColor: '#4b5563',
+                          color: '#6b7280',
+                          padding: '0 6px',
+                        }}>
+                          +{article.tags.length - 3}
+                        </Tag>
+                      )}
                     </div>
-                  }
-                />
+                  </div>
+                </div>
               </Card>
             </List.Item>
           )}

@@ -420,6 +420,7 @@ export default function KnowledgeTab({ color, articles }: KnowledgeTabProps) {
                 selectedKeys={selectedArticleId ? [`article-${selectedArticleId}`] : []}
                 onSelect={handleSelect}
                 style={{ background: 'transparent' }}
+                className="dark-tree"
               />
             ) : (
               <Empty

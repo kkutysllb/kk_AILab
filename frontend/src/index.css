@@ -323,3 +323,76 @@ code {
   border-radius: 0 !important;
   font-size: inherit !important;
 }
+
+/* 深色主题树形组件样式 - 使用更高优先级选择器 */
+.dark-tree.ant-tree {
+  background: transparent;
+}
+
+.dark-tree.ant-tree .ant-tree-treenode {
+  color: #9ca3af;
+}
+
+.dark-tree.ant-tree .ant-tree-node-content-wrapper {
+  color: #9ca3af !important;
+  background: transparent !important;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.dark-tree.ant-tree .ant-tree-node-content-wrapper:hover {
+  background: #374151 !important;
+}
+
+.dark-tree.ant-tree .ant-tree-node-content-wrapper.ant-tree-node-selected {
+  background: #2563eb !important;
+  color: #fff !important;
+}
+
+.dark-tree.ant-tree .ant-tree-switcher {
+  color: #6b7280;
+  background: transparent;
+}
+
+.dark-tree.ant-tree .ant-tree-switcher:hover {
+  color: #9ca3af;
+}
+
+.dark-tree.ant-tree .ant-tree-indent-unit::before {
+  border-right: 1px solid #374151;
+}
+
+.dark-tree.ant-tree .ant-tree-treenode-leaf-last .ant-tree-indent-unit::before {
+  border-right: 1px solid #374151;
+}
+
+/* 覆盖 Ant Design 默认的白色背景 */
+.dark-tree.ant-tree .ant-tree-list,
+.dark-tree.ant-tree .ant-tree-list-holder,
+.dark-tree.ant-tree .ant-tree-list-holder-inner {
+  background: transparent !important;
+}
+
+/* 强制所有子元素透明背景 */
+.dark-tree.ant-tree * {
+  background-color: transparent !important;
+}
+
+/* 重新设置选中项的背景色 */
+.dark-tree.ant-tree .ant-tree-node-content-wrapper.ant-tree-node-selected,
+.dark-tree.ant-tree .ant-tree-node-content-wrapper.ant-tree-node-selected * {
+  background-color: #2563eb !important;
+  color: #fff !important;
+}
+
+/* 重新设置悬停背景色 */
+.dark-tree.ant-tree .ant-tree-node-content-wrapper:hover,
+.dark-tree.ant-tree .ant-tree-node-content-wrapper:hover * {
+  background-color: #374151 !important;
+}
+
+/* 确保选中项悬停时仍保持选中色 */
+.dark-tree.ant-tree .ant-tree-node-content-wrapper.ant-tree-node-selected:hover,
+.dark-tree.ant-tree .ant-tree-node-content-wrapper.ant-tree-node-selected:hover * {
+  background-color: #2563eb !important;
+}
