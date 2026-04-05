@@ -104,30 +104,30 @@ fi
 # 2. 启动后端 API
 # ─────────────────────────────────────────────────────────────────────────────
 
-info "启动后端 API (port 8000)..."
+info "启动后端 API (port 8897)..."
 cd "$ROOT_DIR/backend"
 
 # 检查端口是否被占用
-if lsof -Pi :8000 -sTCP:LISTEN -t >/dev/null 2>&1; then
-    warn "端口 8000 已被占用，尝试关闭现有进程..."
-    lsof -Pi :8000 -sTCP:LISTEN -t | xargs kill -9 2>/dev/null || true
+if lsof -Pi :8897 -sTCP:LISTEN -t >/dev/null 2>&1; then
+    warn "端口 8897 已被占用，尝试关闭现有进程..."
+    lsof -Pi :8897 -sTCP:LISTEN -t | xargs kill -9 2>/dev/null || true
     sleep 1
 fi
 
-uvicorn app.main:app --reload --port 8000 --host 0.0.0.0 2>&1 | sed "s/^/${YELLOW}[backend]${NC} /" &
+uvicorn app.main:app --reload --port 8897 --host 0.0.0.0 2>&1 | sed "s/^/${YELLOW}[backend]${NC} /" &
 BACKEND_PID=$!
 
 # 等待后端就绪
 info "等待后端就绪..."
 for i in {1..30}; do
-    if curl -s http://localhost:8000/health >/dev/null 2>&1; then
+    if curl -s http://localhost:8897/health >/dev/null 2>&1; then
         log "后端已启动 (PID: $BACKEND_PID)"
         break
     fi
     sleep 0.5
 done
 
-if ! curl -s http://localhost:8000/health >/dev/null 2>&1; then
+if ! curl -s http://localhost:8897/health >/dev/null 2>&1; then
     error "后端启动失败"
     exit 1
 fi
@@ -185,9 +185,9 @@ echo "╔═══════════════════════�
 echo "║                   🚀 AILab 服务已启动                        ║"
 echo "╠══════════════════════════════════════════════════════════════╣"
 echo "║  📱 前端界面: http://localhost:5173                          ║"
-echo "║  🔌 后端 API: http://localhost:8000                         ║"
-echo "║  📖 API 文档: http://localhost:8000/docs                    ║"
-echo "║  🔧 健康检查: http://localhost:8000/health                  ║"
+echo "║  🔌 后端 API: http://localhost:8897                         ║"
+echo "║  📖 API 文档: http://localhost:8897/docs                    ║"
+echo "║  🔧 健康检查: http://localhost:8897/health                  ║"
 echo "╠══════════════════════════════════════════════════════════════╣"
 echo "║  服务进程:                                                   ║"
 [ -n "$REDIS_PID" ] && echo "║    • Redis      (PID: $REDIS_PID)" || echo "║    • Redis      (已存在)"

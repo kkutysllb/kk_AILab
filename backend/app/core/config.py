@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     
     # ── 后端服务配置 ─────────────────────────────────────────────────────────
     BACKEND_HOST: str = "0.0.0.0"
-    BACKEND_PORT: int = 8000
+    BACKEND_PORT: int = 8897
     CORS_ORIGINS: str = "*"  # 开发模式允许所有来源
     
     # ── Jupyter 配置 ─────────────────────────────────────────────────────────
