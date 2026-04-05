@@ -135,10 +135,10 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 async def generic_exception_handler(request: Request, exc: Exception):
     """处理通用异常"""
-    # 记录异常日志
+    from app.core.logging_config import logger
     import traceback
-    print(f"Unhandled exception: {exc}")
-    print(traceback.format_exc())
+    logger.error(f"Unhandled exception: {exc}")
+    logger.error(traceback.format_exc())
     
     return JSONResponse(
         status_code=500,

@@ -13,6 +13,7 @@ from app.core.response import (
     validation_exception_handler,
     generic_exception_handler
 )
+from app.core.logging_config import logger
 from app.api import auth, ml, dl, rl, llm, notebooks, websocket, knowledge
 
 # 创建 FastAPI 应用
@@ -98,25 +99,28 @@ def health_check():
 @app.on_event("startup")
 async def startup_event():
     """应用启动时执行"""
+    logger.info("AILab API starting...")
+
     # 初始化数据库
     from app.models.database import init_db
     init_db()
-    print("✅ Database initialized")
-    
+    logger.info("Database initialized")
+
     # 初始化 Chroma
     try:
         from app.services.vector_store import init_chroma
         init_chroma()
+        logger.info("Chroma initialized")
     except Exception as e:
-        print(f"⚠️ Chroma initialization failed: {e}")
-    
-    print(f"🚀 AILab API started")
-    print(f"   Model: {settings.LLM_MODEL}")
-    print(f"   Docs: http://localhost:{settings.BACKEND_PORT}/docs")
+        logger.warning(f"Chroma initialization failed: {e}")
+
+    logger.info(f"LLM Model: {settings.LLM_MODEL}")
+    logger.info(f"Backend running on port {settings.BACKEND_PORT}")
+    logger.info("AILab API started successfully")
 
 
 # 关闭事件
 @app.on_event("shutdown")
 async def shutdown_event():
     """应用关闭时执行"""
-    print("👋 AILab API shutting down")
+    logger.info("AILab API shutting down")
