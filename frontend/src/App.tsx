@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
-import { Layout, Avatar, Tooltip } from 'antd'
+import { Layout } from 'antd'
 import {
   RobotOutlined,
   ArrowLeftOutlined,
@@ -77,10 +77,7 @@ function ModuleLayout() {
           <span style={{ color: '#6b7280', fontSize: 13, marginLeft: 8 }}>AI 学习实验室</span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Avatar style={{ backgroundColor: '#3b82f6' }} />
-        </div>
-      </Header>
+        <div />
 
       <Layout style={{ width: '100%' }}>
         <Content
