@@ -5,8 +5,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { Input, Row, Col, Spin, App, Tag, Space, Empty, Card, Button, Modal } from 'antd';
-import { SearchOutlined, PlayCircleOutlined, EyeOutlined, CheckCircleOutlined, PlusOutlined } from '@ant-design/icons';
+import { SearchOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import CodeBlock from '../ml/CodeBlock';
+import DLExperimentCard from './DLExperimentCard';
 import DLCustomExperimentWizard from './DLCustomExperimentWizard';
 import { dlTemplateApi } from '../../api/dl/template';
 import type { ExperimentTemplate } from '../../types/ml';
@@ -62,7 +63,7 @@ const DLTemplateGallery: React.FC<DLTemplateGalleryProps> = ({ onRefresh }) => {
 
   const [selectedTemplate, setSelectedTemplate] = useState<ExperimentTemplate | null>(null);
   const [detailModalVisible, setDetailModalVisible] = useState(false);
-  const [runLoading, setRunLoading] = useState<string | null>(null);
+  const [detailRunLoading, setDetailRunLoading] = useState<string | null>(null);
   const [codeModalVisible, setCodeModalVisible] = useState(false);
   const [wizardVisible, setWizardVisible] = useState(false);
 
@@ -107,16 +108,26 @@ const DLTemplateGallery: React.FC<DLTemplateGalleryProps> = ({ onRefresh }) => {
     setFilteredTemplates(filtered);
   };
 
-  const handleRun = async (template: ExperimentTemplate) => {
-    setRunLoading(template.id);
+  const handleRun = async (templateId: string, results: any) => {
     try {
-      await dlTemplateApi.runTemplate(template.id);
       msg.success('实验运行成功');
       onRefresh?.();
     } catch (error: any) {
       msg.error(error.response?.data?.detail || '运行失败');
+    }
+  };
+
+  const handleRunFromDetail = async (template: ExperimentTemplate) => {
+    setDetailRunLoading(template.id);
+    try {
+      await dlTemplateApi.runTemplate(template.id);
+      msg.success('实验运行成功');
+      onRefresh?.();
+      setDetailModalVisible(false);
+    } catch (error: any) {
+      msg.error(error.response?.data?.detail || '运行失败');
     } finally {
-      setRunLoading(null);
+      setDetailRunLoading(null);
     }
   };
 
@@ -220,90 +231,11 @@ const DLTemplateGallery: React.FC<DLTemplateGalleryProps> = ({ onRefresh }) => {
 
           {filteredTemplates.map(template => (
             <Col key={template.id} xs={24} sm={12} md={12} lg={8} xl={6}>
-              <Card
-                hoverable
-                style={{
-                  height: '100%',
-                  background: '#1f2937',
-                  border: '1px solid #374151',
-                }}
-                styles={{
-                  body: { background: '#1f2937' },
-                  actions: { background: '#1f2937', marginTop: 0, borderTop: '1px solid #374151' },
-                }}
-                actions={[
-                  <Button
-                    type="primary"
-                    icon={<PlayCircleOutlined />}
-                    loading={runLoading === template.id}
-                    onClick={() => handleRun(template)}
-                    style={{ background: '#52c41a', borderColor: '#52c41a' }}
-                  >
-                    运行实验
-                  </Button>,
-                  <Button
-                    icon={<EyeOutlined />}
-                    onClick={() => handleDetail(template)}
-                    style={{ background: '#374151', borderColor: '#4b5563', color: '#d1d5db' }}
-                  >
-                    查看详情
-                  </Button>,
-                ]}
-              >
-                <Card.Meta
-                  title={
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span style={{ color: '#f9fafb', fontSize: 14, fontWeight: 600 }}>{template.name}</span>
-                      <Tag style={{ background: '#374151', borderColor: '#4b5563', color: '#d1d5db' }}>
-                        {categoryLabels[template.category] || template.category}
-                      </Tag>
-                      <Tag style={{
-                        background: difficultyColors[template.difficulty] + '20',
-                        borderColor: difficultyColors[template.difficulty],
-                        color: difficultyColors[template.difficulty],
-                      }}>
-                        {template.difficulty}
-                      </Tag>
-                    </div>
-                  }
-                  description={
-                    <div style={{ marginTop: 12 }}>
-                      <div style={{ marginBottom: 8 }}>
-                        <strong style={{ fontSize: 12, color: '#9ca3af' }}>实验目的</strong>
-                        <p style={{ fontSize: 13, color: '#d1d5db', margin: '4px 0 8px 0' }}>
-                          {template.purpose}
-                        </p>
-                      </div>
-
-                      <div style={{ marginBottom: 8 }}>
-                        <strong style={{ fontSize: 12, color: '#9ca3af' }}>数据集</strong>
-                        <p style={{ fontSize: 13, color: '#d1d5db', margin: '4px 0' }}>
-                          {template.dataset.source}
-                        </p>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                          {template.dataset.autoLoad ? (
-                            <>
-                              <CheckCircleOutlined style={{ color: '#10b981', fontSize: 12 }} />
-                              <span style={{ fontSize: 12, color: '#10b981' }}>自动获取</span>
-                            </>
-                          ) : (
-                            <>
-                              <span style={{ fontSize: 12, color: '#f59e0b' }}>需上传</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      <div>
-                        <strong style={{ fontSize: 12, color: '#9ca3af' }}>算法</strong>
-                        <p style={{ fontSize: 13, color: '#60a5fa', margin: '4px 0' }}>
-                          {template.algorithm}
-                        </p>
-                      </div>
-                    </div>
-                  }
-                />
-              </Card>
+              <DLExperimentCard
+                template={template}
+                onRun={handleRun}
+                onDetail={handleDetail}
+              />
             </Col>
           ))}
         </Row>
@@ -359,11 +291,8 @@ const DLTemplateGallery: React.FC<DLTemplateGalleryProps> = ({ onRefresh }) => {
               <Button
                 type="primary"
                 icon={<PlayCircleOutlined />}
-                loading={runLoading === selectedTemplate.id}
-                onClick={() => {
-                  handleRun(selectedTemplate);
-                  setDetailModalVisible(false);
-                }}
+                loading={detailRunLoading === selectedTemplate?.id}
+                onClick={() => selectedTemplate && handleRunFromDetail(selectedTemplate)}
                 style={{ background: '#52c41a', borderColor: '#52c41a' }}
               >
                 运行实验
