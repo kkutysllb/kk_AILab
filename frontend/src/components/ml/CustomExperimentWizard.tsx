@@ -7,9 +7,6 @@ import React, { useState } from 'react'
 import { Modal, Steps, Button, Space, message, Upload, Select, Input, Card, Table, Tag, ConfigProvider } from 'antd'
 import { UploadOutlined, InboxOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import type { UploadFile } from 'antd'
-import CodeMirror from '@uiw/react-codemirror'
-import { python } from '@codemirror/lang-python'
-import { oneDark } from '@codemirror/theme-one-dark'
 import { templateApi } from '../../api/ml/template'
 import { moduleApi } from '../../api'
 import './CustomExperimentWizard.css'
@@ -438,16 +435,14 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
             <p className="code-hint">
               数据集已自动加载：train_df、test_df、X_train、y_train、X_test、y_test
             </p>
-            <div className="code-editor-wrapper">
-              <CodeMirror
-                value={config.code}
-                height="400px"
-                extensions={[python()]}
-                theme={oneDark}
-                onChange={value => updateConfig('code', value)}
-                className="code-editor-codemirror"
-              />
-            </div>
+            <TextArea
+              className="code-editor"
+              value={config.code}
+              onChange={e => updateConfig('code', e.target.value)}
+              rows={20}
+              spellCheck={false}
+              style={{ ...darkTextAreaStyle, fontFamily: 'monospace' }}
+            />
           </div>
         )
 
