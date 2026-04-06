@@ -3,7 +3,7 @@
  * 支持认证、统一错误处理
  */
 
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import axios from 'axios'
 import { useAuthStore } from '../stores'
 
 // 动态获取 API 地址，支持 WSL/局域网访问
@@ -192,6 +192,15 @@ export const knowledgeApi = {
         if (err.name !== 'AbortError') onError(err.message)
       })
   },
+}
+
+// ── RL API ────────────────────────────────────────────────────────────────────
+
+export const rlApi = {
+  getTemplates: () => api.get('/rl/templates'),
+  getTemplate: (id: string) => api.get(`/rl/templates/${id}`),
+  runTemplate: (id: string, params?: object) => api.post(`/rl/run-template/${id}`, params),
+  getResult: (expId: number) => api.get(`/rl/run/${expId}`),
 }
 
 export default api

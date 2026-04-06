@@ -11,6 +11,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { Experiment, ExperimentRunResult } from '../../types'
 import { moduleApi, API_BASE_URL } from '../../api'
+import RLAnimationPlayer from './rl/RLAnimationPlayer'
 
 interface AnalysisTabProps {
   module: string
@@ -331,6 +332,13 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
                       </div>
                     ))}
                   </div>
+                </Card>
+              )}
+
+              {/* 动画播放器 */}
+              {expResult?.visualization?.type === 'animation' && expResult?.visualization?.frames && (
+                <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>动画</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+                  <RLAnimationPlayer frames={expResult.visualization.frames} title={expResult.visualization.title} />
                 </Card>
               )}
 
