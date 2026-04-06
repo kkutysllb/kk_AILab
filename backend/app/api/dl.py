@@ -53,7 +53,26 @@ def list_experiments(db: Session = Depends(get_db)):
 @router.get("/experiments/{exp_id}/results")
 def get_results(exp_id: int, db: Session = Depends(get_db)):
     exp = db.query(Experiment).filter(Experiment.id == exp_id).first()
-    return success_response(exp)
+    if not exp:
+        raise HTTPException(status_code=404, detail="实验不存在")
+
+    # 提取 config.result 中的数据到顶层
+    config_result = exp.config.get("result", {}) if exp.config else {}
+
+    # 构建符合前端期望的数据结构
+    result_data = {
+        "id": exp.id,
+        "name": exp.name,
+        "description": exp.description,
+        "status": exp.status,
+        "metrics": exp.metrics or {},
+        "model_info": config_result.get("model_info", {}),
+        "visualization": config_result.get("visualization"),
+        "config": exp.config,
+        "created_at": exp.created_at.isoformat() if exp.created_at else None,
+        "completed_at": exp.completed_at.isoformat() if exp.completed_at else None,
+    }
+    return success_response(result_data)
 
 
 @router.delete("/experiments/{exp_id}")
