@@ -692,15 +692,19 @@ def run_dbscan(config: dict) -> dict:
         clusters.append([[round(float(p[0]), 4), round(float(p[1]), 4)] for p in cluster_points[:50]])
 
     return {
-        "algorithm": "DBSCAN",
-        "n_clusters": n_clusters,
-        "n_noise": n_noise,
-        "silhouette_score": round(float(sil), 4),
-        "eps": eps,
-        "min_samples": min_samples,
+        "metrics": {
+            "聚类数": n_clusters,
+            "噪声点数": n_noise,
+            "轮廓系数": round(float(sil), 4),
+        },
         "visualization": {
             "type": "dbscan_clusters",
             "clusters": clusters,
+        },
+        "model_info": {
+            "algorithm": "DBSCAN",
+            "eps": eps,
+            "min_samples": min_samples,
         },
     }
 
@@ -738,13 +742,16 @@ def run_cross_validation(config: dict) -> dict:
     test_score = model.score(X_test, y_test)
 
     return {
-        "algorithm": "Cross Validation",
-        "cv_folds": cv,
-        "cv_scores": [round(float(s), 4) for s in cv_scores],
-        "cv_mean": round(float(cv_scores.mean()), 4),
-        "cv_std": round(float(cv_scores.std()), 4),
-        "test_score": round(float(test_score), 4),
-        "dataset": "generated" if not dataset_path else "uploaded",
+        "metrics": {
+            "交叉验证分数": round(float(cv_scores.mean()), 4),
+            "交叉验证标准差": round(float(cv_scores.std()), 4),
+            "测试集分数": round(float(test_score), 4),
+        },
+        "model_info": {
+            "algorithm": "Cross Validation",
+            "cv折数": cv,
+            "各折分数": [round(float(s), 4) for s in cv_scores],
+        },
     }
 
 
@@ -794,16 +801,18 @@ def run_roc_curve(config: dict) -> dict:
     tpr_sample = [round(float(t), 4) for t in tpr[::step]]
 
     return {
-        "algorithm": "ROC Curve",
-        "auc": round(float(roc_auc), 4),
-        "fpr": fpr_sample,
-        "tpr": tpr_sample,
-        "optimal_threshold": round(optimal_threshold, 4),
+        "metrics": {
+            "AUC": round(float(roc_auc), 4),
+            "最优阈值": round(optimal_threshold, 4),
+        },
         "visualization": {
             "type": "roc_curve",
             "fpr": fpr_sample,
             "tpr": tpr_sample,
             "auc": round(float(roc_auc), 4),
+        },
+        "model_info": {
+            "algorithm": "ROC Curve",
         },
     }
 
@@ -846,12 +855,10 @@ def run_learning_curve(config: dict) -> dict:
     test_scores_std = test_scores.std(axis=1).tolist()
 
     return {
-        "algorithm": "Learning Curve",
-        "train_sizes": [int(s) for s in train_sizes_abs],
-        "train_scores_mean": [round(float(s), 4) for s in train_scores_mean],
-        "train_scores_std": [round(float(s), 4) for s in train_scores_std],
-        "test_scores_mean": [round(float(s), 4) for s in test_scores_mean],
-        "test_scores_std": [round(float(s), 4) for s in test_scores_std],
+        "metrics": {
+            "最终训练分数": round(float(train_scores_mean[-1]), 4),
+            "最终测试分数": round(float(test_scores_mean[-1]), 4),
+        },
         "visualization": {
             "type": "learning_curve",
             "train_sizes": [int(s) for s in train_sizes_abs],
@@ -859,6 +866,9 @@ def run_learning_curve(config: dict) -> dict:
             "train_scores_std": [round(float(s), 4) for s in train_scores_std],
             "test_scores_mean": [round(float(s), 4) for s in test_scores_mean],
             "test_scores_std": [round(float(s), 4) for s in test_scores_std],
+        },
+        "model_info": {
+            "algorithm": "Learning Curve",
         },
     }
 
