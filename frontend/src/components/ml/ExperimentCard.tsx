@@ -210,7 +210,7 @@ const ExperimentCard: React.FC<ExperimentCardProps> = ({
     try {
       const response = await templateApi.runTemplate(template.id);
       message.success('实验运行成功');
-      onRun?.(template.id, response.data.results);
+      onRun?.(template.id, response.data.result);
     } catch (error: any) {
       message.error(error.response?.data?.message || '运行失败');
     } finally {

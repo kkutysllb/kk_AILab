@@ -101,7 +101,6 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onRefresh }) => {
       setSelectedTemplate(template);
       setExperimentResult(results);
       setRunDrawerVisible(true);
-      message.success('实验运行成功');
       // 刷新实验列表，以便在结果分析页面能看到新实验
       onRefresh?.();
     }
