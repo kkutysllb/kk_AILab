@@ -159,6 +159,9 @@ function buildTree(articles: KnowledgeArticle[]): TreeDataNode[] {
 
 function CodeBlock({ inline, className, children, ...props }: any) {
   const match = /language-(\w+)/.exec(className || '')
+  const codeContent = Array.isArray(children)
+    ? children.filter(c => typeof c === 'string').join('')
+    : String(children)
   // 如果是带语言标识的代码块，使用语法高亮
   if (!inline && match) {
     return (
@@ -173,7 +176,7 @@ function CodeBlock({ inline, className, children, ...props }: any) {
         }}
         {...props}
       >
-        {String(children).replace(/\n$/, '')}
+        {codeContent.replace(/\n$/, '')}
       </SyntaxHighlighter>
     )
   }

@@ -70,6 +70,9 @@ const MarkdownReader: React.FC<MarkdownReaderProps> = ({ content, className }) =
           // 代码块高亮
           code({ node, inline, className, children, ...props }: any) {
             const match = /language-(\w+)/.exec(className || '')
+            const codeContent = Array.isArray(children)
+              ? children.filter(c => typeof c === 'string').join('')
+              : String(children)
             return !inline && match ? (
               <SyntaxHighlighter
                 style={oneDark}
@@ -77,7 +80,7 @@ const MarkdownReader: React.FC<MarkdownReaderProps> = ({ content, className }) =
                 PreTag="div"
                 {...props}
               >
-                {String(children).replace(/\n$/, '')}
+                {codeContent.replace(/\n$/, '')}
               </SyntaxHighlighter>
             ) : (
               <code className={className} {...props} style={styles.inlineCode}>

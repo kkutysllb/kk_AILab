@@ -38,11 +38,14 @@ interface KnowledgeBaseTabProps {
 function CodeBlock({ inline, className, children, ...props }: any) {
   const match = /language-(\w+)/.exec(className || '')
   if (inline) return <code className={className} {...props}>{children}</code>
+  const codeContent = Array.isArray(children)
+    ? children.filter(c => typeof c === 'string').join('')
+    : String(children)
   if (match) {
     return (
       <SyntaxHighlighter style={oneDark} language={match[1]} PreTag="div"
         customStyle={{ margin: '12px 0', borderRadius: 8, border: '1px solid #374151' }} {...props}>
-        {String(children).replace(/\n$/, '')}
+        {codeContent.replace(/\n$/, '')}
       </SyntaxHighlighter>
     )
   }
