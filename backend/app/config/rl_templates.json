@@ -1,0 +1,57 @@
+{
+  "templates": [
+    {
+      "id": "rl-01",
+      "name": "多臂老虎机",
+      "algorithm": "multi_armed_bandit",
+      "category": "foundation",
+      "difficulty": "入门",
+      "purpose": "理解强化学习最基本的探索-利用困境",
+      "dataset": {
+        "name": "自定义",
+        "description": "3 臂老虎机，自定义奖励分布"
+      },
+      "defaultParams": {
+        "n_arms": 3,
+        "n_episodes": 1000,
+        "algorithm": "epsilon_greedy",
+        "epsilon": 0.1
+      },
+      "execution_mode": "python"
+    },
+    {
+      "id": "rl-02",
+      "name": "策略迭代",
+      "algorithm": "policy_iteration",
+      "category": "planning",
+      "difficulty": "入门",
+      "purpose": "掌握基于模型的动态规划方法：策略迭代",
+      "dataset": {
+        "name": "FrozenLake-v1",
+        "description": "4x4 冰洞世界"
+      },
+      "defaultParams": {
+        "gamma": 0.9,
+        "theta": 1e-8
+      },
+      "execution_mode": "python"
+    },
+    {
+      "id": "rl-03",
+      "name": "价值迭代",
+      "algorithm": "value_iteration",
+      "category": "planning",
+      "difficulty": "入门",
+      "purpose": "掌握基于模型的动态规划方法：价值迭代",
+      "dataset": {
+        "name": "FrozenLake-v1",
+        "description": "4x4 冰洞世界"
+      },
+      "defaultParams": {
+        "gamma": 0.9,
+        "theta": 1e-8
+      },
+      "execution_mode": "python"
+    }
+  ]
+}
