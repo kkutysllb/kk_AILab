@@ -4,11 +4,16 @@ LLM API 路由
 """
 
 from pydantic import BaseModel
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from typing import Optional
+from sqlalchemy.orm import Session
 
 from app.services.llm_service import llm_service
+from app.models.database import get_db
+from app.models.db import KnowledgeArticle
+from app.core.response import success_response
 
+MODULE = "llm"
 router = APIRouter()
 
 
@@ -121,3 +126,30 @@ def get_llm_config():
         "web_search_enabled": settings.LLM_ENABLE_WEB_SEARCH,
         "api_key_configured": bool(settings.LLM_API_KEY)
     }
+
+
+@router.get("/knowledge")
+def list_knowledge(db: Session = Depends(get_db)):
+    """获取 LLM 模块知识文章列表"""
+    articles = db.query(KnowledgeArticle).filter(KnowledgeArticle.module == MODULE).all()
+    return success_response(data=[
+        {"id": a.id, "title": a.title, "file_path": a.file_path, "tags": a.tags or [], "difficulty": a.difficulty}
+        for a in articles
+    ])
+
+
+@router.get("/overview")
+def get_overview():
+    """获取 LLM 模块概览"""
+    return success_response(data={
+        "module": "llm",
+        "title": "大模型与Agent",
+        "sections": ["知识点讲解", "知识库构建", "实验环境搭建", "实验结果分析"],
+        "topics": ["LLM", "RAG", "Prompt", "Agent", "微调", "部署"]
+    })
+
+
+@router.get("/experiments")
+def list_experiments():
+    """LLM 模块暂无实验功能"""
+    return success_response(data=[])

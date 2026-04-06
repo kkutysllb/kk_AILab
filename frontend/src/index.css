@@ -396,3 +396,140 @@ code {
 .dark-tree.ant-tree .ant-tree-node-content-wrapper.ant-tree-node-selected:hover * {
   background-color: #2563eb !important;
 }
+
+/* ========== Ant Design Modal 深色主题覆盖 - 彻底解决方案 ========== */
+
+/* 
+ * 使用 html 前缀确保最高优先级
+ * 覆盖 Ant Design 6.x Modal 所有可能的白色边框/背景
+ */
+
+/* 1. 遮罩层 */
+html body .ant-modal-mask {
+  background: rgba(0, 0, 0, 0.75) !important;
+}
+
+/* 2. Modal 包裹层 - 关键：去除所有可能的白色背景 */
+html body .ant-modal-wrap {
+  background: transparent !important;
+  outline: none !important;
+}
+
+/* 3. Modal 根元素 - 关键：必须透明 */
+html body .ant-modal {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  --antd-wave-shadow-color: transparent !important;
+}
+
+/* 3.5 Modal 容器 - Ant Design 6.x 新增包裹层 */
+html body .ant-modal-container {
+  background: #1f2937 !important;
+  border: 1px solid #4b5563 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+  outline: none !important;
+  overflow: hidden !important;
+}
+
+html body .ant-modal-container .ant-modal-content {
+  background-color: #1f2937 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* 4. Modal 内容容器 - 深色背景 */
+html body .ant-modal .ant-modal-content {
+  background-color: #1f2937 !important;
+  border: 1px solid #4b5563 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+  outline: none !important;
+}
+
+/* 5. Modal 头部 */
+html body .ant-modal .ant-modal-header {
+  background-color: #1f2937 !important;
+  border-bottom: 1px solid #374151 !important;
+}
+
+html body .ant-modal .ant-modal-title {
+  color: #f9fafb !important;
+}
+
+/* 6. Modal 关闭按钮 */
+html body .ant-modal .ant-modal-close {
+  color: #9ca3af !important;
+  background: transparent !important;
+}
+
+html body .ant-modal .ant-modal-close:hover {
+  color: #f9fafb !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* 7. Modal 身体 */
+html body .ant-modal .ant-modal-body {
+  background-color: #1f2937 !important;
+  color: #f9fafb !important;
+}
+
+/* 8. Modal 页脚 */
+html body .ant-modal .ant-modal-footer {
+  background-color: #1f2937 !important;
+  border-top: 1px solid #374151 !important;
+}
+
+/* 9. Modal 内部元素 */
+html body .ant-modal .ant-divider {
+  border-color: #374151 !important;
+}
+
+html body .ant-modal .ant-descriptions-item-label {
+  color: #9ca3af !important;
+}
+
+html body .ant-modal .ant-descriptions-item-content {
+  color: #f9fafb !important;
+}
+
+html body .ant-modal .ant-tag {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+  color: #d1d5db !important;
+}
+
+html body .ant-modal .ant-btn-default {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+  color: #d1d5db !important;
+}
+
+html body .ant-modal .ant-btn-default:hover {
+  background: #4b5563 !important;
+  border-color: #6b7280 !important;
+  color: #f9fafb !important;
+}
+
+/* Modal 中的 Tag */
+.ant-modal .ant-tag {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+  color: #d1d5db !important;
+}
+
+/* Modal 中的按钮 */
+.ant-modal .ant-btn-default {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+  color: #d1d5db !important;
+}
+
+.ant-modal .ant-btn-default:hover {
+  background: #4b5563 !important;
+  border-color: #6b7280 !important;
+  color: #f9fafb !important;
+}

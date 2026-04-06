@@ -97,7 +97,7 @@ def overview():
 def list_knowledge(db: Session = Depends(get_db)):
     articles = db.query(KnowledgeArticle).filter(KnowledgeArticle.module == MODULE).all()
     return success_response(data=[
-        {"id": a.id, "title": a.title, "tags": a.tags, "difficulty": a.difficulty}
+        {"id": a.id, "title": a.title, "file_path": a.file_path, "tags": a.tags or [], "difficulty": a.difficulty}
         for a in articles
     ])
 

@@ -1,19 +1,36 @@
 /**
  * 交互实验 Tab
- * 集成 TemplateGallery 模板画廊
+ * 集成各模块的 TemplateGallery
  */
 
 import React from 'react';
-import TemplateGallery from '../ml/TemplateGallery';
+import MLTemplateGallery from '../ml/TemplateGallery';
 
 interface ExperimentsTabProps {
+  module: string;
   onRefresh?: () => void;
 }
 
-const ExperimentsTab: React.FC<ExperimentsTabProps> = ({ onRefresh }) => {
+const ExperimentsTab: React.FC<ExperimentsTabProps> = ({ module, onRefresh }) => {
+  if (module === 'ml') {
+    return (
+      <div style={{ height: '100%', overflow: 'auto' }}>
+        <MLTemplateGallery onRefresh={onRefresh} />
+      </div>
+    );
+  }
+
+  // 其他模块暂用占位
   return (
-    <div style={{ height: '100%', overflow: 'auto' }}>
-      <TemplateGallery onRefresh={onRefresh} />
+    <div style={{
+      height: '100%',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color: '#6b7280',
+      fontSize: 14,
+    }}>
+      {module.toUpperCase()} 模块实验功能开发中...
     </div>
   );
 };

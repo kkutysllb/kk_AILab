@@ -198,20 +198,25 @@ const DetailModal: React.FC<DetailModalProps> = ({
     <Modal
       open={visible}
       title={
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span>{template.name}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#f9fafb' }}>
+          <span style={{ color: '#f9fafb' }}>{template.name}</span>
           <Tag color="blue">{categoryLabels[template.category]}</Tag>
-          <Tag color="default">{template.difficulty}</Tag>
+          <Tag style={{ background: '#374151', borderColor: '#4b5563', color: '#d1d5db' }}>{template.difficulty}</Tag>
         </div>
       }
       onCancel={onClose}
       footer={null}
       width={720}
+      style={{ top: 80 }}
       styles={{
-        body: { padding: 24 },
+        body: { padding: 24, background: '#1f2937', color: '#f9fafb' },
+        header: { background: '#1f2937', borderBottom: '1px solid #374151' },
       }}
     >
-      <Descriptions column={2} size="small" style={{ marginBottom: 16 }}>
+      <Descriptions column={2} size="small" style={{ marginBottom: 16 }} styles={{
+        label: { color: '#9ca3af' },
+        content: { color: '#f9fafb' },
+      }}>
         <Descriptions.Item label="算法">{template.algorithm}</Descriptions.Item>
         <Descriptions.Item label="子类别">{template.subCategory}</Descriptions.Item>
         <Descriptions.Item label="数据集">{template.dataset.source}</Descriptions.Item>
@@ -224,19 +229,19 @@ const DetailModal: React.FC<DetailModalProps> = ({
         </Descriptions.Item>
       </Descriptions>
 
-      <Divider style={{ margin: '12px 0' }} />
+      <Divider style={{ margin: '12px 0', borderColor: '#374151' }} />
 
       <div style={{ marginBottom: 16 }}>
-        <strong style={{ fontSize: 13 }}>实验目的</strong>
-        <p style={{ fontSize: 14, color: '#666', margin: '8px 0 0 0', lineHeight: 1.6 }}>
+        <strong style={{ fontSize: 13, color: '#9ca3af' }}>实验目的</strong>
+        <p style={{ fontSize: 14, color: '#d1d5db', margin: '8px 0 0 0', lineHeight: 1.6 }}>
           {template.purpose}
         </p>
       </div>
 
       {template.dataset.description && (
         <div style={{ marginBottom: 16 }}>
-          <strong style={{ fontSize: 13 }}>数据集说明</strong>
-          <p style={{ fontSize: 14, color: '#666', margin: '8px 0 0 0', lineHeight: 1.6 }}>
+          <strong style={{ fontSize: 13, color: '#9ca3af' }}>数据集说明</strong>
+          <p style={{ fontSize: 14, color: '#d1d5db', margin: '8px 0 0 0', lineHeight: 1.6 }}>
             {template.dataset.description}
           </p>
         </div>
@@ -244,19 +249,19 @@ const DetailModal: React.FC<DetailModalProps> = ({
 
       {template.dataset.features && template.dataset.features.length > 0 && (
         <div style={{ marginBottom: 16 }}>
-          <strong style={{ fontSize: 13 }}>数据特征</strong>
+          <strong style={{ fontSize: 13, color: '#9ca3af' }}>数据特征</strong>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
             {template.dataset.features.map((feature, index) => (
-              <Tag key={index} style={{ fontSize: 12 }}>{feature}</Tag>
+              <Tag key={index} style={{ background: '#374151', borderColor: '#4b5563', color: '#d1d5db' }}>{feature}</Tag>
             ))}
           </div>
         </div>
       )}
 
-      <Divider style={{ margin: '12px 0' }} />
+      <Divider style={{ margin: '12px 0', borderColor: '#374151' }} />
 
       <div style={{ marginBottom: 16 }}>
-        <strong style={{ fontSize: 13 }}>核心代码</strong>
+        <strong style={{ fontSize: 13, color: '#9ca3af' }}>核心代码</strong>
         <div style={{ marginTop: 8 }}>
           <CodeBlock code={code} maxHeight={300} />
         </div>
@@ -264,12 +269,12 @@ const DetailModal: React.FC<DetailModalProps> = ({
 
       {template.defaultParams && Object.keys(template.defaultParams).length > 0 && (
         <>
-          <Divider style={{ margin: '12px 0' }} />
+          <Divider style={{ margin: '12px 0', borderColor: '#374151' }} />
           <div>
-            <strong style={{ fontSize: 13 }}>默认参数</strong>
+            <strong style={{ fontSize: 13, color: '#9ca3af' }}>默认参数</strong>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
               {Object.entries(template.defaultParams).map(([key, value]) => (
-                <Tag key={key} style={{ fontSize: 12 }}>
+                <Tag key={key} style={{ background: '#374151', borderColor: '#4b5563', color: '#d1d5db' }}>
                   {key}: {String(value)}
                 </Tag>
               ))}

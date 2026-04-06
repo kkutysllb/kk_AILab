@@ -1,0 +1,49 @@
+/* DetailModal dark theme styles */
+.ant-modal.detail-modal-dark {
+  border: 1px solid #374151 !important;
+}
+
+.ant-modal.detail-modal-dark > .ant-modal-content {
+  border: 1px solid #374151 !important;
+  box-shadow: none !important;
+  border-radius: 8px;
+}
+
+.ant-modal.detail-modal-dark .ant-modal-header {
+  background: #1f2937 !important;
+  border-bottom: 1px solid #374151 !important;
+  border-radius: 8px 8px 0 0;
+}
+
+.ant-modal.detail-modal-dark .ant-modal-body {
+  background: #1f2937 !important;
+}
+
+.ant-modal.detail-modal-dark .ant-modal-close {
+  color: #9ca3af !important;
+}
+
+.ant-modal.detail-modal-dark .ant-modal-close:hover {
+  color: #f9fafb !important;
+}
+
+.ant-modal.detail-modal-dark .ant-divider {
+  border-color: #374151 !important;
+}
+
+.ant-modal.detail-modal-dark .ml-code-block {
+  border: 1px solid #374151;
+}
+
+.ant-modal.detail-modal-dark .ant-descriptions-item-label {
+  color: #9ca3af !important;
+}
+
+.ant-modal.detail-modal-dark .ant-descriptions-item-content {
+  color: #f9fafb !important;
+}
+
+/* Overlay mask */
+.ant-modal-mask {
+  background: rgba(0, 0, 0, 0.7) !important;
+}

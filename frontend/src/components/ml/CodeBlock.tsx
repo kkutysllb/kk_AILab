@@ -18,6 +18,7 @@ const CodeBlock: React.FC<CodeBlockProps> = ({
         color: '#d4d4d4',
         padding: '12px',
         borderRadius: '6px',
+        border: '1px solid #374151',
         overflow: 'auto',
         maxHeight: maxHeight ? `${maxHeight}px` : 'calc(100vh - 250px)',
         margin: 0,

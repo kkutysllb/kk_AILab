@@ -7,6 +7,8 @@ import RunDrawer from './RunDrawer';
 import { templateApi } from '../../api/ml/template';
 import type { ExperimentTemplate, ExperimentResult } from '../../types/ml';
 
+import './TemplateGallery.css';
+
 const { Search } = Input;
 
 interface CategoryConfig {
@@ -132,27 +134,38 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onRefresh }) => {
   return (
     <div style={{ height: 'calc(100vh - 230px)', overflow: 'auto' }}>
       {/* Search and Filter Section */}
-      <div style={{ marginBottom: 24 }}>
+      <div style={{ marginBottom: 32, display: 'flex', alignItems: 'center', gap: 16 }}>
         <Search
+          className="template-gallery-search"
           placeholder="搜索实验名称或算法..."
           allowClear
           enterButton={<SearchOutlined />}
           size="large"
           value={searchText}
           onChange={e => setSearchText(e.target.value)}
-          style={{ marginBottom: 16, maxWidth: 400 }}
+          variant="borderless"
+          style={{
+            maxWidth: 400,
+            background: '#1f2937',
+            border: '1px solid #374151',
+          }}
+          styles={{
+            input: { background: '#1f2937', color: '#f9fafb' },
+          }}
         />
 
-        <Space wrap size="small">
+        <Space wrap size="middle">
           {categories.map(cat => (
             <Tag
               key={cat.key}
-              color={activeCategory === cat.key ? categoryColors[cat.key] : 'default'}
               style={{
                 cursor: 'pointer',
-                padding: '4px 12px',
+                padding: '6px 16px',
                 fontSize: 13,
-                borderRadius: 6,
+                borderRadius: 16,
+                background: activeCategory === cat.key ? '#3b82f6' : '#374151',
+                borderColor: activeCategory === cat.key ? '#3b82f6' : '#4b5563',
+                color: activeCategory === cat.key ? '#fff' : '#d1d5db',
               }}
               onClick={() => setActiveCategory(cat.key)}
             >
@@ -166,7 +179,9 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onRefresh }) => {
       {filteredTemplates.length === 0 ? (
         <Empty
           description={
-            searchText ? '未找到匹配的模板' : '暂无可用模板'
+            <span style={{ color: '#6b7280' }}>
+              {searchText ? '未找到匹配的模板' : '暂无可用模板'}
+            </span>
           }
           style={{ padding: '60px 0' }}
         />

@@ -38,15 +38,23 @@ export default function ModulePage({ module, color }: ModulePageProps) {
   const loadData = async () => {
     setLoading(true)
     try {
-      const [overviewRes, knowledgeRes, experimentsRes, knowledgeBaseRes] = await Promise.all([
-        moduleApi.getOverview(module),
-        moduleApi.getKnowledge(module),
-        moduleApi.getExperiments(module),
-        knowledgeApi.listArticles(module),
+      const [overviewRes, knowledgeRes, knowledgeBaseRes] = await Promise.all([
+        moduleApi.getOverview(module).catch(() => ({ data: { data: null } })),
+        moduleApi.getKnowledge(module).catch(() => ({ data: { data: [] } })),
+        knowledgeApi.listArticles(module).catch(() => ({ data: { data: [] } })),
       ])
+
+      let experimentsData = []
+      try {
+        const expRes = await moduleApi.getExperiments(module)
+        experimentsData = expRes.data.data || []
+      } catch {
+        // experiments API may not exist for some modules
+      }
+
       setOverview(overviewRes.data.data)
       setKnowledge(knowledgeRes.data.data || [])
-      setExperiments(experimentsRes.data.data || [])
+      setExperiments(experimentsData)
       setKnowledgeBaseArticles(knowledgeBaseRes.data.data || [])
     } catch (error) {
       console.error('Failed to load module data:', error)
@@ -157,6 +165,7 @@ export default function ModulePage({ module, color }: ModulePageProps) {
               height: '100%',
               width: '100%',
               padding: '20px 24px',
+              boxSizing: 'border-box',
             },
           }}
           items={[
@@ -213,6 +222,7 @@ export default function ModulePage({ module, color }: ModulePageProps) {
               ),
               children: (
                 <ExperimentsTab
+                  module={module}
                   onRefresh={loadData}
                 />
               ),

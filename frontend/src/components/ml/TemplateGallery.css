@@ -1,0 +1,8 @@
+.template-gallery-search input::placeholder {
+  color: #9ca3af;
+}
+
+.template-gallery-search .ant-input-search-button {
+  background: #3b82f6 !important;
+  border-color: #3b82f6 !important;
+}

@@ -221,59 +221,69 @@ const ExperimentCard: React.FC<ExperimentCardProps> = ({
   return (
     <Card
       hoverable
-      style={{ height: '100%' }}
+      style={{
+        height: '100%',
+        background: '#1f2937',
+        border: '1px solid #374151',
+      }}
+      styles={{
+        body: { background: '#1f2937' },
+        actions: { background: '#1f2937', marginTop: 0, borderTop: '1px solid #374151' },
+      }}
       actions={[
         <Button
           type="primary"
           icon={<PlayCircleOutlined />}
           loading={loading}
           onClick={handleRun}
+          style={{ background: '#3b82f6', borderColor: '#3b82f6' }}
         >
           运行实验
         </Button>,
-        <Button icon={<EyeOutlined />} onClick={() => onDetail?.(template)}>
+        <Button
+          icon={<EyeOutlined />}
+          onClick={() => onDetail?.(template)}
+          style={{ background: '#374151', borderColor: '#4b5563', color: '#d1d5db' }}
+        >
           查看详情
         </Button>,
       ]}
     >
       <Meta
         title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span>{template.name}</span>
-            <Tag color={categoryColors[template.category]}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span style={{ color: '#f9fafb', fontSize: 14, fontWeight: 600 }}>{template.name}</span>
+            <Tag style={{ background: '#374151', borderColor: '#4b5563', color: '#d1d5db' }}>
               {categoryLabels[template.category]}
             </Tag>
-            <Tag color="default">{template.difficulty}</Tag>
           </div>
         }
         description={
           <div style={{ marginTop: 12 }}>
             <div style={{ marginBottom: 8 }}>
-              <strong style={{ fontSize: 12 }}>实验目的</strong>
-              <p style={{ fontSize: 13, color: '#666', margin: '4px 0 8px 0' }}>
+              <strong style={{ fontSize: 12, color: '#9ca3af' }}>实验目的</strong>
+              <p style={{ fontSize: 13, color: '#d1d5db', margin: '4px 0 8px 0' }}>
                 {template.purpose}
               </p>
             </div>
 
             <div style={{ marginBottom: 8 }}>
-              <strong style={{ fontSize: 12 }}>数据集</strong>
-              <p style={{ fontSize: 13, color: '#666', margin: '4px 0' }}>
+              <strong style={{ fontSize: 12, color: '#9ca3af' }}>数据集</strong>
+              <p style={{ fontSize: 13, color: '#d1d5db', margin: '4px 0' }}>
                 {template.dataset.source}
               </p>
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                 {template.dataset.autoLoad ? (
                   <>
-                    <CheckCircleOutlined style={{ color: '#52c41a', fontSize: 12 }} />
-                    <span style={{ fontSize: 12, color: '#52c41a' }}>自动获取</span>
+                    <CheckCircleOutlined style={{ color: '#10b981', fontSize: 12 }} />
+                    <span style={{ fontSize: 12, color: '#10b981' }}>自动获取</span>
                   </>
                 ) : (
                   <>
-                    <span style={{ fontSize: 12, color: '#faad14' }}>需上传</span>
+                    <span style={{ fontSize: 12, color: '#f59e0b' }}>需上传</span>
                     {template.dataset.uploadRequired && (
                       <Tooltip title={template.dataset.uploadRequired}>
-                        <span style={{ fontSize: 12, color: '#999', marginLeft: 4 }}>
-                          (?)
-                        </span>
+                        <span style={{ fontSize: 12, color: '#6b7280', marginLeft: 4 }}>?</span>
                       </Tooltip>
                     )}
                   </>
@@ -285,18 +295,22 @@ const ExperimentCard: React.FC<ExperimentCardProps> = ({
               <Button
                 icon={<CodeOutlined />}
                 onClick={() => setCodeModalVisible(true)}
+                style={{ background: '#374151', borderColor: '#4b5563', color: '#d1d5db' }}
               >
                 查看代码
               </Button>
             </div>
 
             <Modal
-              title="代码详情"
+              title={<span style={{ color: '#f9fafb' }}>代码详情</span>}
               open={codeModalVisible}
               onCancel={() => setCodeModalVisible(false)}
               footer={null}
               width={800}
-              styles={{ body: { maxHeight: 'calc(100vh - 200px)', overflow: 'auto' } }}
+              styles={{
+                body: { maxHeight: 'calc(100vh - 200px)', overflow: 'auto', background: '#1f2937' },
+                header: { background: '#1f2937', borderBottom: '1px solid #374151' },
+              }}
             >
               <CodeBlock code={code} />
             </Modal>
