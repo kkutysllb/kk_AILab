@@ -246,6 +246,7 @@ export default function ModulePage({ module, color }: ModulePageProps) {
                   module={module}
                   experiments={experiments}
                   color={color}
+                  onRefresh={loadData}
                 />
               ),
             },

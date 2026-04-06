@@ -533,3 +533,53 @@ html body .ant-modal .ant-btn-default:hover {
   border-color: #6b7280 !important;
   color: #f9fafb !important;
 }
+
+/* 深色主题表格样式 */
+.ant-table {
+  background: transparent !important;
+}
+
+.ant-table-thead > tr > th {
+  background: #111827 !important;
+  color: #9ca3af !important;
+  border-bottom: 1px solid #374151 !important;
+  font-weight: 600;
+}
+
+.ant-table-tbody > tr > td {
+  background: transparent !important;
+  color: #d1d5db !important;
+  border-bottom: 1px solid #374151 !important;
+}
+
+.ant-table-tbody > tr.dark-table-row:hover > td {
+  background: #374151 !important;
+}
+
+.ant-table-tbody > tr.ant-table-row:hover > td {
+  background: #374151 !important;
+}
+
+/* 表格斑马纹禁用，保持深色背景 */
+.ant-table-tbody > tr:nth-child(odd) > td {
+  background: transparent !important;
+}
+
+/* 表格分页器 */
+.ant-table-pagination {
+  background: transparent !important;
+}
+
+.ant-pagination-item {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+}
+
+.ant-pagination-item a {
+  color: #d1d5db !important;
+}
+
+.ant-pagination-item-active {
+  background: #3b82f6 !important;
+  border-color: #3b82f6 !important;
+}
