@@ -125,9 +125,12 @@ async def run_template(
 
         return success_response(data={
             "id": exp.id,
+            "name": exp.name,
             "status": exp.status,
             "metrics": exp.metrics,
             "result": result,
+            "created_at": exp.created_at.isoformat() if exp.created_at else None,
+            "completed_at": exp.completed_at.isoformat() if exp.completed_at else None,
         })
     except Exception as e:
         exp.status = "failed"
