@@ -144,6 +144,61 @@
         "n_episodes": 500
       },
       "execution_mode": "python"
+    },
+    {
+      "id": "rl-09",
+      "name": "Policy Gradient",
+      "algorithm": "policy_gradient",
+      "category": "policy_based",
+      "difficulty": "中级",
+      "purpose": "掌握策略梯度基本方法 REINFORCE",
+      "dataset": {
+        "name": "CartPole-v1",
+        "description": "平衡杆环境"
+      },
+      "defaultParams": {
+        "hidden_dim": 128,
+        "gamma": 0.99,
+        "n_episodes": 500
+      },
+      "execution_mode": "python"
+    },
+    {
+      "id": "rl-10",
+      "name": "Actor-Critic",
+      "algorithm": "actor_critic",
+      "category": "policy_based",
+      "difficulty": "中级",
+      "purpose": "掌握结合 value 和 policy 的 AC 框架",
+      "dataset": {
+        "name": "CartPole-v1",
+        "description": "平衡杆环境"
+      },
+      "defaultParams": {
+        "hidden_dim": 128,
+        "gamma": 0.99,
+        "n_episodes": 500
+      },
+      "execution_mode": "python"
+    },
+    {
+      "id": "rl-11",
+      "name": "A3C",
+      "algorithm": "a3c",
+      "category": "policy_based",
+      "difficulty": "高级",
+      "purpose": "掌握异步优势 actor-critic 算法",
+      "dataset": {
+        "name": "CartPole-v1",
+        "description": "平衡杆环境"
+      },
+      "defaultParams": {
+        "hidden_dim": 128,
+        "gamma": 0.99,
+        "n_episodes": 300,
+        "n_workers": 4
+      },
+      "execution_mode": "python"
     }
   ]
 }

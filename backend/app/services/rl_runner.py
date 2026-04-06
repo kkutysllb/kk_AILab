@@ -845,3 +845,407 @@ def run_dueling_dqn(config: dict) -> dict:
             "n_episodes": n_episodes,
         }
     }
+
+
+# ── rl-09: Policy Gradient (REINFORCE) ──────────────────────────────────────
+
+def run_policy_gradient(config: dict) -> dict:
+    """
+    REINFORCE 算法（策略梯度）
+    使用 CartPole-v1 环境
+    """
+    import torch
+    import torch.nn as nn
+    import numpy as np
+    import gymnasium as gym
+    import random
+
+    device = _get_device()
+    env = gym.make("CartPole-v1")
+    n_states = env.observation_space.shape[0]
+    n_actions = env.action_space.n
+
+    hidden_dim = config.get("hidden_dim", 128)
+    gamma = config.get("gamma", 0.99)
+    lr = config.get("lr", 0.001)
+    n_episodes = config.get("n_episodes", 500)
+
+    class PolicyNet(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Linear(n_states, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, n_actions),
+                nn.Softmax(dim=-1)
+            )
+        def forward(self, x):
+            return self.net(x)
+
+    policy = PolicyNet().to(device)
+    optimizer = torch.optim.Adam(policy.parameters(), lr=lr)
+    rewards_per_episode = []
+    entropy_history = []
+
+    for ep in range(n_episodes):
+        state, _ = env.reset()
+        log_probs = []
+        rewards = []
+        state_history = [state]
+        done = False
+
+        while not done:
+            state_t = torch.FloatTensor(state).to(device)
+            probs = policy(state_t)
+            dist = torch.distributions.Categorical(probs)
+            action = dist.sample()
+            log_probs.append(dist.log_prob(action))
+
+            next_state, reward, terminated, truncated, _ = env.step(action.item())
+            done = terminated or truncated
+            rewards.append(reward)
+            state = next_state
+            state_history.append(state)
+
+        # 计算回报
+        returns = []
+        G = 0
+        for r in reversed(rewards):
+            G = r + gamma * G
+            returns.insert(0, G)
+        returns = torch.FloatTensor(returns)
+
+        # 归一化
+        if returns.std() > 1e-8:
+            returns = (returns - returns.mean()) / returns.std()
+
+        # 策略梯度损失
+        loss = 0
+        for log_prob, G in zip(log_probs, returns):
+            loss -= log_prob * G
+
+        # 添加熵正则
+        entropy = -torch.sum(probs * torch.log(probs + 1e-8))
+        loss -= 0.01 * entropy
+        entropy_history.append(entropy.item())
+
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+
+        total_reward = sum(rewards)
+        rewards_per_episode.append(total_reward)
+
+        if ep % 50 == 0:
+            print(f"Episode {ep}: reward={total_reward}, entropy={entropy.item():.3f}")
+
+    window = min(50, n_episodes)
+    smoothed = np.convolve(rewards_per_episode, np.ones(window)/window, mode='valid')
+
+    env.close()
+
+    return {
+        "metrics": {
+            "total_reward": round(float(sum(rewards_per_episode)), 4),
+            "avg_reward": round(float(np.mean(rewards_per_episode[-100:])), 4),
+            "best_reward": round(float(max(rewards_per_episode)), 4),
+        },
+        "visualization": {
+            "type": "loss_curve",
+            "data": {
+                "rewards": rewards_per_episode[:300],
+                "smoothed": smoothed[:300].tolist() if len(smoothed) >= 300 else smoothed.tolist(),
+                "entropy": entropy_history[:300],
+            }
+        },
+        "model_info": {
+            "algorithm": "policy_gradient",
+            "device": device,
+            "hidden_dim": hidden_dim,
+            "gamma": gamma,
+            "n_episodes": n_episodes,
+        }
+    }
+
+
+# ── rl-10: Actor-Critic ──────────────────────────────────────────────────────
+
+def run_actor_critic(config: dict) -> dict:
+    """
+    Actor-Critic 算法
+    使用 CartPole-v1 环境
+    """
+    import torch
+    import torch.nn as nn
+    import numpy as np
+    import gymnasium as gym
+
+    device = _get_device()
+    env = gym.make("CartPole-v1")
+    n_states = env.observation_space.shape[0]
+    n_actions = env.action_space.n
+
+    hidden_dim = config.get("hidden_dim", 128)
+    gamma = config.get("gamma", 0.99)
+    lr_actor = config.get("lr_actor", 0.001)
+    lr_critic = config.get("lr_critic", 0.002)
+    n_episodes = config.get("n_episodes", 500)
+
+    class Actor(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Linear(n_states, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, n_actions),
+                nn.Softmax(dim=-1)
+            )
+        def forward(self, x):
+            return self.net(x)
+
+    class Critic(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Linear(n_states, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, 1)
+            )
+        def forward(self, x):
+            return self.net(x)
+
+    actor = Actor().to(device)
+    critic = Critic().to(device)
+    optimizer_actor = torch.optim.Adam(actor.parameters(), lr=lr_actor)
+    optimizer_critic = torch.optim.Adam(critic.parameters(), lr=lr_critic)
+    rewards_per_episode = []
+    actor_losses = []
+    critic_losses = []
+
+    for ep in range(n_episodes):
+        state, _ = env.reset()
+        state = torch.FloatTensor(state).to(device)
+        total_reward = 0
+        done = False
+
+        while not done:
+            probs = actor(state)
+            dist = torch.distributions.Categorical(probs)
+            action = dist.sample()
+            log_prob = dist.log_prob(action)
+
+            next_state, reward, terminated, truncated, _ = env.step(action.item())
+            done = terminated or truncated
+            next_state = torch.FloatTensor(next_state).to(device)
+
+            # TD 目标
+            with torch.no_grad():
+                td_target = reward + gamma * critic(next_state) * (1 - done)
+            td_error = td_target - critic(state)
+
+            # Critic 损失
+            critic_loss = td_error.pow(2).mean()
+            optimizer_critic.zero_grad()
+            critic_loss.backward()
+            optimizer_critic.step()
+
+            # Actor 损失
+            actor_loss = -log_prob * td_error.detach()
+            optimizer_actor.zero_grad()
+            actor_loss.backward()
+            optimizer_actor.step()
+
+            state = next_state
+            total_reward += reward
+
+        rewards_per_episode.append(total_reward)
+        actor_losses.append(actor_loss.item())
+        critic_losses.append(critic_loss.item())
+
+        if ep % 50 == 0:
+            print(f"Episode {ep}: reward={total_reward}")
+
+    window = min(50, n_episodes)
+    smoothed = np.convolve(rewards_per_episode, np.ones(window)/window, mode='valid')
+
+    env.close()
+
+    return {
+        "metrics": {
+            "total_reward": round(float(sum(rewards_per_episode)), 4),
+            "avg_reward": round(float(np.mean(rewards_per_episode[-100:])), 4),
+            "best_reward": round(float(max(rewards_per_episode)), 4),
+        },
+        "visualization": {
+            "type": "loss_curve",
+            "data": {
+                "rewards": rewards_per_episode[:300],
+                "smoothed": smoothed[:300].tolist() if len(smoothed) >= 300 else smoothed.tolist(),
+                "actor_loss": actor_losses[:300],
+                "critic_loss": critic_losses[:300],
+            }
+        },
+        "model_info": {
+            "algorithm": "actor_critic",
+            "device": device,
+            "hidden_dim": hidden_dim,
+            "gamma": gamma,
+            "n_episodes": n_episodes,
+        }
+    }
+
+
+# ── rl-11: A3C ───────────────────────────────────────────────────────────────
+
+def run_a3c(config: dict) -> dict:
+    """
+    Asynchronous Advantage Actor-Critic (A3C)
+    使用 CartPole-v1 环境（单进程简化版）
+    """
+    import torch
+    import torch.nn as nn
+    import numpy as np
+    import gymnasium as gym
+    import threading
+    import queue
+
+    device = _get_device()
+    env = gym.make("CartPole-v1")
+    n_states = env.observation_space.shape[0]
+    n_actions = env.action_space.n
+
+    hidden_dim = config.get("hidden_dim", 128)
+    gamma = config.get("gamma", 0.99)
+    lr = config.get("lr", 0.001)
+    n_episodes = config.get("n_episodes", 300)
+    n_workers = config.get("n_workers", 4)
+
+    class A3CNet(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.feature = nn.Sequential(
+                nn.Linear(n_states, hidden_dim),
+                nn.ReLU(),
+            )
+            self.actor = nn.Linear(hidden_dim, n_actions)
+            self.critic = nn.Linear(hidden_dim, 1)
+
+        def forward(self, x):
+            features = self.feature(x)
+            probs = torch.softmax(self.actor(features), dim=-1)
+            value = self.critic(features)
+            return probs, value
+
+    global_model = A3CNet().to(device)
+    global_model.share_memory()
+    optimizer = torch.optim.Adam(global_model.parameters(), lr=lr)
+
+    rewards_per_episode = []
+    actor_losses = []
+    critic_losses = []
+
+    def worker(worker_id, result_queue):
+        local_env = gym.make("CartPole-v1")
+        local_model = A3CNet().to(device)
+        local_model.load_state_dict(global_model.state_dict())
+
+        for ep in range(n_episodes // n_workers):
+            state, _ = local_env.reset()
+            state = torch.FloatTensor(state).to(device)
+            total_reward = 0
+            done = False
+            batch_states, batch_actions, batch_returns = [], [], []
+
+            while not done:
+                probs, _ = local_model(state)
+                dist = torch.distributions.Categorical(probs)
+                action = dist.sample().item()
+
+                next_state, reward, terminated, truncated, _ = local_env.step(action)
+                done = terminated or truncated
+                next_state = torch.FloatTensor(next_state).to(device)
+
+                batch_states.append(state)
+                batch_actions.append(action)
+                batch_returns.append(reward)
+                state = next_state
+                total_reward += reward
+
+            # 计算回报
+            returns = []
+            G = 0
+            for r in reversed(batch_returns):
+                G = r + gamma * G
+                returns.insert(0, G)
+            returns = torch.FloatTensor(returns).to(device)
+
+            # 更新全局模型
+            batch_states = torch.stack(batch_states)
+            batch_actions = torch.LongTensor(batch_actions).to(device)
+
+            probs, values = global_model(batch_states)
+            dist = torch.distributions.Categorical(probs)
+            log_probs = dist.log_prob(batch_actions)
+
+            advantage = returns - values.detach()
+            actor_loss = -(log_probs * advantage).mean()
+            critic_loss = advantage.pow(2).mean()
+
+            optimizer.zero_grad()
+            total_loss = actor_loss + 0.5 * critic_loss
+            total_loss.backward()
+            torch.nn.utils.clip_grad_norm_(global_model.parameters(), 5)
+            optimizer.step()
+
+            local_model.load_state_dict(global_model.state_dict())
+            result_queue.put((total_reward, actor_loss.item(), critic_loss.item()))
+
+        local_env.close()
+
+    result_queue = queue.Queue()
+    threads = []
+    for i in range(n_workers):
+        t = threading.Thread(target=worker, args=(i, result_queue))
+        t.start()
+        threads.append(t)
+
+    for t in threads:
+        t.join()
+
+    while not result_queue.empty():
+        r, al, cl = result_queue.get()
+        rewards_per_episode.append(r)
+        actor_losses.append(al)
+        critic_losses.append(cl)
+
+    window = min(50, len(rewards_per_episode))
+    smoothed = np.convolve(rewards_per_episode, np.ones(window)/window, mode='valid')
+
+    env.close()
+
+    return {
+        "metrics": {
+            "total_reward": round(float(sum(rewards_per_episode)), 4),
+            "avg_reward": round(float(np.mean(rewards_per_episode[-100:])), 4),
+            "best_reward": round(float(max(rewards_per_episode)), 4),
+        },
+        "visualization": {
+            "type": "loss_curve",
+            "data": {
+                "rewards": rewards_per_episode[:200],
+                "smoothed": smoothed[:200].tolist() if len(smoothed) >= 200 else smoothed.tolist(),
+                "actor_loss": actor_losses[:200],
+                "critic_loss": critic_losses[:200],
+            }
+        },
+        "model_info": {
+            "algorithm": "a3c",
+            "device": device,
+            "n_workers": n_workers,
+            "hidden_dim": hidden_dim,
+            "gamma": gamma,
+            "n_episodes": n_episodes,
+        }
+    }
