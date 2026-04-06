@@ -107,10 +107,9 @@ $$\gamma = \min_{i} \gamma_i = \frac{\hat{\gamma}}{\|w\|}$$
 
 硬间隔 SVM 的目标是**最大化几何间隔**，同时确保所有样本被正确分类：
 
-$$\begin{aligned}
-\max_{w,b} \quad & \gamma = \frac{\hat{\gamma}}{\|w\|} \\
-\text{s.t.} \quad & y_i(w^\top x_i + b) \geq \hat{\gamma}, \quad \forall i
-\end{aligned}$$
+$$\max_{w,b} \quad \gamma = \frac{\hat{\gamma}}{\|w\|}$$
+
+$$\text{s.t.} \quad y_i(w^\top x_i + b) \geq \hat{\gamma}, \quad \forall i$$
 
 由于函数间隔 $\hat{\gamma}$ 可以任意缩放（不影响超平面），我们将其固定为 1，得到标准形式：
 
@@ -147,10 +146,9 @@ $$\boxed{\min_{w,b} \frac{1}{2}\|w\|^2 \quad \text{s.t.} \quad y_i(w^\top x_i + 
 
 硬间隔 SVM 的原始优化问题：
 
-$$\begin{aligned}
-\min_{w,b} \quad & \frac{1}{2}\|w\|^2 \\
-\text{s.t.} \quad & y_i(w^\top x_i + b) \geq 1, \quad i = 1, 2, \ldots, m
-\end{aligned}$$
+$$\min_{w,b} \quad \frac{1}{2}\|w\|^2$$
+
+$$\text{s.t.} \quad y_i(w^\top x_i + b) \geq 1, \quad i = 1, 2, \ldots, m$$
 
 ### 3.2 拉格朗日函数
 
@@ -174,21 +172,21 @@ $$\frac{\partial \mathcal{L}}{\partial b} = -\sum_{i=1}^{m} \alpha_i y_i = 0 \im
 
 将 $w^*$ 代入 $\mathcal{L}$：
 
-$$\begin{aligned}
-\mathcal{L} &= \frac{1}{2}\left\|\sum_{i=1}^{m} \alpha_i y_i x_i\right\|^2 - \sum_{i=1}^{m} \alpha_i [y_i(x_i^\top \sum_{j=1}^{m} \alpha_j y_j x_j + b) - 1] \\
-&= \frac{1}{2}\sum_{i,j} \alpha_i \alpha_j y_i y_j x_i^\top x_j - \sum_{i,j} \alpha_i \alpha_j y_i y_j x_i^\top x_j - b\sum_{i} \alpha_i y_i + \sum_{i} \alpha_i \\
-&= \sum_{i=1}^{m} \alpha_i - \frac{1}{2}\sum_{i,j} \alpha_i \alpha_j y_i y_j x_i^\top x_j
-\end{aligned}$$
+$$\mathcal{L} = \frac{1}{2}\left\|\sum_{i=1}^{m} \alpha_i y_i x_i\right\|^2 - \sum_{i=1}^{m} \alpha_i [y_i(x_i^\top \sum_{j=1}^{m} \alpha_j y_j x_j + b) - 1]$$
+
+$$= \frac{1}{2}\sum_{i,j} \alpha_i \alpha_j y_i y_j x_i^\top x_j - \sum_{i,j} \alpha_i \alpha_j y_i y_j x_i^\top x_j - b\sum_{i} \alpha_i y_i + \sum_{i} \alpha_i$$
+
+$$= \sum_{i=1}^{m} \alpha_i - \frac{1}{2}\sum_{i,j} \alpha_i \alpha_j y_i y_j x_i^\top x_j$$
 
 ### 3.4 对偶问题
 
 因此，对偶问题为：
 
-$$\boxed{\begin{aligned}
-\max_{\alpha} \quad & W(\alpha) = \sum_{i=1}^{m} \alpha_i - \frac{1}{2}\sum_{i=1}^{m}\sum_{j=1}^{m} \alpha_i \alpha_j y_i y_j x_i^\top x_j \\
-\text{s.t.} \quad & \alpha_i \geq 0, \quad i = 1, \ldots, m \\
-& \sum_{i=1}^{m} \alpha_i y_i = 0
-\end{aligned}}$$
+$$\max_{\alpha} \quad W(\alpha) = \sum_{i=1}^{m} \alpha_i - \frac{1}{2}\sum_{i=1}^{m}\sum_{j=1}^{m} \alpha_i \alpha_j y_i y_j x_i^\top x_j$$
+
+$$\text{s.t.} \quad \alpha_i \geq 0, \quad i = 1, \ldots, m$$
+
+$$\sum_{i=1}^{m} \alpha_i y_i = 0$$
 
 这是一个关于 $\alpha$ 的二次凸优化问题，比原问题更容易求解（特别是当特征维度高而样本量不太大时）。
 
@@ -196,13 +194,15 @@ $$\boxed{\begin{aligned}
 
 原始问题和对偶问题的最优解必须满足 **KKT（Karush-Kuhn-Tucker）条件**：
 
-$$\begin{cases}
-\alpha_i \geq 0 & \text{（对偶可行性）} \\
-y_i(w^\top x_i + b) - 1 \geq 0 & \text{（原始可行性）} \\
-\alpha_i [y_i(w^\top x_i + b) - 1] = 0 & \text{（互补松弛性）} \\
-\sum_{i} \alpha_i y_i = 0 & \text{（对 $b$ 求导的可行性）} \\
-w - \sum_{i} \alpha_i y_i x_i = 0 & \text{（对 $w$ 求导的可行性）}
-\end{cases}$$
+$$\alpha_i \geq 0 \quad \text{（对偶可行性）}$$
+
+$$y_i(w^\top x_i + b) - 1 \geq 0 \quad \text{（原始可行性）}$$
+
+$$\alpha_i [y_i(w^\top x_i + b) - 1] = 0 \quad \text{（互补松弛性）}$$
+
+$$\sum_{i} \alpha_i y_i = 0 \quad \text{（对 $b$ 求导的可行性）}$$
+
+$$w - \sum_{i} \alpha_i y_i x_i = 0 \quad \text{（对 $w$ 求导的可行性）}$$
 
 **互补松弛性的重要含义：**
 
@@ -249,11 +249,11 @@ $$y_i(w^\top x_i + b) \geq 1 - \xi_i$$
 
 ### 4.3 优化问题
 
-$$\boxed{\begin{aligned}
-\min_{w,b,\xi} \quad & \frac{1}{2}\|w\|^2 + C\sum_{i=1}^{m} \xi_i \\
-\text{s.t.} \quad & y_i(w^\top x_i + b) \geq 1 - \xi_i, \quad \forall i \\
-& \xi_i \geq 0, \quad \forall i
-\end{aligned}}$$
+$$\min_{w,b,\xi} \quad \frac{1}{2}\|w\|^2 + C\sum_{i=1}^{m} \xi_i$$
+
+$$\text{s.t.} \quad y_i(w^\top x_i + b) \geq 1 - \xi_i, \quad \forall i$$
+
+$$\xi_i \geq 0, \quad \forall i$$
 
 ### 4.4 惩罚参数 C 的作用
 
@@ -278,11 +278,11 @@ $$\boxed{\begin{aligned}
 
 引入拉格朗日乘子后，软间隔 SVM 的对偶问题为：
 
-$$\boxed{\begin{aligned}
-\max_{\alpha} \quad & W(\alpha) = \sum_{i=1}^{m} \alpha_i - \frac{1}{2}\sum_{i,j} \alpha_i \alpha_j y_i y_j x_i^\top x_j \\
-\text{s.t.} \quad & 0 \leq \alpha_i \leq C, \quad i = 1, \ldots, m \\
-& \sum_{i=1}^{m} \alpha_i y_i = 0
-\end{aligned}}$$
+$$\max_{\alpha} \quad W(\alpha) = \sum_{i=1}^{m} \alpha_i - \frac{1}{2}\sum_{i,j} \alpha_i \alpha_j y_i y_j x_i^\top x_j$$
+
+$$\text{s.t.} \quad 0 \leq \alpha_i \leq C, \quad i = 1, \ldots, m$$
+
+$$\sum_{i=1}^{m} \alpha_i y_i = 0$$
 
 与硬间隔 SVM 相比，唯一的区别是 $\alpha_i$ 有了上下界：$0 \leq \alpha_i \leq C$。
 
@@ -460,16 +460,19 @@ svc_ovo = SVC(kernel='rbf', decision_function_shape='ovo')
 
 ### 7.2 ε-insensitive 损失函数
 
-$$L_\epsilon(y, f(x)) = \begin{cases} 0 & \text{if } |y - f(x)| \leq \epsilon \\ |y - f(x)| - \epsilon & \text{otherwise} \end{cases}$$
+$$L_\epsilon(y, f(x)) = 0 \quad \text{if } |y - f(x)| \leq \epsilon$$
+
+$$L_\epsilon(y, f(x)) = |y - f(x)| - \epsilon \quad \text{otherwise}$$
 
 ### 7.3 SVR 优化问题
 
-$$\boxed{\begin{aligned}
-\min_{w,b,\xi,\hat{\xi}} \quad & \frac{1}{2}\|w\|^2 + C\sum_{i=1}^{m} (\xi_i + \hat{\xi}_i) \\
-\text{s.t.} \quad & y_i - (w^\top x_i + b) \leq \epsilon + \xi_i \\
-& (w^\top x_i + b) - y_i \leq \epsilon + \hat{\xi}_i \\
-& \xi_i, \hat{\xi}_i \geq 0
-\end{aligned}}$$
+$$\min_{w,b,\xi,\hat{\xi}} \quad \frac{1}{2}\|w\|^2 + C\sum_{i=1}^{m} (\xi_i + \hat{\xi}_i)$$
+
+$$\text{s.t.} \quad y_i - (w^\top x_i + b) \leq \epsilon + \xi_i$$
+
+$$(w^\top x_i + b) - y_i \leq \epsilon + \hat{\xi}_i$$
+
+$$\xi_i, \hat{\xi}_i \geq 0$$
 
 其中：
 - $\xi_i$：上方松弛变量（预测值低于真实值）
@@ -604,5 +607,79 @@ for idx, (name, kernel) in enumerate(kernels.items()):
         model = SVC(kernel=kernel, C=1.0)
     
     model.fit(X_moon_scaled, y_moon)
-    plot_decision_boundary(X_moon_scaled, y_moon, model, 
-                          f'{name
+    plot_decision_boundary(X_moon_scaled, y_moon, model,
+                          f'{name} ({kernel})', ax=axes[idx])
+    
+    # 记录结果
+    y_pred = model.predict(X_moon_scaled)
+    results[name] = {
+        'accuracy': accuracy_score(y_moon, y_pred),
+        'n_support': len(model.support_vectors_)
+    }
+
+# 显示准确率对比
+print("\n各核函数在 moon 数据集上的表现：")
+for name, result in results.items():
+    print(f"  {name}: 准确率={result['accuracy']:.2%}, 支持向量数={result['n_support']}")
+
+# 保存图像
+plt.tight_layout()
+plt.savefig('svm_kernel_comparison.png', dpi=150, bbox_inches='tight')
+print("\n核函数对比图已保存到 svm_kernel_comparison.png")
+```
+
+### 8.5 超参数调参实践
+
+```python
+# 使用网格搜索调优 RBF 核参数
+param_grid = {
+    'C': [0.1, 1, 10],
+    'gamma': [0.1, 1, 10, 'scale', 'auto']
+}
+
+svm_rbf = SVC(kernel='rbf')
+grid_search = GridSearchCV(svm_rbf, param_grid, cv=5, scoring='accuracy')
+grid_search.fit(X_moon_scaled, y_moon)
+
+print(f"最佳参数: {grid_search.best_params_}")
+print(f"最佳交叉验证准确率: {grid_search.best_score_:.2%}")
+
+# 使用最佳参数的模型进行预测
+best_model = grid_search.best_estimator_
+fig, ax = plt.subplots(figsize=(10, 8))
+plot_decision_boundary(X_moon_scaled, y_moon, best_model,
+                      f'RBF SVM (C={best_model.C}, gamma={best_model.gamma})', ax)
+
+# 可视化支持向量
+print(f"最佳模型的支持向量数: {len(best_model.support_vectors_)}")
+```
+
+### 8.6 多分类策略对比
+
+```python
+# 生成多分类数据
+from sklearn.datasets import make_classification
+X_multi, y_multi = make_classification(
+    n_samples=300, n_features=2, n_informative=2,
+    n_redundant=0, n_classes=3, n_clusters_per_class=1,
+    random_state=42
+)
+
+# 数据标准化
+X_multi_scaled = StandardScaler().fit_transform(X_multi)
+
+# One-vs-Rest 策略
+clf_ovr = OneVsRestClassifier(SVC(kernel='rbf'))
+clf_ovr.fit(X_multi_scaled, y_multi)
+
+# One-vs-One 策略
+clf_ovo = OneVsOneClassifier(SVC(kernel='rbf'))
+clf_ovo.fit(X_multi_scaled, y_multi)
+
+# 对比准确率
+y_pred_ovr = clf_ovr.predict(X_multi_scaled)
+y_pred_ovo = clf_ovo.predict(X_multi_scaled)
+
+print(f"One-vs-Rest 准确率: {accuracy_score(y_multi, y_pred_ovr):.2%}")
+print(f"One-vs-One 准确率: {accuracy_score(y_multi, y_pred_ovo):.2%}")
+```
