@@ -78,6 +78,7 @@ function ModuleLayout() {
         </div>
 
         <div />
+      </Header>
 
       <Layout style={{ width: '100%' }}>
         <Content
