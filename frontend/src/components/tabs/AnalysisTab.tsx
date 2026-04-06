@@ -506,6 +506,28 @@ function VisualizationChart({ vis }: { vis: any }) {
     }
     return <ReactECharts option={option} style={{ height: 300 }} />
   }
+  // 深度学习训练历史曲线 (Loss & Accuracy per Epoch)
+  if (vis.type === 'training_history') {
+    const epochs = vis.epochs || []
+    const trainLosses = vis.train_losses || []
+    const trainAccs = vis.train_accs || []
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis' },
+      legend: { data: ['训练Loss', '训练准确率'], textStyle: { color: '#9ca3af' }, bottom: 0 },
+      grid: { left: 50, right: 20, top: 20, bottom: 50 },
+      xAxis: { type: 'category', name: 'Epoch', nameTextStyle: { color: '#9ca3af' }, data: epochs.map(String), axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } } },
+      yAxis: [
+        { type: 'value', name: 'Loss', nameTextStyle: { color: '#9ca3af' }, axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } }, splitLine: { lineStyle: { color: '#374151', type: 'dashed' } } },
+        { type: 'value', name: '准确率', nameTextStyle: { color: '#9ca3af' }, axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } }, splitLine: { lineStyle: { color: '#374151', type: 'dashed' } }, min: 0, max: 1 },
+      ],
+      series: [
+        { name: '训练Loss', type: 'line', data: trainLosses, smooth: true, lineStyle: { color: '#ef4444', width: 2 }, itemStyle: { color: '#ef4444' }, symbol: 'circle', yAxisIndex: 0 },
+        { name: '训练准确率', type: 'line', data: trainAccs, smooth: true, lineStyle: { color: '#34d399', width: 2 }, itemStyle: { color: '#34d399' }, symbol: 'circle', yAxisIndex: 1 },
+      ],
+    }
+    return <ReactECharts option={option} style={{ height: 300 }} />
+  }
   if (vis.type === 'roc_curve') {
     const fpr = vis.fpr || []
     const tpr = vis.tpr || []

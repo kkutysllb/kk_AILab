@@ -89,9 +89,14 @@ def run_mlp(config: dict) -> dict:
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
 
-    # 训练
+    # 训练 - 记录每个epoch的历史
+    train_losses = []
+    train_accs = []
     model.train()
     for epoch in range(epochs):
+        epoch_loss = 0.0
+        correct = 0
+        total = 0
         for data, target in train_loader:
             data, target = data.view(-1, 784).to(device), target.to(device)
             optimizer.zero_grad()
@@ -99,6 +104,16 @@ def run_mlp(config: dict) -> dict:
             loss = criterion(output, target)
             loss.backward()
             optimizer.step()
+
+            epoch_loss += loss.item()
+            _, predicted = torch.max(output.data, 1)
+            total += target.size(0)
+            correct += (predicted == target).sum().item()
+
+        avg_loss = epoch_loss / len(train_loader)
+        acc = correct / total
+        train_losses.append(round(avg_loss, 4))
+        train_accs.append(round(acc, 4))
 
     # 评估
     model.eval()
@@ -128,6 +143,12 @@ def run_mlp(config: dict) -> dict:
             "device": str(device),
             "hidden_dims": hidden_dims,
             "epochs": epochs,
+        },
+        "visualization": {
+            "type": "training_history",
+            "train_losses": train_losses,
+            "train_accs": train_accs,
+            "epochs": list(range(1, epochs + 1)),
         }
     }
 
@@ -220,9 +241,14 @@ def run_cnn(config: dict) -> dict:
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
 
-    # 训练
+    # 训练 - 记录每个epoch的历史
+    train_losses = []
+    train_accs = []
     model.train()
     for epoch in range(epochs):
+        epoch_loss = 0.0
+        correct = 0
+        total = 0
         for data, target in train_loader:
             data, target = data.to(device), target.to(device)
             optimizer.zero_grad()
@@ -230,6 +256,16 @@ def run_cnn(config: dict) -> dict:
             loss = criterion(output, target)
             loss.backward()
             optimizer.step()
+
+            epoch_loss += loss.item()
+            _, predicted = torch.max(output.data, 1)
+            total += target.size(0)
+            correct += (predicted == target).sum().item()
+
+        avg_loss = epoch_loss / len(train_loader)
+        acc = correct / total
+        train_losses.append(round(avg_loss, 4))
+        train_accs.append(round(acc, 4))
 
     # 评估
     model.eval()
@@ -259,6 +295,12 @@ def run_cnn(config: dict) -> dict:
             "device": str(device),
             "dataset": dataset,
             "epochs": epochs,
+        },
+        "visualization": {
+            "type": "training_history",
+            "train_losses": train_losses,
+            "train_accs": train_accs,
+            "epochs": list(range(1, epochs + 1)),
         }
     }
 
@@ -319,9 +361,14 @@ def run_lstm(config: dict) -> dict:
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
 
-    # 训练
+    # 训练 - 记录每个epoch的历史
+    train_losses = []
+    train_accs = []
     model.train()
     for epoch in range(epochs):
+        epoch_loss = 0.0
+        correct = 0
+        total = 0
         for data, target in train_loader:
             data, target = data.to(device), target.to(device)
             optimizer.zero_grad()
@@ -329,6 +376,16 @@ def run_lstm(config: dict) -> dict:
             loss = criterion(output, target)
             loss.backward()
             optimizer.step()
+
+            epoch_loss += loss.item()
+            _, predicted = torch.max(output.data, 1)
+            total += target.size(0)
+            correct += (predicted == target).sum().item()
+
+        avg_loss = epoch_loss / len(train_loader)
+        acc = correct / total
+        train_losses.append(round(avg_loss, 4))
+        train_accs.append(round(acc, 4))
 
     # 评估
     model.eval()
@@ -360,6 +417,12 @@ def run_lstm(config: dict) -> dict:
             "num_layers": num_layers,
             "seq_len": seq_len,
             "epochs": epochs,
+        },
+        "visualization": {
+            "type": "training_history",
+            "train_losses": train_losses,
+            "train_accs": train_accs,
+            "epochs": list(range(1, epochs + 1)),
         }
     }
 
@@ -611,9 +674,11 @@ def run_gan(config: dict) -> dict:
             "latent_dim": latent_dim,
             "epochs": epochs,
         },
-        "training_curves": {
-            "g_loss": [round(l, 4) for l in g_losses],
-            "d_loss": [round(l, 4) for l in d_losses],
+        "visualization": {
+            "type": "training_history",
+            "train_losses": [round(l, 4) for l in g_losses],
+            "train_accs": [],  // GAN 没有准确率指标
+            "epochs": list(range(1, epochs + 1)),
         }
     }
 
@@ -996,12 +1061,11 @@ def run_vae(config: dict) -> dict:
             "hidden_dim": hidden_dim,
             "epochs": epochs,
         },
-        "training_curves": {
-            "loss": losses,
-        },
         "visualization": {
-            "type": "vae_samples",
-            "n_samples": 16,
+            "type": "training_history",
+            "train_losses": losses,
+            "train_accs": [],  // VAE 是生成模型，没有准确率
+            "epochs": list(range(1, epochs + 1)),
         }
     }
 
@@ -1148,11 +1212,11 @@ def run_unet(config: dict) -> dict:
             "epochs": epochs,
             "architecture": "U-Net",
         },
-        "training_curves": {
-            "loss": losses,
-        },
         "visualization": {
-            "type": "unet_segmentation",
+            "type": "training_history",
+            "train_losses": losses,
+            "train_accs": [],  // U-Net 分割任务用 accuracy 指标替代
+            "epochs": list(range(1, epochs + 1)),
         }
     }
 
@@ -1281,11 +1345,11 @@ def run_siamese(config: dict) -> dict:
             "output_dim": output_dim,
             "epochs": epochs,
         },
-        "training_curves": {
-            "loss": losses,
-        },
         "visualization": {
-            "type": "siamese_embedding",
+            "type": "training_history",
+            "train_losses": losses,
+            "train_accs": [],  // Siamese 用 pair_accuracy 替代
+            "epochs": list(range(1, epochs + 1)),
         }
     }
 
