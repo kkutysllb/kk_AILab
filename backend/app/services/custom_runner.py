@@ -80,48 +80,25 @@ class CustomExperimentRunner:
         self.update_status("running")
 
         try:
-            # 准备环境
+            # 准备环境 - 仅包含基本模块，不预设任何变量
             local_vars = {
                 "__name__": "__custom_experiment__",
                 "__experiment_id__": self.experiment_id,
+                "pd": pd,
             }
 
-            # 如果有预处理后的数据路径，加载数据
+            # 如果有数据集，提供数据文件路径供用户自己加载
             train_path = config.get("train_path")
             test_path = config.get("test_path")
-            feature_columns = config.get("feature_columns", [])
-            target_column = config.get("target_column", "")
-
-            if train_path and Path(train_path).exists():
-                train_df = pd.read_csv(train_path)
-                test_df = pd.read_csv(test_path) if test_path and Path(test_path).exists() else None
-
-                local_vars["train_df"] = train_df
-                local_vars["test_df"] = test_df
-                local_vars["feature_columns"] = feature_columns
-                local_vars["target_column"] = target_column
-
-                # 准备 X_train, y_train, X_test, y_test
-                if target_column and target_column in train_df.columns:
-                    local_vars["X_train"] = train_df[feature_columns].values if feature_columns else train_df.values
-                    local_vars["y_train"] = train_df[target_column].values
-                    if test_df is not None and target_column in test_df.columns:
-                        local_vars["X_test"] = test_df[feature_columns].values if feature_columns else test_df.values
-                        local_vars["y_test"] = test_df[target_column].values
-                else:
-                    raise ValueError(
-                        f"请在步骤2中选择目标列。当前数据集列: {list(train_df.columns)}"
-                    )
+            if train_path:
+                local_vars["__train_path__"] = train_path
+            if test_path:
+                local_vars["__test_path__"] = test_path
 
             # 执行用户代码
             user_code = config.get("code", "")
-
-            # 检查数据是否正确加载
-            if config.get("train_path") and "X_train" not in local_vars:
-                raise ValueError(
-                    "数据加载失败：未设置目标列或目标列不存在于数据集中。"
-                    "请在步骤2中选择正确的目标列。"
-                )
+            if not user_code:
+                raise ValueError("请提供要执行的代码")
 
             # 重定向输出
             stdout_capture = io.StringIO()

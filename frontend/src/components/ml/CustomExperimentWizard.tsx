@@ -86,30 +86,30 @@ interface ExperimentConfig {
 }
 
 const DEFAULT_CODE = `# 自定义机器学习实验
-# 数据集已自动加载到以下变量:
-#   train_df: 训练数据 (pandas DataFrame)
-#   test_df: 测试数据 (pandas DataFrame, 可选)
-#   X_train, y_train: 训练特征和标签
-#   X_test, y_test: 测试特征和标签
+# 你可以使用 pd.read_csv('__train_path__') 加载训练数据
+# 你可以使用 pd.read_csv('__test_path__') 加载测试数据
 
-# 在这里编写你的实验代码
-# 例如:
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score
+# 示例代码:
+import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error, r2_score
 
-# 训练模型
-model = LogisticRegression(max_iter=1000)
-model.fit(X_train, y_train)
+# 加载数据（如果已上传）
+# train_df = pd.read_csv('__train_path__')
 
-# 预测
-y_pred = model.predict(X_test)
+# 示例：简单的线性回归
+X = np.array([[1], [2], [3], [4], [5]])
+y = np.array([2, 4, 6, 8, 10])
 
-# 评估
-accuracy = accuracy_score(y_test, y_pred)
-print(f"Accuracy: {accuracy}")
+model = LinearRegression()
+model.fit(X, y)
 
-# 如果需要设置指标供后续分析，可以使用:
-# accuracy = 0.95  # 这样系统会自动捕获这个指标
+y_pred = model.predict(X)
+mse = mean_squared_error(y, y_pred)
+r2 = r2_score(y, y_pred)
+
+print(f"MSE: {mse}")
+print(f"R2: {r2}")
 `
 
 const STEPS = [
