@@ -576,3 +576,272 @@ def run_dqn(config: dict) -> dict:
             "n_episodes": n_episodes,
         }
     }
+
+
+# ── rl-07: Double DQN ────────────────────────────────────────────────────────
+
+def run_double_dqn(config: dict) -> dict:
+    """
+    Double DQN 算法（解决 Q 值过估计）
+    使用 CartPole-v1 环境
+    """
+    import torch
+    import torch.nn as nn
+    import numpy as np
+    import gymnasium as gym
+    from collections import deque
+    import random
+
+    device = _get_device()
+    env = gym.make("CartPole-v1")
+    n_states = env.observation_space.shape[0]
+    n_actions = env.action_space.n
+
+    hidden_dim = config.get("hidden_dim", 128)
+    gamma = config.get("gamma", 0.99)
+    epsilon = config.get("epsilon", 1.0)
+    epsilon_min = config.get("epsilon_min", 0.01)
+    epsilon_decay = config.get("epsilon_decay", 0.995)
+    lr = config.get("lr", 0.001)
+    batch_size = config.get("batch_size", 64)
+    memory_size = config.get("memory_size", 10000)
+    target_update = config.get("target_update", 10)
+    n_episodes = config.get("n_episodes", 500)
+
+    class DQN(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Linear(n_states, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, n_actions)
+            )
+        def forward(self, x):
+            return self.net(x)
+
+    q_net = DQN().to(device)
+    target_net = DQN().to(device)
+    target_net.load_state_dict(q_net.state_dict())
+    optimizer = torch.optim.Adam(q_net.parameters(), lr=lr)
+    memory = deque(maxlen=memory_size)
+    rewards_per_episode = []
+
+    for ep in range(n_episodes):
+        state, _ = env.reset()
+        state = torch.FloatTensor(state).to(device)
+        total_reward = 0
+        done = False
+
+        while not done:
+            if random.random() < epsilon:
+                action = env.action_space.sample()
+            else:
+                with torch.no_grad():
+                    action = q_net(state).argmax().item()
+
+            next_state, reward, terminated, truncated, _ = env.step(action)
+            done = terminated or truncated
+            next_state = torch.FloatTensor(next_state).to(device)
+            memory.append((state, action, reward, next_state, done))
+            state = next_state
+            total_reward += reward
+
+            if len(memory) >= batch_size:
+                batch = random.sample(memory, batch_size)
+                states, actions, rewards, next_states, dones = zip(*batch)
+                states = torch.stack(states)
+                actions = torch.LongTensor(actions).to(device)
+                rewards = torch.FloatTensor(rewards).to(device)
+                next_states = torch.stack(next_states)
+                dones = torch.FloatTensor(dones).to(device)
+
+                q_values = q_net(states).gather(1, actions.unsqueeze(1)).squeeze()
+
+                # Double DQN: 用 q_net 选动作，用 target_net 评估
+                with torch.no_grad():
+                    next_actions = q_net(next_states).argmax(1)
+                    max_q = target_net(next_states).gather(1, next_actions.unsqueeze(1)).squeeze()
+                    target = rewards + gamma * max_q * (1 - dones)
+
+                loss = nn.MSELoss()(q_values, target)
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+
+        epsilon = max(epsilon_min, epsilon * epsilon_decay)
+        if ep % target_update == 0:
+            target_net.load_state_dict(q_net.state_dict())
+
+        rewards_per_episode.append(total_reward)
+
+    window = min(50, n_episodes)
+    smoothed = np.convolve(rewards_per_episode, np.ones(window)/window, mode='valid')
+
+    env.close()
+
+    return {
+        "metrics": {
+            "total_reward": round(float(sum(rewards_per_episode)), 4),
+            "avg_reward": round(float(np.mean(rewards_per_episode[-100:])), 4),
+            "best_reward": round(float(max(rewards_per_episode)), 4),
+        },
+        "visualization": {
+            "type": "training_curve",
+            "data": {
+                "rewards": rewards_per_episode[:300],
+                "smoothed": smoothed[:300].tolist() if len(smoothed) >= 300 else smoothed.tolist(),
+            }
+        },
+        "model_info": {
+            "algorithm": "double_dqn",
+            "device": device,
+            "hidden_dim": hidden_dim,
+            "gamma": gamma,
+            "n_episodes": n_episodes,
+        }
+    }
+
+
+# ── rl-08: Dueling DQN ───────────────────────────────────────────────────────
+
+def run_dueling_dqn(config: dict) -> dict:
+    """
+    Dueling DQN 算法（优势函数分解）
+    使用 CartPole-v1 环境
+    """
+    import torch
+    import torch.nn as nn
+    import numpy as np
+    import gymnasium as gym
+    from collections import deque
+    import random
+
+    device = _get_device()
+    env = gym.make("CartPole-v1")
+    n_states = env.observation_space.shape[0]
+    n_actions = env.action_space.n
+
+    hidden_dim = config.get("hidden_dim", 128)
+    gamma = config.get("gamma", 0.99)
+    epsilon = config.get("epsilon", 1.0)
+    epsilon_min = config.get("epsilon_min", 0.01)
+    epsilon_decay = config.get("epsilon_decay", 0.995)
+    lr = config.get("lr", 0.001)
+    batch_size = config.get("batch_size", 64)
+    memory_size = config.get("memory_size", 10000)
+    target_update = config.get("target_update", 10)
+    n_episodes = config.get("n_episodes", 500)
+
+    class DuelingDQN(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.feature = nn.Sequential(
+                nn.Linear(n_states, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.ReLU(),
+            )
+            # 状态价值 V(s)
+            self.value = nn.Linear(hidden_dim, 1)
+            # 优势函数 A(s,a)
+            self.advantage = nn.Linear(hidden_dim, n_actions)
+
+        def forward(self, x):
+            features = self.feature(x)
+            v = self.value(features)
+            a = self.advantage(features)
+            # Q(s,a) = V(s) + A(s,a) - mean(A(s,a'))
+            return v + (a - a.mean(dim=-1, keepdim=True))
+
+    q_net = DuelingDQN().to(device)
+    target_net = DuelingDQN().to(device)
+    target_net.load_state_dict(q_net.state_dict())
+    optimizer = torch.optim.Adam(q_net.parameters(), lr=lr)
+    memory = deque(maxlen=memory_size)
+    rewards_per_episode = []
+    v_history = []
+    a_history = []
+
+    for ep in range(n_episodes):
+        state, _ = env.reset()
+        state = torch.FloatTensor(state).to(device)
+        total_reward = 0
+        done = False
+
+        while not done:
+            if random.random() < epsilon:
+                action = env.action_space.sample()
+            else:
+                with torch.no_grad():
+                    action = q_net(state).argmax().item()
+
+            next_state, reward, terminated, truncated, _ = env.step(action)
+            done = terminated or truncated
+            next_state = torch.FloatTensor(next_state).to(device)
+            memory.append((state, action, reward, next_state, done))
+            state = next_state
+            total_reward += reward
+
+            if len(memory) >= batch_size:
+                batch = random.sample(memory, batch_size)
+                states, actions, rewards, next_states, dones = zip(*batch)
+                states = torch.stack(states)
+                actions = torch.LongTensor(actions).to(device)
+                rewards = torch.FloatTensor(rewards).to(device)
+                next_states = torch.stack(next_states)
+                dones = torch.FloatTensor(dones).to(device)
+
+                q_values = q_net(states).gather(1, actions.unsqueeze(1)).squeeze()
+
+                with torch.no_grad():
+                    next_actions = q_net(next_states).argmax(1)
+                    max_q = target_net(next_states).gather(1, next_actions.unsqueeze(1)).squeeze()
+                    target = rewards + gamma * max_q * (1 - dones)
+
+                loss = nn.MSELoss()(q_values, target)
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+
+                # 记录 V 和 A 的均值
+                with torch.no_grad():
+                    q_vals = q_net(state)
+                    v_history.append(q_vals.mean().item())
+                    a_history.append(q_vals.max(0)[0].item() - q_vals.mean().item())
+
+        epsilon = max(epsilon_min, epsilon * epsilon_decay)
+        if ep % target_update == 0:
+            target_net.load_state_dict(q_net.state_dict())
+
+        rewards_per_episode.append(total_reward)
+
+    window = min(50, n_episodes)
+    smoothed = np.convolve(rewards_per_episode, np.ones(window)/window, mode='valid')
+
+    env.close()
+
+    return {
+        "metrics": {
+            "total_reward": round(float(sum(rewards_per_episode)), 4),
+            "avg_reward": round(float(np.mean(rewards_per_episode[-100:])), 4),
+            "best_reward": round(float(max(rewards_per_episode)), 4),
+        },
+        "visualization": {
+            "type": "training_curve",
+            "data": {
+                "rewards": rewards_per_episode[:300],
+                "smoothed": smoothed[:300].tolist() if len(smoothed) >= 300 else smoothed.tolist(),
+                "v_history": v_history[:300],
+                "a_history": a_history[:300],
+            }
+        },
+        "model_info": {
+            "algorithm": "dueling_dqn",
+            "device": device,
+            "hidden_dim": hidden_dim,
+            "gamma": gamma,
+            "n_episodes": n_episodes,
+        }
+    }
