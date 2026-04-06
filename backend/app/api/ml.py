@@ -20,6 +20,8 @@ from app.core.response import success_response, error_response
 from app.services.ml_runner import run_ml_algorithm
 from app.services.llm_service import LLMService
 from app.services.pgm_runner import pgm_runner
+from app.services.preprocessing import preprocess_dataset
+from app.services.custom_runner import run_custom_experiment_async, get_experiment_status
 
 router = APIRouter()
 
@@ -44,6 +46,25 @@ class CreateExperimentRequest(BaseModel):
     algorithm: str
     execution_mode: Optional[str] = "python"
     config: Optional[dict[str, Any]] = {}
+
+
+class CreateCustomExperimentRequest(BaseModel):
+    """创建自定义实验请求"""
+    name: str                              # 实验名称
+    description: Optional[str] = ""         # 实验描述
+    experimenter: Optional[str] = ""        # 实验者
+    # 数据集
+    dataset_path: Optional[str] = ""        # 数据集路径（选择预设或上传后的路径）
+    target_column: str = ""                 # 目标列
+    # 预处理
+    missing_strategy: Optional[str] = "mean" # 缺失值处理策略
+    fill_value: Optional[float] = None      # 常量填充值
+    normalize_method: Optional[str] = "standard"  # 标准化方法
+    test_size: Optional[float] = 0.2        # 测试集比例
+    # 代码
+    code: str = ""                          # 用户代码
+    # 参数
+    params: Optional[dict[str, Any]] = {}    # 额外参数
 
 
 # ── 上传端点 ──────────────────────────────────────────────────────────────────
@@ -76,6 +97,44 @@ async def upload_script(
     with dest.open("wb") as f:
         shutil.copyfileobj(file.file, f)
     return success_response(data={"path": str(dest), "filename": file.filename})
+
+
+@router.post("/upload/dataset-multi")
+async def upload_dataset_multi(
+    file: UploadFile = File(...),
+    current_user=Depends(get_current_user),
+):
+    """支持多格式的数据集上传（CSV, JSON, Excel）"""
+    import pandas as pd
+
+    suffix = Path(file.filename).suffix.lower()
+    unique_name = f"{uuid.uuid4().hex}{suffix}"
+    dest = UPLOAD_DIR / "datasets" / unique_name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+
+    with dest.open("wb") as f:
+        shutil.copyfileobj(file.file, f)
+
+    # 根据格式读取预览
+    try:
+        if suffix == ".csv":
+            df = pd.read_csv(dest, nrows=5)
+        elif suffix == ".json":
+            df = pd.read_json(dest, nrows=5)
+        elif suffix in (".xls", ".xlsx"):
+            df = pd.read_excel(dest, nrows=5)
+        else:
+            raise ValueError(f"不支持的格式: {suffix}")
+
+        return success_response(data={
+            "path": str(dest),
+            "filename": file.filename,
+            "columns": df.columns.tolist(),
+            "preview": df.head(3).to_dict(),
+            "total_rows": len(pd.read_csv(dest)) if suffix == ".csv" else "unknown",
+        })
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"文件读取失败: {str(e)}")
 
 
 # ── 端点 ──────────────────────────────────────────────────────────────────────
@@ -482,4 +541,143 @@ async def run_template(
         "status": exp.status,
         "metrics": exp.metrics,
         "result": result,
+    })
+
+
+# ── 自定义实验 API ─────────────────────────────────────────────────────────────
+
+@router.post("/custom-experiments")
+async def create_custom_experiment(
+    req: CreateCustomExperimentRequest,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    创建并运行自定义实验
+
+    完整流程：
+    1. 创建实验记录
+    2. 如果有数据集，进行预处理
+    3. 异步执行用户代码
+    4. 返回实验 ID 和状态
+    """
+    # 创建实验记录
+    exp = Experiment(
+        module=MODULE,
+        name=req.name,
+        description=req.description or f"自定义实验 - 实验者: {req.experimenter}",
+        execution_mode="custom",
+        config={
+            "experimenter": req.experimenter,
+            "code": req.code,
+            "params": req.params or {},
+        },
+        status="pending",
+        owner_id=current_user.id,
+    )
+    db.add(exp)
+    db.commit()
+    db.refresh(exp)
+
+    # 如果有数据集，进行预处理
+    preprocess_result = None
+    if req.dataset_path and Path(req.dataset_path).exists():
+        try:
+            preprocess_result = preprocess_dataset({
+                "file_path": req.dataset_path,
+                "target_column": req.target_column,
+                "missing_strategy": req.missing_strategy or "mean",
+                "fill_value": req.fill_value,
+                "normalize_method": req.normalize_method or "standard",
+                "test_size": req.test_size or 0.2,
+            })
+            # 更新实验配置中的数据路径
+            exp.config["train_path"] = preprocess_result.get("train_path")
+            exp.config["test_path"] = preprocess_result.get("test_path")
+            exp.config["feature_columns"] = preprocess_result.get("feature_columns", [])
+            exp.config["target_column"] = req.target_column
+        except Exception as e:
+            print(f"数据预处理失败: {e}")
+
+    # 更新状态为运行中
+    exp.status = "running"
+    exp.started_at = datetime.utcnow()
+    db.commit()
+
+    # 异步执行自定义实验
+    try:
+        from app.services.custom_runner import run_custom_experiment_async
+
+        run_custom_experiment_async(
+            experiment_id=str(exp.id),
+            config={
+                "code": req.code,
+                "train_path": exp.config.get("train_path"),
+                "test_path": exp.config.get("test_path"),
+                "feature_columns": exp.config.get("feature_columns", []),
+                "target_column": exp.config.get("target_column", ""),
+                "params": req.params or {},
+            }
+        )
+    except Exception as e:
+        exp.status = "failed"
+        exp.error_message = str(e)
+        db.commit()
+        raise HTTPException(status_code=500, detail=f"启动实验失败: {str(e)}")
+
+    return success_response(data={
+        "id": exp.id,
+        "status": "running",
+        "message": "实验已提交，正在运行",
+    })
+
+
+@router.get("/custom-experiments/{exp_id}/status")
+async def get_custom_experiment_status(
+    exp_id: int,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """获取自定义实验的运行状态（轮询）"""
+    from app.services.custom_runner import get_experiment_status
+
+    # 验证实验属于当前用户
+    exp = db.query(Experiment).filter(
+        Experiment.id == exp_id,
+        Experiment.owner_id == current_user.id,
+    ).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="实验不存在")
+
+    # 获取实时状态
+    task_status = get_experiment_status(str(exp_id))
+
+    if task_status:
+        # 同步状态到数据库
+        if task_status["status"] in ("done", "failed"):
+            exp.status = task_status["status"]
+            exp.completed_at = datetime.utcnow()
+            if task_status["status"] == "done":
+                exp.metrics = task_status.get("metrics", {})
+                exp.config = {**(exp.config or {}), "result": {
+                    "metrics": task_status.get("metrics", {}),
+                    "stdout": task_status.get("stdout", ""),
+                    "stderr": task_status.get("stderr", ""),
+                }}
+            else:
+                exp.error_message = task_status.get("error", "")
+            db.commit()
+
+        return success_response(data={
+            "id": exp_id,
+            "status": task_status["status"],
+            "metrics": task_status.get("metrics", {}),
+            "stdout": task_status.get("stdout", ""),
+            "stderr": task_status.get("stderr", ""),
+            "error": task_status.get("error"),
+        })
+
+    return success_response(data={
+        "id": exp_id,
+        "status": exp.status,
     })

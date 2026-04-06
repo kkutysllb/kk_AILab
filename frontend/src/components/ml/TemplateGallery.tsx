@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Input, Row, Col, Spin, App, Tag, Space, Empty } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { Input, Row, Col, Spin, App, Tag, Space, Empty, Card, Button } from 'antd';
+import { SearchOutlined, PlusOutlined } from '@ant-design/icons';
 import ExperimentCard from './ExperimentCard';
 import DetailModal from './DetailModal';
 import RunDrawer from './RunDrawer';
+import CustomExperimentWizard from './CustomExperimentWizard';
 import { templateApi } from '../../api/ml/template';
 import type { ExperimentTemplate, ExperimentResult } from '../../types/ml';
 
@@ -49,6 +50,7 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onRefresh }) => {
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [runDrawerVisible, setRunDrawerVisible] = useState(false);
   const [experimentResult, setExperimentResult] = useState<ExperimentResult | null>(null);
+  const [wizardVisible, setWizardVisible] = useState(false);
 
   useEffect(() => {
     loadTemplates();
@@ -175,17 +177,41 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onRefresh }) => {
       </div>
 
       {/* Templates Grid */}
-      {filteredTemplates.length === 0 ? (
+      {filteredTemplates.length === 0 && !searchText ? (
         <Empty
           description={
             <span style={{ color: '#6b7280' }}>
-              {searchText ? '未找到匹配的模板' : '暂无可用模板'}
+              暂无可用模板
             </span>
           }
           style={{ padding: '60px 0' }}
         />
       ) : (
         <Row gutter={[20, 20]}>
+          {/* 自定义实验卡片 */}
+          <Col key="custom" xs={24} sm={12} md={12} lg={8} xl={6}>
+            <Card
+              hoverable
+              style={{
+                height: '100%',
+                background: '#1f2937',
+                border: '2px dashed #374151',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minHeight: 200,
+              }}
+              styles={{ body: { height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
+              onClick={() => setWizardVisible(true)}
+            >
+              <div style={{ textAlign: 'center' }}>
+                <PlusOutlined style={{ fontSize: 48, color: '#60a5fa', marginBottom: 12 }} />
+                <div style={{ color: '#d1d5db', fontSize: 14 }}>创建自定义实验</div>
+                <div style={{ color: '#6b7280', fontSize: 12, marginTop: 4 }}>上传数据，编写代码</div>
+              </div>
+            </Card>
+          </Col>
+
           {filteredTemplates.map(template => (
             <Col key={template.id} xs={24} sm={12} md={12} lg={8} xl={6}>
               <ExperimentCard
@@ -212,6 +238,17 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onRefresh }) => {
         visible={runDrawerVisible}
         onClose={() => setRunDrawerVisible(false)}
         onComplete={handleRunComplete}
+      />
+
+      {/* Custom Experiment Wizard */}
+      <CustomExperimentWizard
+        visible={wizardVisible}
+        onClose={() => setWizardVisible(false)}
+        onSuccess={(experimentId) => {
+          // 刷新实验列表
+          onRefresh?.()
+          // 可以选择打开结果分析页面
+        }}
       />
     </div>
   );
