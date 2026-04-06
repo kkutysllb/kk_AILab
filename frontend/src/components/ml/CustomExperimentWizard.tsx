@@ -549,7 +549,8 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
 
   return (
     <Modal
-      title="自定义实验"
+      className="detail-modal-dark"
+      title={<span style={{ color: '#f9fafb' }}>自定义实验</span>}
       open={visible}
       onCancel={handleClose}
       width={800}

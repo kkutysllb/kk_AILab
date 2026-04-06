@@ -20,6 +20,91 @@
   font-size: 13px;
 }
 
+/* 输入框深色样式 */
+.custom-experiment-wizard .ant-input,
+.custom-experiment-wizard .ant-input-affix-wrapper {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+  color: #f9fafb !important;
+}
+
+.custom-experiment-wizard .ant-input::placeholder {
+  color: #9ca3af !important;
+}
+
+.custom-experiment-wizard .ant-input:hover,
+.custom-experiment-wizard .ant-input-affix-wrapper:hover {
+  border-color: #60a5fa !important;
+}
+
+.custom-experiment-wizard .ant-input:focus,
+.custom-experiment-wizard .ant-input-affix-wrapper-focused {
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2) !important;
+}
+
+/* Select 深色样式 */
+.custom-experiment-wizard .ant-select-selector {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+  color: #f9fafb !important;
+}
+
+.custom-experiment-wizard .ant-select-arrow {
+  color: #9ca3af !important;
+}
+
+.custom-experiment-wizard .ant-select-dropdown {
+  background: #1f2937 !important;
+}
+
+.custom-experiment-wizard .ant-select-item {
+  color: #d1d5db !important;
+}
+
+.custom-experiment-wizard .ant-select-item-option-active {
+  background: #374151 !important;
+}
+
+.custom-experiment-wizard .ant-select-item-option-selected {
+  background: #3b82f6 !important;
+}
+
+/* Steps 深色样式 */
+.custom-experiment-wizard .ant-steps-item-title {
+  color: #9ca3af !important;
+}
+
+.custom-experiment-wizard .ant-steps-item-finish .ant-steps-item-title {
+  color: #f9fafb !important;
+}
+
+.custom-experiment-wizard .ant-steps-item-process .ant-steps-item-title {
+  color: #60a5fa !important;
+}
+
+/* Upload Dragger 深色样式 */
+.custom-experiment-wizard .ant-upload-drag {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+}
+
+.custom-experiment-wizard .ant-upload-drag:hover {
+  border-color: #60a5fa !important;
+}
+
+.custom-experiment-wizard .ant-upload-drag-icon {
+  color: #60a5fa !important;
+}
+
+.custom-experiment-wizard .ant-upload-drag-text {
+  color: #d1d5db !important;
+}
+
+.custom-experiment-wizard .ant-upload-drag-hint {
+  color: #9ca3af !important;
+}
+
 .custom-experiment-wizard .upload-section {
   margin-bottom: 16px;
 }
