@@ -108,9 +108,20 @@ class CustomExperimentRunner:
                     if test_df is not None and target_column in test_df.columns:
                         local_vars["X_test"] = test_df[feature_columns].values if feature_columns else test_df.values
                         local_vars["y_test"] = test_df[target_column].values
+                else:
+                    raise ValueError(
+                        f"请在步骤2中选择目标列。当前数据集列: {list(train_df.columns)}"
+                    )
 
             # 执行用户代码
             user_code = config.get("code", "")
+
+            # 检查数据是否正确加载
+            if config.get("train_path") and "X_train" not in local_vars:
+                raise ValueError(
+                    "数据加载失败：未设置目标列或目标列不存在于数据集中。"
+                    "请在步骤2中选择正确的目标列。"
+                )
 
             # 重定向输出
             stdout_capture = io.StringIO()
