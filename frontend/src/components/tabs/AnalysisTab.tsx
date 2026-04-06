@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react'
-import { App, Card, Empty, Select, Button, Space, Divider, Spin, Tag } from 'antd'
+import { Card, Empty, Select, Button, Space, Divider, Spin, Tag, message } from 'antd'
 import { BarChartOutlined, RobotOutlined, ReloadOutlined } from '@ant-design/icons'
 import ReactECharts from 'echarts-for-react'
 import ReactMarkdown from 'react-markdown'
@@ -19,7 +19,6 @@ interface AnalysisTabProps {
 }
 
 export default function AnalysisTab({ module, experiments, color }: AnalysisTabProps) {
-  const { message } = App.useApp()
   const [selectedExpId, setSelectedExpId] = useState<number | null>(null)
   const [expResult, setExpResult] = useState<ExperimentRunResult | null>(null)
   const [analysis, setAnalysis] = useState('')
@@ -126,7 +125,7 @@ export default function AnalysisTab({ module, experiments, color }: AnalysisTabP
           </div>
         ) : loading ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-            <Spin size="large" tip="加载实验结果..." />
+            <Spin size="large" description="加载实验结果..." />
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, height: '100%' }}>
