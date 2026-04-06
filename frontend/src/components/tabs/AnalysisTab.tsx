@@ -5,7 +5,7 @@
 
 import { useState } from 'react'
 import { Card, Empty, Select, Button, Space, Divider, Spin, Tag, message, Popconfirm } from 'antd'
-import { BarChartOutlined, RobotOutlined, ReloadOutlined, DeleteOutlined } from '@ant-design/icons'
+import { BarChartOutlined, RobotOutlined, ReloadOutlined, DeleteOutlined, DownloadOutlined } from '@ant-design/icons'
 import ReactECharts from 'echarts-for-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -27,8 +27,8 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
   const [loading, setLoading] = useState(false)
   const [deletingId, setDeletingId] = useState<number | null>(null)
 
-  // 已完成的实验
-  const completedExperiments = experiments.filter(e => e.status === 'done')
+  // 已完成或运行中的实验（自定义实验可能正在运行）
+  const completedExperiments = experiments.filter(e => e.status === 'done' || e.status === 'running')
 
   // 删除实验
   const handleDeleteExperiment = async (expId: number) => {
@@ -46,6 +46,39 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
       message.error(e.message || '删除失败')
     } finally {
       setDeletingId(null)
+    }
+  }
+
+  // 下载实验结果
+  const handleDownload = async () => {
+    if (!selectedExpId) return
+    // 获取当前选中的实验记录
+    const selectedExp = completedExperiments.find(e => e.id === selectedExpId)
+    if (!selectedExp) return
+    try {
+      const token = JSON.parse(localStorage.getItem('auth-storage') || '{}').state?.token
+      const res = await fetch(`http://localhost:8897/api/ml/custom-experiments/${selectedExpId}/download`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!res.ok) throw new Error('下载失败')
+
+      // 根据实验记录生成文件名: 实验名称_实验者_results.zip
+      const experimenter = selectedExp.config?.experimenter || 'kk'
+      const safeName = selectedExp.name.replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]/g, '_')
+      const fileName = `${safeName}_${experimenter}_results.zip`
+
+      const blob = await res.blob()
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = fileName
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+      message.success('下载成功')
+    } catch (e: any) {
+      message.error(e.message || '下载失败')
     }
   }
 
@@ -127,7 +160,11 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
             size="large"
             value={selectedExpId}
             onChange={handleSelectExperiment}
-            options={completedExperiments.map(e => ({ value: e.id, label: `${e.name} (${e.config?.algorithm || '未知'})` }))}
+            options={completedExperiments.map(e => ({
+              value: e.id,
+              label: `${e.name} (${e.config?.algorithm || '未知'}) ${e.status === 'running' ? '[运行中...]' : ''}`,
+              disabled: e.status === 'running',
+            }))}
           />
           <Popconfirm
             title="确定删除此实验？"
@@ -147,6 +184,12 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
               loading={deletingId === selectedExpId}
             />
           </Popconfirm>
+          <Button
+            icon={<DownloadOutlined />}
+            onClick={handleDownload}
+            disabled={!selectedExpId}
+            style={{ background: '#374151', borderColor: '#4b5563', color: '#d1d5db' }}
+          />
           <Button type="primary" icon={<RobotOutlined />} size="large" onClick={handleAnalyze} disabled={!selectedExpId || analyzing} loading={analyzing}>
             {analyzing ? 'AI 分析中...' : 'AI 智能分析'}
           </Button>

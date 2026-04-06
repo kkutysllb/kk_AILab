@@ -7,6 +7,7 @@ import sys
 import subprocess
 import json
 import re
+import io
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
@@ -27,7 +28,8 @@ router = APIRouter()
 
 MODULE = "ml"
 
-UPLOAD_DIR = Path(__file__).parent.parent.parent / "uploads"
+UPLOAD_DIR = Path(__file__).parent.parent.parent.parent / "uploads"
+CODE_DIR = UPLOAD_DIR.parent / "codes"
 
 
 def load_ml_templates():
@@ -107,9 +109,10 @@ async def upload_dataset_multi(
     """支持多格式的数据集上传（CSV, JSON, Excel）"""
     import pandas as pd
 
-    suffix = Path(file.filename).suffix.lower()
-    unique_name = f"{uuid.uuid4().hex}{suffix}"
-    dest = UPLOAD_DIR / "datasets" / unique_name
+    # 保持原始文件名
+    original_name = file.filename
+    suffix = Path(original_name).suffix.lower()
+    dest = UPLOAD_DIR / "datasets" / original_name
     dest.parent.mkdir(parents=True, exist_ok=True)
 
     with dest.open("wb") as f:
@@ -167,16 +170,41 @@ def list_experiments(current_user=Depends(get_current_user), db: Session = Depen
         Experiment.module == MODULE,
         Experiment.owner_id == current_user.id,
     ).order_by(Experiment.created_at.desc()).all()
-    return success_response(data=[
-        {
+
+    result = []
+    for e in exps:
+        exp_status = e.status
+        exp_metrics = e.metrics
+
+        # 对于 running 状态的实验，检查内存中的实际状态
+        if e.status == "running" and e.execution_mode == "custom":
+            task_status = get_experiment_status(str(e.id))
+            if task_status and task_status["status"] in ("done", "failed"):
+                # 同步到数据库
+                e.status = task_status["status"]
+                e.completed_at = datetime.utcnow()
+                if task_status["status"] == "done":
+                    e.metrics = task_status.get("metrics", {})
+                    e.config = {**(e.config or {}), "result": {
+                        "metrics": task_status.get("metrics", {}),
+                        "stdout": task_status.get("stdout", ""),
+                        "stderr": task_status.get("stderr", ""),
+                    }}
+                else:
+                    e.error_message = task_status.get("error", "")
+                db.commit()
+                exp_status = e.status
+                exp_metrics = e.metrics
+
+        result.append({
             "id": e.id, "module": e.module, "name": e.name,
-            "description": e.description, "status": e.status,
+            "description": e.description, "status": exp_status,
             "execution_mode": e.execution_mode, "config": e.config,
-            "metrics": e.metrics,
+            "metrics": exp_metrics,
             "created_at": e.created_at.isoformat() if e.created_at else None,
-        }
-        for e in exps
-    ])
+        })
+
+    return success_response(data=result)
 
 
 @router.post("/experiments")
@@ -579,6 +607,29 @@ async def create_custom_experiment(
     db.commit()
     db.refresh(exp)
 
+    # 生成文件名: 实验名称_实验者_时间戳.py
+    experimenter = req.experimenter or "kk"
+    timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    safe_name = "".join(c if c.isalnum() or c in ('-', '_') else '_' for c in req.name)
+    file_name = f"{safe_name}_{experimenter}_{timestamp}"
+
+    # 保存用户代码到实验目录下
+    code_file_path = None
+    if req.code:
+        try:
+            experiment_dir = UPLOAD_DIR / "experiments" / file_name
+            experiment_dir.mkdir(parents=True, exist_ok=True)
+            code_file_path = experiment_dir / f"{file_name}.py"
+            code_file_path.write_text(req.code, encoding='utf-8')
+            # 创建新的 config 字典以触发 SQLAlchemy 变更检测
+            new_config = dict(exp.config)
+            new_config["code_file"] = str(code_file_path)
+            new_config["file_name"] = file_name
+            exp.config = new_config
+            db.commit()
+        except Exception as e:
+            print(f"保存代码文件失败: {e}")
+
     # 如果有数据集，进行预处理
     preprocess_result = None
     if req.dataset_path and Path(req.dataset_path).exists():
@@ -617,7 +668,8 @@ async def create_custom_experiment(
                 "feature_columns": exp.config.get("feature_columns", []),
                 "target_column": exp.config.get("target_column", ""),
                 "params": req.params or {},
-            }
+            },
+            file_name=file_name  # 传入命名规范的文件名
         )
     except Exception as e:
         exp.status = "failed"
@@ -650,7 +702,9 @@ async def get_custom_experiment_status(
         raise HTTPException(status_code=404, detail="实验不存在")
 
     # 获取实时状态
+    print(f"[DEBUG] get_custom_experiment_status called for exp_id={exp_id}", file=sys.stderr)
     task_status = get_experiment_status(str(exp_id))
+    print(f"[DEBUG] task_status={task_status}", file=sys.stderr)
 
     if task_status:
         # 同步状态到数据库
@@ -659,11 +713,14 @@ async def get_custom_experiment_status(
             exp.completed_at = datetime.utcnow()
             if task_status["status"] == "done":
                 exp.metrics = task_status.get("metrics", {})
-                exp.config = {**(exp.config or {}), "result": {
+                # 保留原有的 config，只添加 result 字段
+                if exp.config is None:
+                    exp.config = {}
+                exp.config["result"] = {
                     "metrics": task_status.get("metrics", {}),
                     "stdout": task_status.get("stdout", ""),
                     "stderr": task_status.get("stderr", ""),
-                }}
+                }
             else:
                 exp.error_message = task_status.get("error", "")
             db.commit()
@@ -674,10 +731,146 @@ async def get_custom_experiment_status(
             "metrics": task_status.get("metrics", {}),
             "stdout": task_status.get("stdout", ""),
             "stderr": task_status.get("stderr", ""),
+            "images": task_status.get("images", []),
             "error": task_status.get("error"),
         })
+
+    # 任务已从内存中移除，说明已完成或失败
+    # 如果数据库状态还是 running，则更新为 done（假设成功完成）
+    if exp.status == "running":
+        exp.status = "done"
+        exp.completed_at = datetime.utcnow()
+        db.commit()
 
     return success_response(data={
         "id": exp_id,
         "status": exp.status,
     })
+
+
+@router.get("/custom-experiments/{exp_id}/code")
+async def download_custom_experiment_code(
+    exp_id: int,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """下载自定义实验的代码文件"""
+    from starlette.responses import FileResponse
+
+    # 验证实验属于当前用户
+    exp = db.query(Experiment).filter(
+        Experiment.id == exp_id,
+        Experiment.owner_id == current_user.id,
+    ).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="实验不存在")
+
+    code_file = exp.config.get("code_file") if exp.config else None
+    if not code_file or not Path(code_file).exists():
+        raise HTTPException(status_code=404, detail="代码文件不存在")
+
+    return FileResponse(
+        path=code_file,
+        filename=f"exp_{exp_id}.py",
+        media_type="text/plain"
+    )
+
+
+@router.get("/custom-experiments/{exp_id}/images/{filename}")
+async def get_custom_experiment_image(
+    exp_id: int,
+    filename: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """获取实验生成的图片"""
+    from starlette.responses import FileResponse
+
+    # 验证实验属于当前用户
+    exp = db.query(Experiment).filter(
+        Experiment.id == exp_id,
+        Experiment.owner_id == current_user.id,
+    ).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="实验不存在")
+
+    # 使用 file_name 作为目录名（如果存在），否则使用 exp_id
+    file_name = exp.config.get("file_name") if exp.config else None
+    output_dir_name = file_name or str(exp_id)
+    image_path = UPLOAD_DIR / "experiments" / output_dir_name / "images" / filename
+    if not image_path.exists():
+        raise HTTPException(status_code=404, detail="图片不存在")
+
+    return FileResponse(path=image_path, media_type="image/png")
+
+
+@router.get("/custom-experiments/{exp_id}/download")
+async def download_custom_experiment_all(
+    exp_id: int,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """下载实验的所有结果（代码、输出、图片）"""
+    import zipfile
+
+    # 验证实验属于当前用户
+    exp = db.query(Experiment).filter(
+        Experiment.id == exp_id,
+        Experiment.owner_id == current_user.id,
+    ).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="实验不存在")
+
+    # 使用 file_name 作为目录名（如果存在），否则使用 exp_id
+    file_name = exp.config.get("file_name") if exp.config else None
+    output_dir_name = file_name or str(exp_id)
+    output_dir = UPLOAD_DIR / "experiments" / output_dir_name
+    if not output_dir.exists():
+        raise HTTPException(status_code=404, detail="结果文件不存在")
+
+    # 创建 zip 文件
+    zip_buffer = io.BytesIO()
+    with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zipf:
+        # 添加输出文件
+        output_file = output_dir / "output.txt"
+        if output_file.exists():
+            zipf.write(output_file, "output.txt")
+
+        error_file = output_dir / "error.txt"
+        if error_file.exists():
+            zipf.write(error_file, "error.txt")
+
+        # 添加图片
+        images_dir = output_dir / "images"
+        if images_dir.exists():
+            for img in images_dir.glob("*.png"):
+                zipf.write(img, f"images/{img.name}")
+
+        # 添加代码文件
+        code_file = exp.config.get("code_file") if exp.config else None
+        py_file_name = output_dir_name  # 使用与目录名相同的命名
+        if code_file and Path(code_file).exists():
+            zipf.write(code_file, f"{py_file_name}.py")
+        else:
+            # 如果 config 中没有 code_file，尝试默认路径
+            # 对于旧实验，尝试 exp_{id}.py；对于新实验，使用命名规范
+            default_code_file = CODE_DIR / f"{py_file_name}.py"
+            if not default_code_file.exists() and py_file_name == str(exp_id):
+                # 尝试旧格式的文件名
+                default_code_file = CODE_DIR / f"exp_{exp_id}.py"
+            if default_code_file.exists():
+                zipf.write(default_code_file, f"{py_file_name}.py")
+
+    zip_buffer.seek(0)
+
+    # 生成下载文件名: 实验名称_实验者_时间戳_results.zip
+    # 使用 RFC 5987 编码处理非 ASCII 字符
+    download_name = f"{output_dir_name}_results.zip"
+    from starlette.responses import StreamingResponse
+    from urllib.parse import quote
+    encoded_name = quote(download_name, safe='')
+    return StreamingResponse(
+        zip_buffer,
+        media_type="application/zip",
+        headers={"Content-Disposition": f"attachment; filename*=utf-8''{encoded_name}"}
+    )

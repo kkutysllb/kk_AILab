@@ -49,9 +49,9 @@ const RunDrawer: React.FC<RunDrawerProps> = ({
 
     try {
       const response = await templateApi.runTemplate(template.id, template.defaultParams);
-      setResult(response.data.results);
+      setResult(response.data.result);
       setRunning(false);
-      onComplete?.(template.id, response.data.results);
+      onComplete?.(template.id, response.data.result);
     } catch (err: any) {
       setError(err.response?.data?.message || '运行失败，请稍后重试');
       setRunning(false);

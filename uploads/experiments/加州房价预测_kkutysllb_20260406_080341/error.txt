@@ -1,0 +1,8 @@
+[DEBUG] save_all_figures called, fignums: [1]
+[DEBUG] saved 1 images
+[DEBUG] save_all_figures called, fignums: [1]
+[DEBUG] saved 1 images
+[DEBUG] save_all_figures called, fignums: [1]
+[DEBUG] saved 1 images
+[DEBUG] save_all_figures called, fignums: [1]
+[DEBUG] saved 1 images

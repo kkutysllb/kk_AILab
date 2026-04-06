@@ -4,12 +4,9 @@
  */
 
 import React, { useState } from 'react'
-import { Modal, Steps, Button, Space, message, Upload, Select, Input, Card, Table, Tag, ConfigProvider, Spin } from 'antd'
-import { UploadOutlined, InboxOutlined, CheckCircleOutlined } from '@ant-design/icons'
-import type { UploadFile } from 'antd'
+import { Modal, Steps, Button, Space, Upload, Select, Input, Card, Table, Tag, ConfigProvider, Spin, message } from 'antd'
+import { InboxOutlined } from '@ant-design/icons'
 import Editor, { loader } from '@monaco-editor/react'
-import { templateApi } from '../../api/ml/template'
-import { moduleApi } from '../../api'
 import './CustomExperimentWizard.css'
 
 // 配置 Monaco 使用 CDN
@@ -42,14 +39,6 @@ const darkTextAreaStyle: React.CSSProperties = {
   color: '#f9fafb',
 }
 
-// Select 组件的 dropdown 样式通过覆盖 token
-const selectDarkToken = {
-  colorBgContainer: '#374151',
-  colorBorder: '#4b5563',
-  colorText: '#f9fafb',
-  colorTextPlaceholder: '#9ca3af',
-}
-
 interface CustomExperimentWizardProps {
   visible: boolean
   onClose: () => void
@@ -72,30 +61,19 @@ interface ExperimentConfig {
   testSize: number
   // Step 4: 代码
   code: string
-  // Step 5: 参数
-  params: {
-    epochs?: number
-    learningRate?: number
-    batchSize?: number
-    optimizer?: string
-    l1Ratio?: number
-    l2Ratio?: number
-    earlyStopping?: boolean
-    patience?: number
-  }
 }
 
 const DEFAULT_CODE = `# 自定义机器学习实验
-# 你可以使用 pd.read_csv('__train_path__') 加载训练数据
-# 你可以使用 pd.read_csv('__test_path__') 加载测试数据
+# 上传的数据集在当前目录，直接用原文件名加载
+# 例如：上传了 USA_Housing.csv，就写 pd.read_csv('USA_Housing.csv')
 
-# 示例代码:
+import pandas as pd
 import numpy as np
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_squared_error, r2_score
 
-# 加载数据（如果已上传）
-# train_df = pd.read_csv('__train_path__')
+# 加载数据（用你上传的文件名）
+# df = pd.read_csv('你的文件名.csv')
 
 # 示例：简单的线性回归
 X = np.array([[1], [2], [3], [4], [5]])
@@ -117,7 +95,6 @@ const STEPS = [
   { title: '数据集', key: 'dataset' },
   { title: '预处理', key: 'preprocess' },
   { title: '代码', key: 'code' },
-  { title: '参数', key: 'params' },
   { title: '确认', key: 'confirm' },
 ]
 
@@ -126,6 +103,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const antMessage = message
   const [currentStep, setCurrentStep] = useState(0)
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -142,16 +120,6 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
     normalizeMethod: 'standard',
     testSize: 0.2,
     code: DEFAULT_CODE,
-    params: {
-      epochs: 100,
-      learningRate: 0.001,
-      batchSize: 32,
-      optimizer: 'adam',
-      l1Ratio: 0,
-      l2Ratio: 0,
-      earlyStopping: true,
-      patience: 10,
-    },
   })
 
   const [uploadedFile, setUploadedFile] = useState<{
@@ -162,13 +130,6 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
 
   const updateConfig = (key: string, value: any) => {
     setConfig(prev => ({ ...prev, [key]: value }))
-  }
-
-  const updateParams = (key: string, value: any) => {
-    setConfig(prev => ({
-      ...prev,
-      params: { ...prev.params, [key]: value },
-    }))
   }
 
   // 处理文件上传
@@ -198,12 +159,12 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
         })
         updateConfig('datasetPath', data.data.path)
         updateConfig('columns', data.data.columns)
-        message.success('数据集上传成功')
+        antMessage.success('数据集上传成功')
       } else {
         throw new Error(data.message || '上传失败')
       }
     } catch (e: any) {
-      message.error(e.message || '上传失败')
+      antMessage.error(e.message || '上传失败')
       console.error('Upload error:', e)
     } finally {
       setLoading(false)
@@ -214,7 +175,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
   // 提交实验
   const handleSubmit = async () => {
     if (!config.name) {
-      message.error('请输入实验名称')
+      antMessage.warning('请输入实验名称')
       return
     }
 
@@ -238,7 +199,6 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
           normalize_method: config.normalizeMethod,
           test_size: config.testSize,
           code: config.code,
-          params: config.params,
         }),
       })
 
@@ -246,14 +206,48 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
 
       const data = await res.json()
       if (data.code === 0) {
-        message.success('实验已提交，正在运行')
-        onSuccess?.(data.data.id)
-        handleClose()
+        const expId = data.data.id
+        antMessage.loading('实验运行中，请稍候...', 0)
+
+        // 轮询检查实验状态
+        const checkStatus = async (): Promise<boolean> => {
+          try {
+            const statusRes = await fetch(`http://localhost:8897/api/ml/custom-experiments/${expId}/status`, {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+            if (!statusRes.ok) return false
+            const statusData = await statusRes.json()
+            return statusData.data?.status === 'done'
+          } catch {
+            return false
+          }
+        }
+
+        // 等待实验完成（最多5分钟）
+        let completed = false
+        for (let i = 0; i < 60; i++) {
+          await new Promise(r => setTimeout(r, 5000)) // 每5秒检查一次
+          completed = await checkStatus()
+          if (completed) break
+        }
+
+        antMessage.destroy() // 关闭 loading
+
+        if (completed) {
+          antMessage.success('实验运行成功！')
+          onSuccess?.(expId)
+          handleClose()
+        } else {
+          antMessage.warning('实验仍在运行中，请稍后到结果分析页面查看')
+          onSuccess?.(expId)
+          handleClose()
+        }
       } else {
         throw new Error(data.message || '提交失败')
       }
     } catch (e: any) {
-      message.error(e.message || '提交失败')
+      const errorMsg = e.message || '提交失败'
+      antMessage.error(errorMsg)
     } finally {
       setSubmitting(false)
     }
@@ -274,16 +268,6 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
       normalizeMethod: 'standard',
       testSize: 0.2,
       code: DEFAULT_CODE,
-      params: {
-        epochs: 100,
-        learningRate: 0.001,
-        batchSize: 32,
-        optimizer: 'adam',
-        l1Ratio: 0,
-        l2Ratio: 0,
-        earlyStopping: true,
-        patience: 10,
-      },
     })
     setUploadedFile(null)
     onClose()
@@ -454,7 +438,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
           <div className="step-content">
             <h3>编写实验代码</h3>
             <p className="code-hint">
-              数据集已自动加载：train_df、test_df、X_train、y_train、X_test、y_test
+              使用 pd.read_csv('你的文件名.csv') 加载上传的数据集
             </p>
             <div className="code-editor-wrapper">
               <Editor
@@ -482,99 +466,6 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
         )
 
       case 4:
-        return (
-          <div className="step-content">
-            <h3>参数配置</h3>
-            <div className="params-grid">
-              <div className="form-item">
-                <label>训练轮次</label>
-                <Input
-                  type="number"
-                  value={config.params.epochs}
-                  onChange={e => updateParams('epochs', parseInt(e.target.value))}
-                  style={darkInputStyle}
-                />
-              </div>
-              <div className="form-item">
-                <label>学习率</label>
-                <Input
-                  type="number"
-                  step="0.001"
-                  value={config.params.learningRate}
-                  onChange={e => updateParams('learningRate', parseFloat(e.target.value))}
-                  style={darkInputStyle}
-                />
-              </div>
-              <div className="form-item">
-                <label>批次大小</label>
-                <Input
-                  type="number"
-                  value={config.params.batchSize}
-                  onChange={e => updateParams('batchSize', parseInt(e.target.value))}
-                  style={darkInputStyle}
-                />
-              </div>
-              <div className="form-item">
-                <label>优化器</label>
-                <Select
-                  value={config.params.optimizer}
-                  onChange={v => updateParams('optimizer', v)}
-                  style={{ width: '100%', ...darkSelectStyle }}
-                  styles={{ popup: { root: { background: '#374151', color: '#f9fafb' } } }}
-                >
-                  <Option value="adam">Adam</Option>
-                  <Option value="sgd">SGD</Option>
-                  <Option value="rmsprop">RMSprop</Option>
-                </Select>
-              </div>
-              <div className="form-item">
-                <label>L1 正则化</label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={config.params.l1Ratio}
-                  onChange={e => updateParams('l1Ratio', parseFloat(e.target.value))}
-                  style={darkInputStyle}
-                />
-              </div>
-              <div className="form-item">
-                <label>L2 正则化</label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={config.params.l2Ratio}
-                  onChange={e => updateParams('l2Ratio', parseFloat(e.target.value))}
-                  style={darkInputStyle}
-                />
-              </div>
-              <div className="form-item">
-                <label>Early Stopping</label>
-                <Select
-                  value={config.params.earlyStopping ? 'true' : 'false'}
-                  onChange={v => updateParams('earlyStopping', v === 'true')}
-                  style={{ width: '100%', ...darkSelectStyle }}
-                  styles={{ popup: { root: { background: '#374151', color: '#f9fafb' } } }}
-                >
-                  <Option value="true">启用</Option>
-                  <Option value="false">禁用</Option>
-                </Select>
-              </div>
-              {config.params.earlyStopping && (
-                <div className="form-item">
-                  <label>Patience</label>
-                  <Input
-                    type="number"
-                    value={config.params.patience}
-                    onChange={e => updateParams('patience', parseInt(e.target.value))}
-                    style={darkInputStyle}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-        )
-
-      case 5:
         return (
           <div className="step-content">
             <h3>确认并运行</h3>
@@ -670,12 +561,6 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
               colorTextPlaceholder: '#9ca3af',
               hoverBorderColor: '#60a5fa',
               activeBorderColor: '#60a5fa',
-            },
-            TextArea: {
-              colorBgContainer: '#374151',
-              colorBorder: '#4b5563',
-              colorText: '#f9fafb',
-              colorTextPlaceholder: '#9ca3af',
             },
           },
         }}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Input, Row, Col, Spin, App, Tag, Space, Empty, Card, Button, Drawer, Progress, Result, Statistic } from 'antd';
+import { Input, Row, Col, Spin, App, Tag, Space, Empty, Card } from 'antd';
 import { SearchOutlined, PlusOutlined } from '@ant-design/icons';
 import ExperimentCard from './ExperimentCard';
 import DetailModal from './DetailModal';
@@ -25,14 +25,6 @@ const categories: CategoryConfig[] = [
   { key: 'pgm', label: '概率图模型' },
 ];
 
-const categoryColors: Record<string, string> = {
-  all: 'default',
-  supervised: 'blue',
-  unsupervised: 'green',
-  evaluation: 'orange',
-  pgm: 'purple',
-};
-
 interface TemplateGalleryProps {
   onRefresh?: () => void;
 }
@@ -51,11 +43,6 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onRefresh }) => {
   const [runDrawerVisible, setRunDrawerVisible] = useState(false);
   const [experimentResult, setExperimentResult] = useState<ExperimentResult | null>(null);
   const [wizardVisible, setWizardVisible] = useState(false);
-  const [pendingCustomExpId, setPendingCustomExpId] = useState<number | null>(null);
-
-  const pollCustomExperimentStatus = (experimentId: number) => {
-    setPendingCustomExpId(experimentId)
-  }
 
   useEffect(() => {
     loadTemplates();
@@ -249,156 +236,13 @@ const TemplateGallery: React.FC<TemplateGalleryProps> = ({ onRefresh }) => {
       <CustomExperimentWizard
         visible={wizardVisible}
         onClose={() => setWizardVisible(false)}
-        onSuccess={(experimentId) => {
+        onSuccess={() => {
           setWizardVisible(false)
-          // 开始轮询实验状态
-          pollCustomExperimentStatus(experimentId)
-        }}
-      />
-
-      {/* 自定义实验结果 Drawer */}
-      <CustomExperimentResultDrawer
-        experimentId={pendingCustomExpId}
-        visible={!!pendingCustomExpId}
-        onClose={() => {
-          setPendingCustomExpId(null)
           onRefresh?.()
         }}
       />
     </div>
   );
 };
-
-// 自定义实验结果展示组件
-interface CustomExperimentResultDrawerProps {
-  experimentId: number | null
-  visible: boolean
-  onClose: () => void
-}
-
-const CustomExperimentResultDrawer: React.FC<CustomExperimentResultDrawerProps> = ({
-  experimentId,
-  visible,
-  onClose,
-}) => {
-  const { message: antMessage } = App.useApp()
-  const [status, setStatus] = useState<'pending' | 'running' | 'done' | 'failed'>('pending')
-  const [metrics, setMetrics] = useState<Record<string, number>>({})
-  const [stdout, setStdout] = useState('')
-  const [stderr, setStderr] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    if (!experimentId || !visible) return
-
-    const pollInterval = setInterval(async () => {
-      try {
-        const token = JSON.parse(localStorage.getItem('auth-storage') || '{}').state?.token
-        const res = await fetch(`http://localhost:8897/api/ml/custom-experiments/${experimentId}/status`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        const data = await res.json()
-
-        if (data.code === 0) {
-          const expStatus = data.data.status
-          setStatus(expStatus)
-
-          if (expStatus === 'done') {
-            setMetrics(data.data.metrics || {})
-            setStdout(data.data.stdout || '')
-            setStderr(data.data.stderr || '')
-            clearInterval(pollInterval)
-            antMessage.success('实验运行完成')
-          } else if (expStatus === 'failed') {
-            setError(data.data.error || '实验执行失败')
-            clearInterval(pollInterval)
-          }
-        }
-      } catch (e) {
-        console.error('轮询状态失败', e)
-      }
-    }, 2000)
-
-    return () => clearInterval(pollInterval)
-  }, [experimentId, visible])
-
-  const renderMetrics = () => {
-    const entries = Object.entries(metrics)
-    if (entries.length === 0) return null
-
-    return (
-      <Card size="small" style={{ background: '#1f2937', border: '1px solid #374151', marginTop: 16 }}>
-        <div style={{ color: '#9ca3af', fontSize: 12, marginBottom: 12 }}>运行结果</div>
-        <Row gutter={[16, 16]}>
-          {entries.map(([key, value]) => (
-            <Col key={key} span={12}>
-              <Statistic
-                title={<span style={{ color: '#6b7280', fontSize: 12 }}>{key}</span>}
-                value={typeof value === 'number' ? value : 0}
-                precision={typeof value === 'number' && Math.abs(Number(value)) < 100 ? 4 : 0}
-                valueStyle={{ color: '#60a5fa', fontSize: 18 }}
-              />
-            </Col>
-          ))}
-        </Row>
-      </Card>
-    )
-  }
-
-  return (
-    <Drawer
-      title="自定义实验结果"
-      placement="right"
-      size="large"
-      open={visible}
-      onClose={onClose}
-      styles={{ body: { padding: 24 } }}
-    >
-      {loading || status === 'pending' || status === 'running' ? (
-        <div style={{ textAlign: 'center', padding: '60px 0' }}>
-          <Spin size="large" />
-          <div style={{ marginTop: 16, color: '#9ca3af' }}>
-            {status === 'pending' ? '等待执行...' : '实验运行中，请稍候...'}
-          </div>
-          <Progress percent={status === 'running' ? 50 : 10} status="active" style={{ marginTop: 24, maxWidth: 300, margin: '24px auto 0' }} />
-        </div>
-      ) : status === 'failed' ? (
-        <Result
-          status="error"
-          title="运行失败"
-          subTitle={error}
-        />
-      ) : (
-        <Result
-          status="success"
-          title="运行成功"
-          subTitle="实验已完成，请查看结果"
-          extra={
-            <Space direction="vertical" style={{ width: '100%' }}>
-              {renderMetrics()}
-              {stdout && (
-                <Card size="small" style={{ background: '#0f172a', border: '1px solid #374151', marginTop: 16 }}>
-                  <div style={{ color: '#9ca3af', fontSize: 12, marginBottom: 8 }}>输出</div>
-                  <pre style={{ color: '#34d399', fontSize: 12, maxHeight: 200, overflow: 'auto', margin: 0 }}>
-                    {stdout}
-                  </pre>
-                </Card>
-              )}
-              {stderr && (
-                <Card size="small" style={{ background: '#0f172a', border: '1px solid #374151' }}>
-                  <div style={{ color: '#9ca3af', fontSize: 12, marginBottom: 8 }}>错误</div>
-                  <pre style={{ color: '#ef4444', fontSize: 12, maxHeight: 100, overflow: 'auto', margin: 0 }}>
-                    {stderr}
-                  </pre>
-                </Card>
-              )}
-            </Space>
-          }
-        />
-      )}
-    </Drawer>
-  )
-}
 
 export default TemplateGallery;
