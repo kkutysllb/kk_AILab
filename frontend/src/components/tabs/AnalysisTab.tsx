@@ -282,6 +282,40 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
                 </Card>
               )}
 
+              {/* CRF: 序列标注结果 */}
+              {expResult?.visualization?.type === 'crf_sequence' && expResult?.visualization?.sequences && (
+                <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>序列标注结果</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+                  <div style={{ maxHeight: 400, overflow: 'auto' }}>
+                    {expResult.visualization.sequences.map((seq: any) => (
+                      <div key={seq.sequence_id} style={{ marginBottom: 16, padding: 12, background: '#111827', borderRadius: 8 }}>
+                        <div style={{ color: '#60a5fa', marginBottom: 8 }}>
+                          句子 {seq.sequence_id}: {seq.sentence}
+                          <span style={{ marginLeft: 12, color: seq.accuracy >= 0.8 ? '#34d399' : seq.accuracy >= 0.5 ? '#f59e0b' : '#ef4444' }}>
+                            准确率: {(seq.accuracy * 100).toFixed(0)}%
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {seq.words.map((w: any) => (
+                            <Tag
+                              key={w.position}
+                              style={{
+                                background: w.correct ? '#374151' : '#7f1d1d',
+                                border: 'none',
+                                color: w.correct ? '#d1d5db' : '#fca5a5',
+                                fontSize: 12,
+                                padding: '4px 8px',
+                              }}
+                            >
+                              {w.word} [{w.true_tag}→{w.pred_tag}]
+                            </Tag>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
               {/* 模型信息 */}
               {expResult?.model_info && !expResult.model_info.stdout && (
                 <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>模型信息</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
@@ -629,6 +663,71 @@ function VisualizationChart({ vis }: { vis: any }) {
       ],
     }
     return <ReactECharts option={option} style={{ height: 300 }} />
+  }
+  // 条件随机场序列标注结果
+  if (vis.type === 'crf_sequence') {
+    const sequences = vis.sequences || []
+    if (sequences.length === 0) {
+      return <div style={{ color: '#9ca3af' }}>暂无序列数据</div>
+    }
+    // 显示第一个序列作为示例
+    const firstSeq = sequences[0]
+    const words = firstSeq.words || []
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: {
+        formatter: (params: any) => {
+          const idx = params.dataIndex
+          const w = words[idx]
+          return `<b>${w.word}</b><br/>位置: t${w.position}<br/>真实: ${w.true_tag}<br/>预测: ${w.pred_tag}<br/>正确: ${w.correct ? '✓' : '✗'}`
+        }
+      },
+      grid: { left: 60, right: 20, top: 40, bottom: 60 },
+      xAxis: {
+        type: 'category',
+        data: words.map((w: any) => w.word),
+        axisLabel: { color: '#9ca3af', rotate: 30 },
+        axisLine: { lineStyle: { color: '#4b5563' } },
+        name: '词语',
+        nameTextStyle: { color: '#9ca3af' },
+      },
+      yAxis: {
+        type: 'category',
+        data: ['真实', '预测'],
+        axisLabel: { color: '#9ca3af' },
+        axisLine: { lineStyle: { color: '#4b5563' } },
+      },
+      series: [
+        {
+          name: '真实',
+          type: 'scatter',
+          data: words.map((w: any) => ({ value: [w.word, 1], itemStyle: { color: w.correct ? '#34d399' : '#ef4444' } })),
+          symbolSize: 20,
+          label: { show: true, formatter: (p: any) => p.data.value[0], color: '#fff', fontSize: 10, position: 'inside' },
+        },
+        {
+          name: '预测',
+          type: 'scatter',
+          data: words.map((w: any) => ({ value: [w.word, 0], itemStyle: { color: w.true_tag === w.pred_tag ? '#34d399' : '#f97316' } })),
+          symbolSize: 20,
+          label: { show: true, formatter: (p: any) => words[p.dataIndex].pred_tag, color: '#fff', fontSize: 10, position: 'inside' },
+        },
+      ],
+    }
+    return (
+      <div>
+        <div style={{ color: '#9ca3af', marginBottom: 8 }}>
+          <span style={{ color: '#60a5fa' }}>句子 {firstSeq.sequence_id}:</span> {firstSeq.sentence}
+          <span style={{ marginLeft: 16, color: '#34d399' }}>准确率: {(firstSeq.accuracy * 100).toFixed(0)}%</span>
+        </div>
+        <ReactECharts option={option} style={{ height: 200 }} />
+        {sequences.length > 1 && (
+          <div style={{ color: '#9ca3af', marginTop: 12, fontSize: 12 }}>
+            共 {sequences.length} 个序列，查看完整结果...
+          </div>
+        )}
+      </div>
+    )
   }
   return <div style={{ color: '#9ca3af' }}>暂无可视化数据</div>
 }

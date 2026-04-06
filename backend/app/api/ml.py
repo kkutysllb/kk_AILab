@@ -576,6 +576,8 @@ async def run_template(
             result = pgm_runner.run_hmm(**(params or {}))
         elif algorithm == "markov_chain":
             result = pgm_runner.run_markov_chain(**(params or {}))
+        elif algorithm == "crf":
+            result = pgm_runner.run_crf(**(params or {}))
         else:
             raise HTTPException(status_code=400, detail=f"未知的 PGM 算法: {algorithm}")
     else:

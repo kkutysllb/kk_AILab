@@ -43,7 +43,7 @@ export interface ExperimentRunResult {
 }
 
 export interface ExperimentVisualization {
-  type: 'regression' | 'confusion_matrix' | 'feature_importance' | 'clusters' | 'pca_scatter' | 'roc_curve' | 'learning_curve' | 'bayesian_network' | 'hmm_sequence' | 'time_series'
+  type: 'regression' | 'confusion_matrix' | 'feature_importance' | 'clusters' | 'pca_scatter' | 'roc_curve' | 'learning_curve' | 'bayesian_network' | 'hmm_sequence' | 'time_series' | 'crf_sequence'
   // regression
   scatter?: [number, number][]
   fit_line?: [number, number][]
@@ -82,6 +82,19 @@ export interface ExperimentVisualization {
   trajectory?: number[]
   theoretical_mean?: number
   theoretical_std?: number
+  // crf_sequence
+  sequences?: Array<{
+    sequence_id: number
+    sentence: string
+    words: Array<{
+      word: string
+      true_tag: string
+      pred_tag: string
+      correct: boolean
+      position: number
+    }>
+    accuracy: number
+  }>
 }
 
 export interface KnowledgeArticle {

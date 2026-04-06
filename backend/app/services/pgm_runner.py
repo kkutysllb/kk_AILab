@@ -476,6 +476,275 @@ class PGMRunner:
             } if generate_data else {},
         }
 
+    def run_crf(
+        self,
+        n_sequences: int = 5,
+        seq_length: int = 15,
+        generate_data: bool = True
+    ) -> Dict[str, Any]:
+        """
+        条件随机场 (CRF) - 用于序列标注的判别模型
+
+        使用简化的线性链 CRF 进行词性标注演示：
+        - 生成句子序列和对应的词性标签
+        - 提取词级特征（词长、词缀、是否大写等）
+        - 使用 Viterbi 解码找到最优标签序列
+
+        Args:
+            n_sequences: 自动生成的序列数量（默认5）
+            seq_length: 每个序列的词数（默认15）
+            generate_data: 是否自动生成数据（默认True）
+
+        Returns:
+            包含 CRF 序列标注结果的字典
+        """
+        # ─── 词性和词汇表定义 ─────────────────────────────────────────────────
+        # 词性标签
+        tags = ['N', 'V', 'ADJ', 'ADV', 'DET', 'PREP']  # 名词、动词、形容词、副词、限定词、介词
+        tag_names = {'N': '名词', 'V': '动词', 'ADJ': '形容词', 'ADV': '副词', 'DET': '限定词', 'PREP': '介词'}
+
+        # 词汇表：word -> likely POS
+        vocabulary = {
+            'the': 'DET', 'a': 'DET', 'an': 'DET',
+            'cat': 'N', 'dog': 'N', 'bird': 'N', 'fish': 'N', 'tree': 'N', 'book': 'N',
+            'run': 'V', 'eat': 'V', 'sleep': 'V', 'jump': 'V', 'play': 'V', 'read': 'V',
+            'big': 'ADJ', 'small': 'ADJ', 'red': 'ADJ', 'blue': 'ADJ', 'happy': 'ADJ',
+            'quickly': 'ADV', 'slowly': 'ADV', 'very': 'ADV',
+            'in': 'PREP', 'on': 'PREP', 'at': 'PREP', 'by': 'PREP',
+        }
+
+        # 转移矩阵：POS -> POS 的转移概率
+        # P(tag_t | tag_{t-1})
+        transition_probs = {
+            'DET': {'N': 0.4, 'ADJ': 0.3, 'PREP': 0.2, 'V': 0.05, 'ADV': 0.05},
+            'N': {'N': 0.1, 'V': 0.3, 'ADJ': 0.15, 'PREP': 0.2, 'DET': 0.15, 'ADV': 0.1},
+            'ADJ': {'N': 0.5, 'ADJ': 0.1, 'V': 0.1, 'PREP': 0.15, 'DET': 0.15},
+            'V': {'N': 0.3, 'ADV': 0.2, 'PREP': 0.2, 'V': 0.1, 'DET': 0.1, 'ADJ': 0.1},
+            'ADV': {'V': 0.4, 'ADJ': 0.3, 'ADV': 0.1, 'PREP': 0.1, 'N': 0.1},
+            'PREP': {'DET': 0.3, 'N': 0.3, 'ADJ': 0.2, 'PREP': 0.1, 'V': 0.1},
+        }
+
+        def sample_next_tag(prev_tag):
+            """根据前一个标签采样下一个标签"""
+            probs = transition_probs.get(prev_tag, {'N': 0.4, 'V': 0.3, 'ADJ': 0.15, 'ADV': 0.1, 'DET': 0.05, 'PREP': 0.05})
+            tags_list = list(probs.keys())
+            probs_list = list(probs.values())
+            return np.random.choice(tags_list, p=probs_list)
+
+        def sample_word(tag):
+            """根据标签采样一个词"""
+            candidates = [w for w, t in vocabulary.items() if t == tag]
+            if not candidates:
+                candidates = list(vocabulary.keys())
+            return np.random.choice(candidates)
+
+        def extract_features(sequence, i):
+            """提取词级特征"""
+            word = sequence[i]
+            features = {
+                'bias': 1.0,
+                'word.lower()': word.lower(),
+                'word[-3:]': word[-3:] if len(word) >= 3 else word,
+                'word[-2:]': word[-2:] if len(word) >= 2 else word,
+                'word.isupper()': word.isupper(),
+                'word.istitle()': word.istitle(),
+                'word.isdigit()': word.isdigit(),
+                'word.isalpha()': word.isalpha(),
+                'word.len': len(word),
+            }
+            # 上下文特征
+            if i > 0:
+                features['word.prev'] = sequence[i-1].lower()
+            else:
+                features['BOS'] = True  # Begin of sequence
+            if i < len(sequence) - 1:
+                features['word.next'] = sequence[i+1].lower()
+            else:
+                features['EOS'] = True  # End of sequence
+            return features
+
+        # ─── 生成训练/测试数据 ─────────────────────────────────────────────────
+        rng = np.random.default_rng(42)
+        all_sequences = []
+        all_tags = []
+
+        for _ in range(n_sequences):
+            # 生成序列
+            length = rng.integers(max(5, seq_length - 5), seq_length + 5)
+            sequence = []
+            tags_seq = []
+
+            # 随机选择起始标签
+            current_tag = rng.choice(['N', 'V', 'DET'])
+            for _ in range(length):
+                word = sample_word(current_tag)
+                sequence.append(word)
+                tags_seq.append(current_tag)
+                current_tag = sample_next_tag(current_tag)
+
+            all_sequences.append(sequence)
+            all_tags.append(tags_seq)
+
+        # ─── 简化的 CRF 模型学习（基于特征的发射概率）──────────────────────────
+        # 由于没有 sklearn_crfsuite，我们使用简化的方法：
+        # 为每个 (tag, feature) 学习一个权重，然后使用 Viterbi 解码
+
+        # 构建特征到 tag 的发射权重（简化版本）
+        # 实际 CRF 应该使用全局优化，这里用启发式方法
+        emission_weights = {}
+        for seq, tags_seq in zip(all_sequences, all_tags):
+            for i, (word, tag) in enumerate(zip(seq, tags_seq)):
+                features = extract_features(seq, i)
+                for feat_name, feat_val in features.items():
+                    key = (tag, feat_name, str(feat_val))
+                    emission_weights[key] = emission_weights.get(key, 0.0) + 1.0
+
+        # 归一化发射权重
+        tag_totals = {}
+        for (tag, _, _), weight in emission_weights.items():
+            tag_totals[tag] = tag_totals.get(tag, 0.0) + weight
+        for key in emission_weights:
+            tag = key[0]
+            emission_weights[key] /= tag_totals.get(tag, 1.0)
+
+        def get_emission_score(tag, features):
+            """计算发射分数"""
+            score = 0.0
+            for feat_name, feat_val in features.items():
+                key = (tag, feat_name, str(feat_val))
+                if key in emission_weights:
+                    score += emission_weights[key]
+            return score
+
+        # ─── 转移矩阵学习 ─────────────────────────────────────────────────────
+        learned_transitions = {t: {} for t in tags}
+        for seq_tags in all_tags:
+            for i in range(len(seq_tags) - 1):
+                t1, t2 = seq_tags[i], seq_tags[i+1]
+                learned_transitions[t1][t2] = learned_transitions[t1].get(t2, 0.0) + 1.0
+
+        # 归一化
+        for t1 in learned_transitions:
+            total = sum(learned_transitions[t1].values())
+            if total > 0:
+                for t2 in learned_transitions[t1]:
+                    learned_transitions[t1][t2] /= total
+
+        # ─── Viterbi 解码（用于预测）───────────────────────────────────────────
+        def viterbi_decode(sequence):
+            """使用 Viterbi 算法找到最优标签序列"""
+            n = len(sequence)
+            if n == 0:
+                return []
+
+            # 初始化
+            viterbi = {t: [] for t in tags}
+            backpointer = {t: [] for t in tags}
+
+            # 第一个词
+            features = extract_features(sequence, 0)
+            for tag in tags:
+                emission = get_emission_score(tag, features)
+                # 初始概率（简化：均匀分布 + 发射概率）
+                initial_prob = 1.0 / len(tags)
+                viterbi[tag] = [np.log(initial_prob + 1e-10) + emission]
+                backpointer[tag] = [None]
+
+            # 递归
+            for i in range(1, n):
+                features = extract_features(sequence, i)
+                new_viterbi = {t: [] for t in tags}
+                new_backpointer = {t: [] for t in tags}
+
+                for curr_tag in tags:
+                    best_score = float('-inf')
+                    best_prev = None
+
+                    for prev_tag in tags:
+                        # 转移分数
+                        trans_prob = learned_transitions[prev_tag].get(curr_tag, 0.01)
+                        trans_score = np.log(trans_prob + 1e-10)
+                        # 发射分数
+                        emission = get_emission_score(curr_tag, features)
+                        # 总分数
+                        score = viterbi[prev_tag][-1] + trans_score + emission
+
+                        if score > best_score:
+                            best_score = score
+                            best_prev = prev_tag
+
+                    new_viterbi[curr_tag] = viterbi[curr_tag] + [best_score]
+                    new_backpointer[curr_tag] = backpointer[curr_tag] + [best_prev]
+
+                viterbi = new_viterbi
+                backpointer = new_backpointer
+
+            # 回溯
+            best_final_tag = max(tags, key=lambda t: viterbi[t][-1])
+            best_path = [best_final_tag]
+            for i in range(n - 1, 0, -1):
+                best_path.insert(0, backpointer[best_path[0]][i])
+
+            return best_path
+
+        # ─── 对所有序列进行预测 ────────────────────────────────────────────────
+        predictions = []
+        for seq in all_sequences:
+            pred = viterbi_decode(seq)
+            predictions.append(pred)
+
+        # 计算准确率
+        correct = sum(1 for true_tags, pred_tags in zip(all_tags, predictions)
+                      for t, p in zip(true_tags, pred_tags) if t == p)
+        total = sum(len(tags) for tags in all_tags)
+        accuracy = correct / total if total > 0 else 0
+
+        # ─── 整理结果 ─────────────────────────────────────────────────────────
+        sequence_results = []
+        for i, (seq, true_tags, pred_tags) in enumerate(zip(all_sequences, all_tags, predictions)):
+            seq_correct = sum(1 for t, p in zip(true_tags, pred_tags) if t == p)
+            seq_acc = seq_correct / len(seq) if len(seq) > 0 else 0
+            words_with_tags = []
+            for j, (word, true_t, pred_t) in enumerate(zip(seq, true_tags, pred_tags)):
+                words_with_tags.append({
+                    'word': word,
+                    'true_tag': true_t,
+                    'pred_tag': pred_t,
+                    'correct': true_t == pred_t,
+                    'position': j + 1,
+                })
+            sequence_results.append({
+                'sequence_id': i + 1,
+                'sentence': ' '.join(seq),
+                'words': words_with_tags,
+                'accuracy': round(seq_acc, 3),
+            })
+
+        return {
+            "algorithm": "Conditional Random Field (Linear Chain)",
+            "n_sequences": n_sequences,
+            "avg_sequence_length": round(np.mean([len(s) for s in all_sequences]), 1),
+            "metrics": {
+                "整体准确率": f"{accuracy:.1%}",
+                "正确标注数": correct,
+                "总标注数": total,
+            },
+            "model_info": {
+                "标签集": tag_names,
+                "词汇量": len(vocabulary),
+                "特征类型": ["词形", "词缀", "大小写", "上下文"],
+                "解码算法": "Viterbi",
+            },
+            "visualization": {
+                "type": "crf_sequence",
+                "sequences": sequence_results,
+            },
+            "generated_data": {
+                "sequences": [{'words': seq, 'tags': tags_seq} for seq, tags_seq in zip(all_sequences, all_tags)],
+                "predictions": [{'words': seq, 'tags': pred} for seq, pred in zip(all_sequences, predictions)],
+            } if generate_data else {},
+        }
+
 
 # ── 单例实例 ──────────────────────────────────────────────────────────────────
 

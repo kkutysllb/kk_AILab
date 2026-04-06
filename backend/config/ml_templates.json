@@ -352,6 +352,26 @@
         "generate_data": true
       },
       "difficulty": "高级"
+    },
+    {
+      "id": "ml-17",
+      "name": "条件随机场",
+      "category": "pgm",
+      "subCategory": "conditional_random_field",
+      "algorithm": "crf",
+      "purpose": "理解条件随机场的判别式序列标注方法，掌握特征函数与 Viterbi 解码",
+      "dataset": {
+        "name": "pos_tagging",
+        "description": "词性标注数据集，包含句子和对应的词性标签序列",
+        "source": "自动生成",
+        "autoLoad": true
+      },
+      "defaultParams": {
+        "n_sequences": 5,
+        "seq_length": 15,
+        "generate_data": true
+      },
+      "difficulty": "高级"
     }
   ]
 }
