@@ -43,7 +43,7 @@ export interface ExperimentRunResult {
 }
 
 export interface ExperimentVisualization {
-  type: 'regression' | 'confusion_matrix' | 'feature_importance' | 'clusters' | 'pca_scatter'
+  type: 'regression' | 'confusion_matrix' | 'feature_importance' | 'clusters' | 'pca_scatter' | 'roc_curve' | 'learning_curve'
   // regression
   scatter?: [number, number][]
   fit_line?: [number, number][]
@@ -60,6 +60,16 @@ export interface ExperimentVisualization {
   // pca_scatter
   explained_variance_ratio?: number[]
   n_clusters?: number
+  // roc_curve
+  fpr?: number[]
+  tpr?: number[]
+  auc?: number
+  // learning_curve
+  train_sizes?: number[]
+  train_scores_mean?: number[]
+  train_scores_std?: number[]
+  test_scores_mean?: number[]
+  test_scores_std?: number[]
 }
 
 export interface KnowledgeArticle {

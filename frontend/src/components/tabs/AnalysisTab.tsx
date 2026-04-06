@@ -454,6 +454,44 @@ function VisualizationChart({ vis }: { vis: any }) {
     }
     return <ReactECharts option={option} style={{ height: 300 }} />
   }
+  if (vis.type === 'roc_curve') {
+    const fpr = vis.fpr || []
+    const tpr = vis.tpr || []
+    const auc = vis.auc || 0
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis' },
+      legend: { data: ['ROC曲线', `AUC = ${auc.toFixed(4)}`], textStyle: { color: '#9ca3af' }, bottom: 0 },
+      grid: { left: 50, right: 20, top: 20, bottom: 50 },
+      xAxis: { type: 'value', name: '假正率(FPR)', nameTextStyle: { color: '#9ca3af' }, axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } }, splitLine: { lineStyle: { color: '#374151', type: 'dashed' } } },
+      yAxis: { type: 'value', name: '真正率(TPR)', nameTextStyle: { color: '#9ca3af' }, axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } }, splitLine: { lineStyle: { color: '#374151', type: 'dashed' } } },
+      series: [
+        { name: 'ROC曲线', type: 'line', data: fpr.map((f: number, i: number) => [f, tpr[i]]), smooth: true, lineStyle: { color: '#60a5fa', width: 2 }, itemStyle: { color: '#60a5fa' }, symbol: 'none' },
+        { name: '随机猜测', type: 'line', data: [[0, 0], [1, 1]], lineStyle: { color: '#9ca3af', width: 1, type: 'dashed' }, itemStyle: { color: '#9ca3af' }, symbol: 'none' },
+      ],
+    }
+    return <ReactECharts option={option} style={{ height: 300 }} />
+  }
+  if (vis.type === 'learning_curve') {
+    const trainSizes = vis.train_sizes || []
+    const trainScores = vis.train_scores_mean || []
+    const trainStd = vis.train_scores_std || []
+    const testScores = vis.test_scores_mean || []
+    const testStd = vis.test_scores_std || []
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis' },
+      legend: { data: ['训练分数', '测试分数'], textStyle: { color: '#9ca3af' }, bottom: 0 },
+      grid: { left: 50, right: 20, top: 20, bottom: 50 },
+      xAxis: { type: 'category', name: '训练样本数', nameTextStyle: { color: '#9ca3af' }, data: trainSizes.map(String), axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } } },
+      yAxis: { type: 'value', name: '分数', nameTextStyle: { color: '#9ca3af' }, axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } }, splitLine: { lineStyle: { color: '#374151', type: 'dashed' } }, min: 0, max: 1 },
+      series: [
+        { name: '训练分数', type: 'line', data: trainScores, smooth: true, lineStyle: { color: '#60a5fa', width: 2 }, itemStyle: { color: '#60a5fa' }, symbol: 'circle' },
+        { name: '测试分数', type: 'line', data: testScores, smooth: true, lineStyle: { color: '#34d399', width: 2 }, itemStyle: { color: '#34d399' }, symbol: 'circle' },
+      ],
+    }
+    return <ReactECharts option={option} style={{ height: 300 }} />
+  }
   return <div style={{ color: '#9ca3af' }}>暂无可视化数据</div>
 }
 
