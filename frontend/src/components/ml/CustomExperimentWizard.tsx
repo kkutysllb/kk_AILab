@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react'
-import { Modal, Steps, Button, Space, message, Upload, Select, Input, Card, Table, Tag, ConfigProvider } from 'antd'
+import { Modal, Steps, Button, Space, message, Upload, Select, Input, Card, Table, Tag, ConfigProvider, Spin } from 'antd'
 import { UploadOutlined, InboxOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import type { UploadFile } from 'antd'
 import Editor, { loader } from '@monaco-editor/react'
@@ -197,9 +197,12 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
         updateConfig('datasetPath', data.data.path)
         updateConfig('columns', data.data.columns)
         message.success('数据集上传成功')
+      } else {
+        throw new Error(data.message || '上传失败')
       }
     } catch (e: any) {
       message.error(e.message || '上传失败')
+      console.error('Upload error:', e)
     } finally {
       setLoading(false)
     }
@@ -325,18 +328,24 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
           <div className="step-content">
             <h3>选择数据集</h3>
             <div className="upload-section">
-              <Dragger
-                accept=".csv,.json,.xlsx,.xls"
-                showUploadList={false}
-                beforeUpload={handleFileUpload}
-                loading={loading}
-              >
-                <p className="ant-upload-drag-icon">
-                  <InboxOutlined />
-                </p>
-                <p className="ant-upload-text">点击或拖拽上传数据集</p>
-                <p className="ant-upload-hint">支持 CSV、JSON、Excel 格式</p>
-              </Dragger>
+              {loading ? (
+                <div style={{ textAlign: 'center', padding: '40px 0', background: '#374151', borderRadius: 8 }}>
+                  <Spin />
+                  <div style={{ marginTop: 12, color: '#9ca3af' }}>上传中...</div>
+                </div>
+              ) : (
+                <Dragger
+                  accept=".csv,.json,.xlsx,.xls"
+                  showUploadList={false}
+                  beforeUpload={handleFileUpload}
+                >
+                  <p className="ant-upload-drag-icon">
+                    <InboxOutlined />
+                  </p>
+                  <p className="ant-upload-text">点击或拖拽上传数据集</p>
+                  <p className="ant-upload-hint">支持 CSV、JSON、Excel 格式</p>
+                </Dragger>
+              )}
             </div>
 
             {uploadedFile && (
