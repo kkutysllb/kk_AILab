@@ -274,35 +274,12 @@ html body .ant-modal.detail-modal-dark h3 {
   overflow: hidden;
 }
 
-.detail-modal-dark .code-editor-wrapper .cm-editor {
-  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-  font-size: 13px;
+.detail-modal-dark .code-editor-wrapper .monaco-editor {
+  border-radius: 6px;
 }
 
-.detail-modal-dark .code-editor-wrapper .cm-editor .cm-scroller {
-  overflow: auto;
-}
-
-.detail-modal-dark .code-editor-wrapper .cm-editor.cm-focused {
-  outline: none;
-}
-
-.detail-modal-dark .code-editor-wrapper .cm-editor .cm-content {
-  padding: 12px 0;
-}
-
-.detail-modal-dark .code-editor-wrapper .cm-editor .cm-gutters {
+.detail-modal-dark .code-editor-wrapper .monaco-editor .margin {
   background: #1f2937 !important;
-  border-right: 1px solid #374151 !important;
-  color: #6b7280 !important;
-}
-
-.detail-modal-dark .code-editor-wrapper .cm-editor .cm-activeLineGutter {
-  background: #374151 !important;
-}
-
-.detail-modal-dark .code-editor-wrapper .cm-editor .cm-activeLine {
-  background: rgba(55, 65, 81, 0.5) !important;
 }
 
 .detail-modal-dark .params-grid {

@@ -31,11 +31,11 @@
 
 ### Phase 2 完成
 - [x] 自定义实验结果轮询和展示（完成后显示指标、stdout、stderr）
-- [!] CodeMirror 语法高亮 - 因 React 19 兼容性问题暂时禁用
+- [x] Monaco Editor 语法高亮（替代不兼容的 CodeMirror）
 
 ### 遇到的问题
-- @uiw/react-codemirror 与 React 19 存在兼容性问题（useState null error）
-- 解决方案：暂时使用 TextArea，等待官方修复
+- @uiw/react-codemirror 与 React 19 存在兼容性问题
+- 解决方案：使用 @monaco-editor/react（官方支持 React 19）
 
 ### 下一步
 - Phase 3: 预设实验也使用相同的结果展示页面

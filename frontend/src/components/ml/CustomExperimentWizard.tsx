@@ -7,6 +7,7 @@ import React, { useState } from 'react'
 import { Modal, Steps, Button, Space, message, Upload, Select, Input, Card, Table, Tag, ConfigProvider } from 'antd'
 import { UploadOutlined, InboxOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import type { UploadFile } from 'antd'
+import Editor from '@monaco-editor/react'
 import { templateApi } from '../../api/ml/template'
 import { moduleApi } from '../../api'
 import './CustomExperimentWizard.css'
@@ -435,14 +436,26 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
             <p className="code-hint">
               数据集已自动加载：train_df、test_df、X_train、y_train、X_test、y_test
             </p>
-            <TextArea
-              className="code-editor"
-              value={config.code}
-              onChange={e => updateConfig('code', e.target.value)}
-              rows={20}
-              spellCheck={false}
-              style={{ ...darkTextAreaStyle, fontFamily: 'monospace' }}
-            />
+            <div className="code-editor-wrapper">
+              <Editor
+                height="400px"
+                defaultLanguage="python"
+                value={config.code}
+                onChange={value => updateConfig('code', value || '')}
+                theme="vs-dark"
+                options={{
+                  fontSize: 13,
+                  fontFamily: "'Consolas', 'Monaco', 'Courier New', monospace",
+                  minimap: { enabled: false },
+                  scrollBeyondLastLine: false,
+                  lineNumbers: 'on',
+                  renderLineHighlight: 'line',
+                  automaticLayout: true,
+                  tabSize: 4,
+                  padding: { top: 12, bottom: 12 },
+                }}
+              />
+            </div>
           </div>
         )
 
