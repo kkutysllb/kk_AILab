@@ -10,7 +10,7 @@ import ReactECharts from 'echarts-for-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { Experiment, ExperimentRunResult } from '../../types'
-import { moduleApi } from '../../api'
+import { moduleApi, API_BASE_URL } from '../../api'
 
 interface AnalysisTabProps {
   module: string
@@ -57,7 +57,7 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
     if (!selectedExp) return
     try {
       const token = JSON.parse(localStorage.getItem('auth-storage') || '{}').state?.token
-      const res = await fetch(`http://localhost:8897/api/ml/custom-experiments/${selectedExpId}/download`, {
+      const res = await fetch(`${API_BASE_URL}/ml/custom-experiments/${selectedExpId}/download`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       if (!res.ok) throw new Error('下载失败')
@@ -107,7 +107,7 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
     setAnalysis('')
     try {
       const token = JSON.parse(localStorage.getItem('auth-storage') || '{}').state?.token
-      const res = await fetch(`http://localhost:8897/api/ml/experiments/${selectedExpId}/analyze`, {
+      const res = await fetch(`${API_BASE_URL}/ml/experiments/${selectedExpId}/analyze`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
       })

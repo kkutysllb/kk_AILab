@@ -6,7 +6,8 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { useAuthStore } from '../stores'
 
-const API_BASE_URL = 'http://localhost:8897/api'
+// 动态获取 API 地址，支持 WSL/局域网访问
+export const API_BASE_URL = `http://${window.location.hostname}:8897/api`
 
 // 创建 axios 实例
 const api = axios.create({
@@ -155,7 +156,7 @@ export const knowledgeApi = {
       } catch { return null }
     })()
 
-    fetch('http://localhost:8897/api/knowledge/chat/stream', {
+    fetch(`${API_BASE_URL}/knowledge/chat/stream`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

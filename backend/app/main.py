@@ -32,12 +32,13 @@ app.add_exception_handler(Exception, generic_exception_handler)
 
 # 配置 CORS
 if settings.CORS_ORIGINS == "*":
-    origins = [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:5174",
-        "http://127.0.0.1:5174",
-    ]
+    # origins = [
+    #     "http://localhost:5173",
+    #     "http://127.0.0.1:5173",
+    #     "http://localhost:5174",
+    #     "http://127.0.0.1:5174",
+    # ]
+    origins = ["*"]  # 真正允许所有来源
 else:
     origins = settings.cors_origin_list
 

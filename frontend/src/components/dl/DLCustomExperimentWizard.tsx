@@ -7,6 +7,7 @@ import React, { useState } from 'react'
 import { Modal, Steps, Button, Card, Input, App } from 'antd'
 import { PlayCircleOutlined } from '@ant-design/icons'
 import Editor, { loader } from '@monaco-editor/react'
+import { API_BASE_URL } from '../../api'
 import '../ml/CustomExperimentWizard.css'
 
 // 配置 Monaco 使用 CDN
@@ -99,7 +100,7 @@ const DLCustomExperimentWizard: React.FC<DLCustomExperimentWizardProps> = ({
     setLoading(true)
     try {
       const token = JSON.parse(localStorage.getItem('auth-storage') || '{}').state?.token || ''
-      const res = await fetch('http://localhost:8897/api/ml/custom-experiments', {
+      const res = await fetch(`${API_BASE_URL}/ml/custom-experiments`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

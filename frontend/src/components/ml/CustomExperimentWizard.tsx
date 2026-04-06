@@ -7,6 +7,7 @@ import React, { useState } from 'react'
 import { Modal, Steps, Button, Space, Upload, Select, Input, Card, Table, Tag, ConfigProvider, Spin, message } from 'antd'
 import { InboxOutlined } from '@ant-design/icons'
 import Editor, { loader } from '@monaco-editor/react'
+import { API_BASE_URL } from '../../api'
 import './CustomExperimentWizard.css'
 
 // 配置 Monaco 使用 CDN
@@ -140,7 +141,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
       formData.append('file', file)
 
       const token = JSON.parse(localStorage.getItem('auth-storage') || '{}').state?.token
-      const res = await fetch('http://localhost:8897/api/ml/upload/dataset-multi', {
+      const res = await fetch(`${API_BASE_URL}/ml/upload/dataset-multi`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
@@ -182,7 +183,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
     setSubmitting(true)
     try {
       const token = JSON.parse(localStorage.getItem('auth-storage') || '{}').state?.token
-      const res = await fetch('http://localhost:8897/api/ml/custom-experiments', {
+      const res = await fetch(`${API_BASE_URL}/ml/custom-experiments`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -212,7 +213,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
         // 轮询检查实验状态
         const checkStatus = async (): Promise<boolean> => {
           try {
-            const statusRes = await fetch(`http://localhost:8897/api/ml/custom-experiments/${expId}/status`, {
+            const statusRes = await fetch(`${API_BASE_URL}/ml/custom-experiments/${expId}/status`, {
               headers: { Authorization: `Bearer ${token}` },
             })
             if (!statusRes.ok) return false
