@@ -188,7 +188,9 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
       if (!res.ok) throw new Error('上传失败')
 
       const data = await res.json()
-      if (data.code === 200) {
+      console.log('Upload response:', data) // 调试
+
+      if (data.code === 0 && data.data) {
         setUploadedFile({
           path: data.data.path,
           columns: data.data.columns,
@@ -243,10 +245,12 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
       if (!res.ok) throw new Error('提交失败')
 
       const data = await res.json()
-      if (data.code === 200) {
+      if (data.code === 0) {
         message.success('实验已提交，正在运行')
         onSuccess?.(data.data.id)
         handleClose()
+      } else {
+        throw new Error(data.message || '提交失败')
       }
     } catch (e: any) {
       message.error(e.message || '提交失败')

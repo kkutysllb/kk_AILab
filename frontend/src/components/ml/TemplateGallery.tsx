@@ -300,7 +300,7 @@ const CustomExperimentResultDrawer: React.FC<CustomExperimentResultDrawerProps> 
         })
         const data = await res.json()
 
-        if (data.code === 200) {
+        if (data.code === 0) {
           const expStatus = data.data.status
           setStatus(expStatus)
 
