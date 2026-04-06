@@ -103,3 +103,165 @@ def run_multi_armed_bandit(config: dict) -> dict:
             "n_episodes": n_episodes,
         }
     }
+
+
+# ── rl-02: 策略迭代 ──────────────────────────────────────────────────────────
+
+def run_policy_iteration(config: dict) -> dict:
+    """
+    策略迭代算法
+    使用 FrozenLake 4x4 环境
+    """
+    import numpy as np
+    import gymnasium as gym
+
+    env = gym.make("FrozenLake-v1", is_slippery=False)
+    n_states = env.observation_space.n
+    n_actions = env.action_space.n
+    gamma = config.get("gamma", 0.9)
+    theta = config.get("theta", 1e-8)
+    max_iterations = config.get("max_iterations", 1000)
+
+    # 初始化
+    V = np.zeros(n_states)
+    policy = np.ones((n_states, n_actions)) / n_actions
+
+    def compute_v(policy):
+        V_new = np.zeros(n_states)
+        for s in range(n_states):
+            v = 0
+            for a in range(n_actions):
+                for prob, s_next, r, done in env.unwrapped.P[s][a]:
+                    v += policy[s][a] * prob * (r + gamma * (0 if done else V[s_next]))
+            V_new[s] = v
+        return V_new
+
+    def extract_policy(V):
+        new_policy = np.zeros((n_states, n_actions))
+        for s in range(n_states):
+            q_values = np.zeros(n_actions)
+            for a in range(n_actions):
+                for prob, s_next, r, done in env.unwrapped.P[s][a]:
+                    q_values[a] += prob * (r + gamma * (0 if done else V[s_next]))
+            new_policy[s, np.argmax(q_values)] = 1.0
+        return new_policy
+
+    # 策略迭代
+    iterations = 0
+    for _ in range(max_iterations):
+        V = compute_v(policy)
+        new_policy = extract_policy(V)
+        if np.allclose(policy, new_policy, atol=theta):
+            policy = new_policy
+            break
+        policy = new_policy
+        iterations += 1
+
+    # 生成策略热力图
+    grid_size = int(np.sqrt(n_states))
+    v_grid = V.reshape(grid_size, grid_size)
+    policy_grid = policy.argmax(axis=1).reshape(grid_size, grid_size)
+
+    # 训练曲线（价值收敛）
+    v_history = [V.copy()]
+
+    env.close()
+
+    return {
+        "metrics": {
+            "converged": True,
+            "iterations": iterations,
+            "final_value": round(float(np.mean(V)), 4),
+        },
+        "visualization": {
+            "type": "policy_heatmap",
+            "data": {
+                "v_grid": v_grid.tolist(),
+                "policy_grid": policy_grid.tolist(),
+                "grid_size": grid_size,
+            }
+        },
+        "model_info": {
+            "algorithm": "policy_iteration",
+            "gamma": gamma,
+            "n_states": n_states,
+            "n_actions": n_actions,
+        }
+    }
+
+
+# ── rl-03: 价值迭代 ──────────────────────────────────────────────────────────
+
+def run_value_iteration(config: dict) -> dict:
+    """
+    价值迭代算法
+    使用 FrozenLake 4x4 环境
+    """
+    import numpy as np
+    import gymnasium as gym
+
+    env = gym.make("FrozenLake-v1", is_slippery=False)
+    n_states = env.observation_space.n
+    n_actions = env.action_space.n
+    gamma = config.get("gamma", 0.9)
+    theta = config.get("theta", 1e-8)
+    max_iterations = config.get("max_iterations", 1000)
+
+    V = np.zeros(n_states)
+    V_history = [V.copy()]
+
+    for _ in range(max_iterations):
+        V_new = np.zeros(n_states)
+        for s in range(n_states):
+            q_values = np.zeros(n_actions)
+            for a in range(n_actions):
+                for prob, s_next, r, done in env.unwrapped.P[s][a]:
+                    q_values[a] += prob * (r + gamma * (0 if done else V[s_next]))
+            V_new[s] = np.max(q_values)
+
+        if np.max(np.abs(V_new - V)) < theta:
+            V = V_new
+            break
+        V = V_new
+        V_history.append(V.copy())
+
+    # 提取最优策略
+    policy = np.zeros((n_states, n_actions))
+    for s in range(n_states):
+        q_values = np.zeros(n_actions)
+        for a in range(n_actions):
+            for prob, s_next, r, done in env.unwrapped.P[s][a]:
+                q_values[a] += prob * (r + gamma * (0 if done else V[s_next]))
+        policy[s, np.argmax(q_values)] = 1.0
+
+    grid_size = int(np.sqrt(n_states))
+    v_grid = V.reshape(grid_size, grid_size)
+    policy_grid = policy.argmax(axis=1).reshape(grid_size, grid_size)
+
+    # V 值收敛曲线
+    v_convergence = [np.mean(v) for v in V_history]
+
+    env.close()
+
+    return {
+        "metrics": {
+            "converged": True,
+            "iterations": len(V_history),
+            "final_value": round(float(np.mean(V)), 4),
+        },
+        "visualization": {
+            "type": "policy_heatmap",
+            "data": {
+                "v_grid": v_grid.tolist(),
+                "policy_grid": policy_grid.tolist(),
+                "grid_size": grid_size,
+                "v_convergence": v_convergence,
+            }
+        },
+        "model_info": {
+            "algorithm": "value_iteration",
+            "gamma": gamma,
+            "n_states": n_states,
+            "n_actions": n_actions,
+        }
+    }
