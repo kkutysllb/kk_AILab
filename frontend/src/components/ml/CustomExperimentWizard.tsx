@@ -7,10 +7,17 @@ import React, { useState } from 'react'
 import { Modal, Steps, Button, Space, message, Upload, Select, Input, Card, Table, Tag, ConfigProvider } from 'antd'
 import { UploadOutlined, InboxOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import type { UploadFile } from 'antd'
-import Editor from '@monaco-editor/react'
+import Editor, { loader } from '@monaco-editor/react'
 import { templateApi } from '../../api/ml/template'
 import { moduleApi } from '../../api'
 import './CustomExperimentWizard.css'
+
+// 配置 Monaco 使用 CDN
+loader.config({
+  paths: {
+    vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs',
+  },
+})
 
 const { Dragger } = Upload
 const { TextArea } = Input
@@ -443,6 +450,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                 value={config.code}
                 onChange={value => updateConfig('code', value || '')}
                 theme="vs-dark"
+                loading={<div style={{ color: '#9ca3af', padding: 20 }}>加载编辑器中...</div>}
                 options={{
                   fontSize: 13,
                   fontFamily: "'Consolas', 'Monaco', 'Courier New', monospace",
@@ -453,6 +461,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                   automaticLayout: true,
                   tabSize: 4,
                   padding: { top: 12, bottom: 12 },
+                  wordWrap: 'on',
                 }}
               />
             </div>
