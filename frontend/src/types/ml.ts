@@ -10,7 +10,7 @@ export interface DatasetInfo {
 export interface ExperimentTemplate {
   id: string;
   name: string;
-  category: 'supervised' | 'unsupervised' | 'evaluation' | 'pgm';
+  category: 'supervised' | 'unsupervised' | 'evaluation' | 'pgm' | 'basic' | 'sequence' | 'nlp' | 'generative' | 'optimization' | 'regularization' | 'segmentation' | 'metric_learning';
   subCategory: string;
   algorithm: string;
   purpose: string;
