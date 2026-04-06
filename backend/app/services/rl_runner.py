@@ -1249,3 +1249,609 @@ def run_a3c(config: dict) -> dict:
             "n_episodes": n_episodes,
         }
     }
+
+
+# ── rl-12: PPO ──────────────────────────────────────────────────────────────
+
+def run_ppo(config: dict) -> dict:
+    """
+    Proximal Policy Optimization (PPO)
+    使用 CartPole-v1 环境
+    """
+    import torch
+    import torch.nn as nn
+    import numpy as np
+    import gymnasium as gym
+
+    device = _get_device()
+    env = gym.make("CartPole-v1")
+    n_states = env.observation_space.shape[0]
+    n_actions = env.action_space.n
+
+    hidden_dim = config.get("hidden_dim", 64)
+    gamma = config.get("gamma", 0.99)
+    eps_clip = config.get("eps_clip", 0.2)
+    lr = config.get("lr", 0.001)
+    k_epochs = config.get("k_epochs", 4)
+    n_episodes = config.get("n_episodes", 500)
+    batch_size = config.get("batch_size", 64)
+
+    class PPOPolicy(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.feature = nn.Sequential(
+                nn.Linear(n_states, hidden_dim),
+                nn.ReLU(),
+            )
+            self.actor = nn.Linear(hidden_dim, n_actions)
+            self.critic = nn.Linear(hidden_dim, 1)
+
+        def forward(self, x):
+            features = self.feature(x)
+            probs = torch.softmax(self.actor(features), dim=-1)
+            value = self.critic(features)
+            return probs, value
+
+    policy = PPOPolicy().to(device)
+    optimizer = torch.optim.Adam(policy.parameters(), lr=lr)
+
+    rewards_per_episode = []
+
+    for ep in range(n_episodes):
+        state, _ = env.reset()
+        state = torch.FloatTensor(state).to(device)
+        total_reward = 0
+        done = False
+
+        states, actions, rewards, log_probs_old, values = [], [], [], [], []
+
+        while not done:
+            probs, value = policy(state)
+            dist = torch.distributions.Categorical(probs)
+            action = dist.sample()
+            log_prob = dist.log_prob(action)
+
+            next_state, reward, terminated, truncated, _ = env.step(action.item())
+            done = terminated or truncated
+            next_state = torch.FloatTensor(next_state).to(device)
+
+            states.append(state)
+            actions.append(action)
+            rewards.append(reward)
+            log_probs_old.append(log_prob.detach())
+            values.append(value.detach())
+
+            state = next_state
+            total_reward += reward
+
+        # 计算回报和优势
+        returns = []
+        G = 0
+        for r in reversed(rewards):
+            G = r + gamma * G
+            returns.insert(0, G)
+        returns = torch.FloatTensor(returns).to(device)
+        values = torch.stack(values).squeeze()
+        advantages = returns - values.detach()
+
+        # PPO 更新
+        for _ in range(k_epochs):
+            batch_idx = np.random.choice(len(states), min(batch_size, len(states)), replace=False)
+            batch_states = torch.stack([states[i] for i in batch_idx])
+            batch_actions = torch.LongTensor([actions[i] for i in batch_idx]).to(device)
+            batch_old_log_probs = torch.stack([log_probs_old[i] for i in batch_idx])
+            batch_returns = returns[batch_idx]
+
+            probs, values = policy(batch_states)
+            dist = torch.distributions.Categorical(probs)
+            new_log_probs = dist.log_prob(batch_actions)
+            ratios = torch.exp(new_log_probs - batch_old_log_probs)
+
+            surr1 = ratios * advantages[batch_idx]
+            surr2 = torch.clamp(ratios, 1 - eps_clip, 1 + eps_clip) * advantages[batch_idx]
+            actor_loss = -torch.min(surr1, surr2).mean()
+            critic_loss = nn.MSELoss()(values.squeeze(), batch_returns)
+            loss = actor_loss + 0.5 * critic_loss
+
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+
+        rewards_per_episode.append(total_reward)
+
+        if ep % 50 == 0:
+            print(f"Episode {ep}: reward={total_reward:.1f}")
+
+    window = min(50, n_episodes)
+    smoothed = np.convolve(rewards_per_episode, np.ones(window)/window, mode='valid')
+
+    env.close()
+
+    return {
+        "metrics": {
+            "total_reward": round(float(sum(rewards_per_episode)), 4),
+            "avg_reward": round(float(np.mean(rewards_per_episode[-100:])), 4),
+            "best_reward": round(float(max(rewards_per_episode)), 4),
+        },
+        "visualization": {
+            "type": "training_curve",
+            "data": {
+                "rewards": rewards_per_episode[:300],
+                "smoothed": smoothed[:300].tolist() if len(smoothed) >= 300 else smoothed.tolist(),
+            }
+        },
+        "model_info": {
+            "algorithm": "ppo",
+            "device": device,
+            "hidden_dim": hidden_dim,
+            "gamma": gamma,
+            "eps_clip": eps_clip,
+            "n_episodes": n_episodes,
+        }
+    }
+
+
+# ── rl-13: DDPG ─────────────────────────────────────────────────────────────
+
+def run_ddpg(config: dict) -> dict:
+    """
+    Deep Deterministic Policy Gradient (DDPG)
+    使用 Pendulum-v1 环境（连续控制）
+    """
+    import torch
+    import torch.nn as nn
+    import numpy as np
+    import gymnasium as gym
+    from collections import deque
+    import random
+
+    device = _get_device()
+    env = gym.make("Pendulum-v1")
+    n_states = env.observation_space.shape[0]
+    n_actions = env.action_space.shape[0]
+    action_bound = env.action_space.high[0]
+
+    hidden_dim = config.get("hidden_dim", 64)
+    gamma = config.get("gamma", 0.99)
+    lr_actor = config.get("lr_actor", 0.001)
+    lr_critic = config.get("lr_critic", 0.002)
+    batch_size = config.get("batch_size", 64)
+    memory_size = config.get("memory_size", 10000)
+    n_episodes = config.get("n_episodes", 200)
+
+    class Actor(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Linear(n_states, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, n_actions),
+                nn.Tanh()
+            )
+        def forward(self, x):
+            return self.net(x) * action_bound
+
+    class Critic(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Linear(n_states + n_actions, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, 1)
+            )
+        def forward(self, state, action):
+            return self.net(torch.cat([state, action], dim=-1))
+
+    actor = Actor().to(device)
+    critic = Critic().to(device)
+    target_actor = Actor().to(device)
+    target_critic = Critic().to(device)
+    target_actor.load_state_dict(actor.state_dict())
+    target_critic.load_state_dict(critic.state_dict())
+
+    optimizer_actor = torch.optim.Adam(actor.parameters(), lr=lr_actor)
+    optimizer_critic = torch.optim.Adam(critic.parameters(), lr=lr_critic)
+    memory = deque(maxlen=memory_size)
+    rewards_per_episode = []
+
+    for ep in range(n_episodes):
+        state, _ = env.reset()
+        state = torch.FloatTensor(state).to(device)
+        total_reward = 0
+        done = False
+
+        while not done:
+            with torch.no_grad():
+                action = actor(state).item()
+            next_state, reward, terminated, truncated, _ = env.step([action])
+            done = terminated or truncated
+            next_state = torch.FloatTensor(next_state).to(device)
+            memory.append((state, action, reward, next_state, done))
+            state = next_state
+            total_reward += reward
+
+            if len(memory) >= batch_size:
+                batch = random.sample(memory, batch_size)
+                states, actions, rewards, next_states, dones = zip(*batch)
+                states = torch.stack(states)
+                actions = torch.FloatTensor(actions).to(device).unsqueeze(1)
+                rewards = torch.FloatTensor(rewards).to(device).unsqueeze(1)
+                next_states = torch.stack(next_states)
+                dones = torch.FloatTensor(dones).to(device).unsqueeze(1)
+
+                # Critic 更新
+                with torch.no_grad():
+                    target_actions = target_actor(next_states)
+                    target_q = target_critic(next_states, target_actions)
+                    y = rewards + gamma * target_q * (1 - dones)
+                q = critic(states, actions)
+                critic_loss = nn.MSELoss()(q, y)
+                optimizer_critic.zero_grad()
+                critic_loss.backward()
+                optimizer_critic.step()
+
+                # Actor 更新
+                policy_loss = -critic(states, actor(states)).mean()
+                optimizer_actor.zero_grad()
+                policy_loss.backward()
+                optimizer_actor.step()
+
+                # 目标网络软更新
+                for tp, p in zip(target_actor.parameters(), actor.parameters()):
+                    tp.data.copy_(0.001 * p.data + 0.999 * tp.data)
+                for tp, p in zip(target_critic.parameters(), critic.parameters()):
+                    tp.data.copy_(0.001 * p.data + 0.999 * tp.data)
+
+        rewards_per_episode.append(total_reward)
+        if ep % 20 == 0:
+            print(f"Episode {ep}: reward={total_reward:.1f}")
+
+    window = min(50, n_episodes)
+    smoothed = np.convolve(rewards_per_episode, np.ones(window)/window, mode='valid')
+
+    env.close()
+
+    return {
+        "metrics": {
+            "total_reward": round(float(sum(rewards_per_episode)), 4),
+            "avg_reward": round(float(np.mean(rewards_per_episode[-50:])), 4),
+            "best_reward": round(float(max(rewards_per_episode)), 4),
+        },
+        "visualization": {
+            "type": "training_curve",
+            "data": {
+                "rewards": rewards_per_episode[:200],
+                "smoothed": smoothed[:200].tolist() if len(smoothed) >= 200 else smoothed.tolist(),
+            }
+        },
+        "model_info": {
+            "algorithm": "ddpg",
+            "device": device,
+            "hidden_dim": hidden_dim,
+            "gamma": gamma,
+            "n_episodes": n_episodes,
+        }
+    }
+
+
+# ── rl-14: TD3 ─────────────────────────────────────────────────────────────
+
+def run_td3(config: dict) -> dict:
+    """
+    Twin Delayed DDPG (TD3)
+    使用 Pendulum-v1 环境
+    """
+    import torch
+    import torch.nn as nn
+    import numpy as np
+    import gymnasium as gym
+    from collections import deque
+    import random
+
+    device = _get_device()
+    env = gym.make("Pendulum-v1")
+    n_states = env.observation_space.shape[0]
+    n_actions = env.action_space.shape[0]
+    action_bound = env.action_space.high[0]
+
+    hidden_dim = config.get("hidden_dim", 64)
+    gamma = config.get("gamma", 0.99)
+    lr = config.get("lr", 0.001)
+    batch_size = config.get("batch_size", 64)
+    memory_size = config.get("memory_size", 10000)
+    n_episodes = config.get("n_episodes", 200)
+    policy_delay = config.get("policy_delay", 2)
+
+    class Actor(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Linear(n_states, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, n_actions),
+                nn.Tanh()
+            )
+        def forward(self, x):
+            return self.net(x) * action_bound
+
+    class Critic(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.net1 = nn.Sequential(
+                nn.Linear(n_states + n_actions, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, 1)
+            )
+            self.net2 = nn.Sequential(
+                nn.Linear(n_states + n_actions, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, 1)
+            )
+        def forward(self, state, action):
+            x = torch.cat([state, action], dim=-1)
+            return self.net1(x), self.net2(x)
+
+    actor = Actor().to(device)
+    critic = Critic().to(device)
+    target_actor = Actor().to(device)
+    target_critic = Critic().to(device)
+    target_actor.load_state_dict(actor.state_dict())
+    target_critic.load_state_dict(critic.state_dict())
+
+    optimizer_actor = torch.optim.Adam(actor.parameters(), lr=lr)
+    optimizer_critic = torch.optim.Adam(critic.parameters(), lr=lr)
+    memory = deque(maxlen=memory_size)
+    rewards_per_episode = []
+
+    for ep in range(n_episodes):
+        state, _ = env.reset()
+        state = torch.FloatTensor(state).to(device)
+        total_reward = 0
+        done = False
+
+        while not done:
+            with torch.no_grad():
+                action = actor(state).item() + random.random() * 0.1  # 噪声
+            next_state, reward, terminated, truncated, _ = env.step([action])
+            done = terminated or truncated
+            next_state = torch.FloatTensor(next_state).to(device)
+            memory.append((state, action, reward, next_state, done))
+            state = next_state
+            total_reward += reward
+
+            if len(memory) >= batch_size:
+                batch = random.sample(memory, batch_size)
+                states, actions, rewards, next_states, dones = zip(*batch)
+                states = torch.stack(states)
+                actions = torch.FloatTensor(actions).to(device).unsqueeze(1)
+                rewards = torch.FloatTensor(rewards).to(device).unsqueeze(1)
+                next_states = torch.stack(next_states)
+                dones = torch.FloatTensor(dones).to(device).unsqueeze(1)
+
+                # Critic 更新（双 Q）
+                with torch.no_grad():
+                    target_actions = target_actor(next_states).clamp(-action_bound, action_bound)
+                    q1_target, q2_target = target_critic(next_states, target_actions)
+                    q_target = torch.min(q1_target, q2_target)
+                    y = rewards + gamma * q_target * (1 - dones)
+                q1, q2 = critic(states, actions)
+                critic_loss = nn.MSELoss()(q1, y) + nn.MSELoss()(q2, y)
+                optimizer_critic.zero_grad()
+                critic_loss.backward()
+                optimizer_critic.step()
+
+                # Actor 延迟更新
+                if ep % policy_delay == 0:
+                    policy_loss = -critic(states, actor(states))[0].mean()
+                    optimizer_actor.zero_grad()
+                    policy_loss.backward()
+                    optimizer_actor.step()
+
+                    for tp, p in zip(target_actor.parameters(), actor.parameters()):
+                        tp.data.copy_(0.005 * p.data + 0.995 * tp.data)
+                    for tp, p in zip(target_critic.parameters(), critic.parameters()):
+                        tp.data.copy_(0.005 * p.data + 0.995 * tp.data)
+
+        rewards_per_episode.append(total_reward)
+        if ep % 20 == 0:
+            print(f"Episode {ep}: reward={total_reward:.1f}")
+
+    window = min(50, n_episodes)
+    smoothed = np.convolve(rewards_per_episode, np.ones(window)/window, mode='valid')
+
+    env.close()
+
+    return {
+        "metrics": {
+            "total_reward": round(float(sum(rewards_per_episode)), 4),
+            "avg_reward": round(float(np.mean(rewards_per_episode[-50:])), 4),
+            "best_reward": round(float(max(rewards_per_episode)), 4),
+        },
+        "visualization": {
+            "type": "training_curve",
+            "data": {
+                "rewards": rewards_per_episode[:200],
+                "smoothed": smoothed[:200].tolist() if len(smoothed) >= 200 else smoothed.tolist(),
+            }
+        },
+        "model_info": {
+            "algorithm": "td3",
+            "device": device,
+            "hidden_dim": hidden_dim,
+            "gamma": gamma,
+            "n_episodes": n_episodes,
+        }
+    }
+
+
+# ── rl-15: SAC ──────────────────────────────────────────────────────────────
+
+def run_sac(config: dict) -> dict:
+    """
+    Soft Actor-Critic (SAC)
+    使用 Pendulum-v1 环境，最大熵 RL
+    """
+    import torch
+    import torch.nn as nn
+    import numpy as np
+    import gymnasium as gym
+    from collections import deque
+    import random
+    import math
+
+    device = _get_device()
+    env = gym.make("Pendulum-v1")
+    n_states = env.observation_space.shape[0]
+    n_actions = env.action_space.shape[0]
+    action_bound = env.action_space.high[0]
+
+    hidden_dim = config.get("hidden_dim", 64)
+    gamma = config.get("gamma", 0.99)
+    lr = config.get("lr", 0.001)
+    batch_size = config.get("batch_size", 64)
+    memory_size = config.get("memory_size", 10000)
+    n_episodes = config.get("n_episodes", 200)
+    alpha = config.get("alpha", 0.2)
+
+    class Actor(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Linear(n_states, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, n_actions * 2)
+            )
+        def forward(self, x):
+            out = self.net(x)
+            mean, log_std = out.chunk(2, dim=-1)
+            log_std = torch.clamp(log_std, -20, 2)
+            std = log_std.exp()
+            dist = torch.distributions.Normal(mean, std)
+            x_t = dist.rsample()
+            action = torch.tanh(x_t)
+            log_prob = dist.log_prob(x_t) - torch.log(1 - action.pow(2) + 1e-6)
+            return action * action_bound, log_prob.sum(-1, keepdim=True)
+
+    class Critic(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Linear(n_states + n_actions, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, 1)
+            )
+        def forward(self, state, action):
+            return self.net(torch.cat([state, action], dim=-1))
+
+    actor = Actor().to(device)
+    critic1 = Critic().to(device)
+    critic2 = Critic().to(device)
+    target_critic1 = Critic().to(device)
+    target_critic2 = Critic().to(device)
+    target_critic1.load_state_dict(critic1.state_dict())
+    target_critic2.load_state_dict(critic2.state_dict())
+
+    optimizer_actor = torch.optim.Adam(actor.parameters(), lr=lr)
+    optimizer_critic = torch.optim.Adam(list(critic1.parameters()) + list(critic2.parameters()), lr=lr)
+    memory = deque(maxlen=memory_size)
+    rewards_per_episode = []
+    entropy_history = []
+
+    for ep in range(n_episodes):
+        state, _ = env.reset()
+        state = torch.FloatTensor(state).to(device)
+        total_reward = 0
+        done = False
+
+        while not done:
+            action, log_prob = actor(state)
+            action_clipped = action.item()
+            next_state, reward, terminated, truncated, _ = env.step([action_clipped])
+            done = terminated or truncated
+            next_state = torch.FloatTensor(next_state).to(device)
+            memory.append((state, action_clipped, reward, next_state, done))
+            state = next_state
+            total_reward += reward
+
+            if len(memory) >= batch_size:
+                batch = random.sample(memory, batch_size)
+                states, actions, rewards, next_states, dones = zip(*batch)
+                states = torch.stack(states)
+                actions = torch.FloatTensor(np.array(actions)).to(device).unsqueeze(1)
+                rewards = torch.FloatTensor(rewards).to(device).unsqueeze(1)
+                next_states = torch.stack(next_states)
+                dones = torch.FloatTensor(dones).to(device).unsqueeze(1)
+
+                with torch.no_grad():
+                    next_action, next_log_prob = actor(next_states)
+                    q1_target = target_critic1(next_states, next_action)
+                    q2_target = target_critic2(next_states, next_action)
+                    q_target = torch.min(q1_target, q2_target) - alpha * next_log_prob
+                    y = rewards + gamma * q_target * (1 - dones)
+
+                q1 = critic1(states, actions)
+                q2 = critic2(states, actions)
+                critic_loss = nn.MSELoss()(q1, y) + nn.MSELoss()(q2, y)
+                optimizer_critic.zero_grad()
+                critic_loss.backward()
+                optimizer_critic.step()
+
+                action_new, log_prob_new = actor(states)
+                q1_new = critic1(states, action_new)
+                actor_loss = (alpha * log_prob_new - q1_new).mean()
+                optimizer_actor.zero_grad()
+                actor_loss.backward()
+                optimizer_actor.step()
+
+                for tp, p in zip(target_critic1.parameters(), critic1.parameters()):
+                    tp.data.copy_(0.005 * p.data + 0.995 * tp.data)
+                for tp, p in zip(target_critic2.parameters(), critic2.parameters()):
+                    tp.data.copy_(0.005 * p.data + 0.995 * tp.data)
+
+        rewards_per_episode.append(total_reward)
+        entropy_history.append(alpha)
+        if ep % 20 == 0:
+            print(f"Episode {ep}: reward={total_reward:.1f}")
+
+    window = min(50, n_episodes)
+    smoothed = np.convolve(rewards_per_episode, np.ones(window)/window, mode='valid')
+
+    env.close()
+
+    return {
+        "metrics": {
+            "total_reward": round(float(sum(rewards_per_episode)), 4),
+            "avg_reward": round(float(np.mean(rewards_per_episode[-50:])), 4),
+            "best_reward": round(float(max(rewards_per_episode)), 4),
+        },
+        "visualization": {
+            "type": "training_curve",
+            "data": {
+                "rewards": rewards_per_episode[:200],
+                "smoothed": smoothed[:200].tolist() if len(smoothed) >= 200 else smoothed.tolist(),
+                "entropy": entropy_history[:200],
+            }
+        },
+        "model_info": {
+            "algorithm": "sac",
+            "device": device,
+            "hidden_dim": hidden_dim,
+            "gamma": gamma,
+            "alpha": alpha,
+            "n_episodes": n_episodes,
+        }
+    }

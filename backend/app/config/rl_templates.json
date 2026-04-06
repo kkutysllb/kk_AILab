@@ -199,6 +199,80 @@
         "n_workers": 4
       },
       "execution_mode": "python"
+    },
+    {
+      "id": "rl-12",
+      "name": "PPO",
+      "algorithm": "ppo",
+      "category": "advanced",
+      "difficulty": "高级",
+      "purpose": "掌握裁剪代理目标 PPO 算法",
+      "dataset": {
+        "name": "CartPole-v1",
+        "description": "平衡杆环境"
+      },
+      "defaultParams": {
+        "hidden_dim": 64,
+        "gamma": 0.99,
+        "eps_clip": 0.2,
+        "n_episodes": 500
+      },
+      "execution_mode": "python"
+    },
+    {
+      "id": "rl-13",
+      "name": "DDPG",
+      "algorithm": "ddpg",
+      "category": "advanced",
+      "difficulty": "高级",
+      "purpose": "掌握连续动作空间的深度强化学习",
+      "dataset": {
+        "name": "Pendulum-v1",
+        "description": "摆锤环境"
+      },
+      "defaultParams": {
+        "hidden_dim": 64,
+        "gamma": 0.99,
+        "n_episodes": 200
+      },
+      "execution_mode": "python"
+    },
+    {
+      "id": "rl-14",
+      "name": "TD3",
+      "algorithm": "td3",
+      "category": "advanced",
+      "difficulty": "高级",
+      "purpose": "掌握双延迟 DDPG 算法",
+      "dataset": {
+        "name": "Pendulum-v1",
+        "description": "摆锤环境"
+      },
+      "defaultParams": {
+        "hidden_dim": 64,
+        "gamma": 0.99,
+        "n_episodes": 200
+      },
+      "execution_mode": "python"
+    },
+    {
+      "id": "rl-15",
+      "name": "SAC",
+      "algorithm": "sac",
+      "category": "advanced",
+      "difficulty": "高级",
+      "purpose": "掌握最大熵强化学习 SAC 算法",
+      "dataset": {
+        "name": "Pendulum-v1",
+        "description": "摆锤环境"
+      },
+      "defaultParams": {
+        "hidden_dim": 64,
+        "gamma": 0.99,
+        "alpha": 0.2,
+        "n_episodes": 200
+      },
+      "execution_mode": "python"
     }
   ]
 }
