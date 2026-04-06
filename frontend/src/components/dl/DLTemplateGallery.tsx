@@ -5,8 +5,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { Input, Row, Col, Spin, App, Tag, Space, Empty, Card, Button, Modal } from 'antd';
-import { SearchOutlined, PlayCircleOutlined, EyeOutlined, CheckCircleOutlined } from '@ant-design/icons';
+import { SearchOutlined, PlayCircleOutlined, EyeOutlined, CheckCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import CodeBlock from '../ml/CodeBlock';
+import DLCustomExperimentWizard from './DLCustomExperimentWizard';
 import { dlTemplateApi } from '../../api/dl/template';
 import type { ExperimentTemplate } from '../../types/ml';
 
@@ -63,6 +64,7 @@ const DLTemplateGallery: React.FC<DLTemplateGalleryProps> = ({ onRefresh }) => {
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [runLoading, setRunLoading] = useState<string | null>(null);
   const [codeModalVisible, setCodeModalVisible] = useState(false);
+  const [wizardVisible, setWizardVisible] = useState(false);
 
   useEffect(() => {
     loadTemplates();
@@ -192,6 +194,30 @@ const DLTemplateGallery: React.FC<DLTemplateGalleryProps> = ({ onRefresh }) => {
         />
       ) : (
         <Row gutter={[20, 20]}>
+          {/* 自定义实验卡片 */}
+          <Col key="custom" xs={24} sm={12} md={12} lg={8} xl={6}>
+            <Card
+              hoverable
+              style={{
+                height: '100%',
+                background: '#1f2937',
+                border: '2px dashed #52c41a',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minHeight: 200,
+              }}
+              styles={{ body: { height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
+              onClick={() => setWizardVisible(true)}
+            >
+              <div style={{ textAlign: 'center' }}>
+                <PlusOutlined style={{ fontSize: 48, color: '#52c41a', marginBottom: 12 }} />
+                <div style={{ color: '#d1d5db', fontSize: 14 }}>创建自定义实验</div>
+                <div style={{ color: '#6b7280', fontSize: 12, marginTop: 4 }}>编写 PyTorch 代码</div>
+              </div>
+            </Card>
+          </Col>
+
           {filteredTemplates.map(template => (
             <Col key={template.id} xs={24} sm={12} md={12} lg={8} xl={6}>
               <Card
@@ -366,6 +392,16 @@ const DLTemplateGallery: React.FC<DLTemplateGalleryProps> = ({ onRefresh }) => {
       >
         <CodeBlock code={selectedTemplate?.code || '# 暂无代码'} />
       </Modal>
+
+      {/* Custom Experiment Wizard */}
+      <DLCustomExperimentWizard
+        visible={wizardVisible}
+        onClose={() => setWizardVisible(false)}
+        onSuccess={() => {
+          setWizardVisible(false);
+          onRefresh?.();
+        }}
+      />
     </div>
   );
 };
