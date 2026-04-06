@@ -8,12 +8,19 @@ import { Input, Row, Col, Spin, App, Tag, Space, Empty, Card, Button, Modal } fr
 import { SearchOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import RLExperimentCard from './RLExperimentCard'
 import RLCustomExperimentWizard from './RLCustomExperimentWizard'
-import { rlApi } from '../../api'
+import { rlTemplateApi } from '../../api/rl/template'
 import type { ExperimentTemplate } from '../../types/ml'
 
 const { Search } = Input
 
-const categories = [
+const RL_COLOR = '#00ff88'
+
+interface CategoryConfig {
+  key: string
+  label: string
+}
+
+const categories: CategoryConfig[] = [
   { key: 'all', label: '全部' },
   { key: 'foundation', label: '基础概念' },
   { key: 'planning', label: 'MDP/动态规划' },
@@ -32,13 +39,11 @@ const categoryLabels: Record<string, string> = {
   environments: '经典环境',
 }
 
-const categoryColors: Record<string, string> = {
-  foundation: '#10b981',
-  planning: '#3b82f6',
-  value_based: '#f59e0b',
-  policy_based: '#8b5cf6',
-  advanced: '#ef4444',
-  environments: '#06b6d4',
+const difficultyColors: Record<string, string> = {
+  '入门': '#10b981',
+  '初级': '#3b82f6',
+  '中级': '#f59e0b',
+  '高级': '#ef4444',
 }
 
 interface RLTemplateGalleryProps {
@@ -70,7 +75,7 @@ const RLTemplateGallery: React.FC<RLTemplateGalleryProps> = ({ onRefresh }) => {
   const loadTemplates = async () => {
     setLoading(true)
     try {
-      const response = await rlApi.getTemplates()
+      const response = await rlTemplateApi.getTemplates()
       const templatesData = response.data?.data || response.data || []
       setTemplates(Array.isArray(templatesData) ? templatesData : [])
     } catch (error: any) {
@@ -100,7 +105,7 @@ const RLTemplateGallery: React.FC<RLTemplateGalleryProps> = ({ onRefresh }) => {
     setFilteredTemplates(filtered)
   }
 
-  const handleRun = async (templateId: string, results: any) => {
+  const handleRun = async (_templateId: string, _results: any) => {
     try {
       msg.success('实验运行成功')
       onRefresh?.()
@@ -112,7 +117,7 @@ const RLTemplateGallery: React.FC<RLTemplateGalleryProps> = ({ onRefresh }) => {
   const handleRunFromDetail = async (template: ExperimentTemplate) => {
     setDetailRunLoading(template.id)
     try {
-      await rlApi.runTemplate(template.id)
+      await rlTemplateApi.runTemplate(template.id)
       msg.success('实验运行成功')
       onRefresh?.()
       setDetailModalVisible(false)
@@ -173,8 +178,8 @@ const RLTemplateGallery: React.FC<RLTemplateGalleryProps> = ({ onRefresh }) => {
                 padding: '6px 16px',
                 fontSize: 13,
                 borderRadius: 16,
-                background: activeCategory === cat.key ? categoryColors[cat.key] || '#3b82f6' : '#374151',
-                borderColor: activeCategory === cat.key ? categoryColors[cat.key] || '#3b82f6' : '#4b5563',
+                background: activeCategory === cat.key ? RL_COLOR : '#374151',
+                borderColor: activeCategory === cat.key ? RL_COLOR : '#4b5563',
                 color: activeCategory === cat.key ? '#fff' : '#d1d5db',
               }}
               onClick={() => setActiveCategory(cat.key)}
@@ -251,7 +256,15 @@ const RLTemplateGallery: React.FC<RLTemplateGalleryProps> = ({ onRefresh }) => {
               <strong style={{ color: '#9ca3af' }}>分类</strong>
               <div>
                 <Tag>{categoryLabels[selectedTemplate.category] || selectedTemplate.category}</Tag>
-                <Tag>{selectedTemplate.difficulty}</Tag>
+                {selectedTemplate.difficulty && (
+                  <Tag style={{
+                    background: (difficultyColors[selectedTemplate.difficulty] || '#6b7280') + '20',
+                    color: difficultyColors[selectedTemplate.difficulty] || '#6b7280',
+                    borderColor: difficultyColors[selectedTemplate.difficulty] || '#6b7280'
+                  }}>
+                    {selectedTemplate.difficulty}
+                  </Tag>
+                )}
               </div>
             </div>
 
@@ -278,7 +291,7 @@ const RLTemplateGallery: React.FC<RLTemplateGalleryProps> = ({ onRefresh }) => {
                 icon={<PlayCircleOutlined />}
                 loading={detailRunLoading === selectedTemplate?.id}
                 onClick={() => selectedTemplate && handleRunFromDetail(selectedTemplate)}
-                style={{ background: '#06b6d4', borderColor: '#06b6d4' }}
+                style={{ background: RL_COLOR, borderColor: RL_COLOR }}
               >
                 运行实验
               </Button>

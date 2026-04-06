@@ -1,17 +1,22 @@
 /**
  * RL 实验卡片
+ * 与 DL ExperimentCard 保持一致风格
  */
 
 import React, { useState } from 'react'
-import { Card, Tag, Button, Spin, App } from 'antd'
-import { PlayCircleOutlined, EyeOutlined } from '@ant-design/icons'
+import { Card, Tag, Button, App } from 'antd'
+import { PlayCircleOutlined, EyeOutlined, CheckCircleOutlined } from '@ant-design/icons'
+import { rlTemplateApi } from '../../api/rl/template'
 import type { ExperimentTemplate } from '../../types/ml'
-import { rlApi } from '../../api'
+
+const { Meta } = Card
+
+const RL_COLOR = '#00ff88'
 
 interface RLExperimentCardProps {
   template: ExperimentTemplate
-  onRun: (templateId: string, results: any) => void
-  onDetail: (template: ExperimentTemplate) => void
+  onDetail?: (template: ExperimentTemplate) => void
+  onRun?: (templateId: string, results: any) => void
 }
 
 const categoryLabels: Record<string, string> = {
@@ -23,15 +28,6 @@ const categoryLabels: Record<string, string> = {
   environments: '经典环境',
 }
 
-const categoryColors: Record<string, string> = {
-  foundation: '#10b981',
-  planning: '#3b82f6',
-  value_based: '#f59e0b',
-  policy_based: '#8b5cf6',
-  advanced: '#ef4444',
-  environments: '#06b6d4',
-}
-
 const difficultyColors: Record<string, string> = {
   '入门': '#10b981',
   '初级': '#3b82f6',
@@ -41,8 +37,8 @@ const difficultyColors: Record<string, string> = {
 
 const RLExperimentCard: React.FC<RLExperimentCardProps> = ({
   template,
-  onRun,
   onDetail,
+  onRun,
 }) => {
   const { message: msg } = App.useApp()
   const [loading, setLoading] = useState(false)
@@ -50,9 +46,9 @@ const RLExperimentCard: React.FC<RLExperimentCardProps> = ({
   const handleRun = async () => {
     setLoading(true)
     try {
-      const res = await rlApi.runTemplate(template.id)
+      const response = await rlTemplateApi.runTemplate(template.id)
       msg.success('实验启动成功')
-      onRun(template.id, res.data)
+      onRun?.(template.id, response.data)
     } catch (error: any) {
       msg.error(error.response?.data?.detail || '启动失败')
     } finally {
@@ -64,54 +60,80 @@ const RLExperimentCard: React.FC<RLExperimentCardProps> = ({
     <Card
       hoverable
       style={{
+        height: '100%',
         background: '#1f2937',
         border: '1px solid #374151',
-        height: '100%',
       }}
-      styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column' } }}
+      styles={{
+        body: { background: '#1f2937' },
+        actions: { background: '#1f2937', marginTop: 0, borderTop: '1px solid #374151' },
+      }}
       actions={[
         <Button
-          key="run"
-          type="text"
+          type="primary"
           icon={<PlayCircleOutlined />}
           loading={loading}
           onClick={handleRun}
-          style={{ color: '#06b6d4' }}
+          style={{ background: RL_COLOR, borderColor: RL_COLOR }}
         >
-          运行
+          运行实验
         </Button>,
         <Button
-          key="detail"
-          type="text"
           icon={<EyeOutlined />}
-          onClick={() => onDetail(template)}
-          style={{ color: '#9ca3af' }}
+          onClick={() => onDetail?.(template)}
+          style={{ background: '#374151', borderColor: '#4b5563', color: '#d1d5db' }}
         >
-          详情
+          查看详情
         </Button>,
       ]}
     >
-      <div style={{ flex: 1 }}>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-          <Tag style={{ background: categoryColors[template.category] || '#3b82f6', border: 'none', color: '#fff' }}>
-            {categoryLabels[template.category] || template.category}
-          </Tag>
-          <Tag style={{ background: difficultyColors[template.difficulty] + '20', color: difficultyColors[template.difficulty], borderColor: difficultyColors[template.difficulty] }}>
-            {template.difficulty}
-          </Tag>
-        </div>
+      <Meta
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span style={{ color: '#f9fafb', fontSize: 14, fontWeight: 600 }}>{template.name}</span>
+            <Tag style={{ background: '#374151', borderColor: '#4b5563', color: '#d1d5db' }}>
+              {categoryLabels[template.category] || template.category}
+            </Tag>
+            {template.difficulty && (
+              <Tag style={{
+                background: difficultyColors[template.difficulty] + '20',
+                borderColor: difficultyColors[template.difficulty],
+                color: difficultyColors[template.difficulty],
+              }}>
+                {template.difficulty}
+              </Tag>
+            )}
+          </div>
+        }
+        description={
+          <div style={{ marginTop: 12 }}>
+            <div style={{ marginBottom: 8 }}>
+              <strong style={{ fontSize: 12, color: '#9ca3af' }}>实验目的</strong>
+              <p style={{ fontSize: 13, color: '#d1d5db', margin: '4px 0 8px 0' }}>
+                {template.purpose}
+              </p>
+            </div>
 
-        <h3 style={{ color: '#f9fafb', marginBottom: 8, fontSize: 16 }}>{template.name}</h3>
+            <div style={{ marginBottom: 8 }}>
+              <strong style={{ fontSize: 12, color: '#9ca3af' }}>环境</strong>
+              <p style={{ fontSize: 13, color: '#d1d5db', margin: '4px 0' }}>
+                {template.dataset?.name || template.dataset?.description}
+              </p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <CheckCircleOutlined style={{ color: '#10b981', fontSize: 12 }} />
+                <span style={{ fontSize: 12, color: '#10b981' }}>内置环境</span>
+              </div>
+            </div>
 
-        <p style={{ color: '#9ca3af', fontSize: 13, lineHeight: 1.6, marginBottom: 12 }}>
-          {template.purpose}
-        </p>
-
-        <div style={{ color: '#6b7280', fontSize: 12 }}>
-          <div>环境: {template.dataset?.name}</div>
-          <div>算法: {template.algorithm}</div>
-        </div>
-      </div>
+            <div>
+              <strong style={{ fontSize: 12, color: '#9ca3af' }}>算法</strong>
+              <p style={{ fontSize: 13, color: '#60a5fa', margin: '4px 0' }}>
+                {template.algorithm}
+              </p>
+            </div>
+          </div>
+        }
+      />
     </Card>
   )
 }

@@ -154,7 +154,7 @@ const RLCustomExperimentWizard: React.FC<RLCustomExperimentWizardProps> = ({
               />
             </div>
             <Card style={{ background: '#111827', borderColor: '#374151' }}>
-              <h4 style={{ color: '#06b6d4', marginBottom: 12 }}>可用变量</h4>
+              <h4 style={{ color: '#00ff88', marginBottom: 12 }}>可用变量</h4>
               <div style={{ color: '#d1d5db', fontSize: 13, lineHeight: 1.8 }}>
                 <div><code style={{ color: '#f97316' }}>gymnasium</code> - 强化学习环境</div>
                 <div><code style={{ color: '#f97316' }}>numpy</code> - 数值计算</div>
@@ -194,7 +194,7 @@ const RLCustomExperimentWizard: React.FC<RLCustomExperimentWizardProps> = ({
         return (
           <div>
             <Card style={{ background: '#111827', borderColor: '#374151', marginBottom: 16 }}>
-              <h4 style={{ color: '#06b6d4', marginBottom: 12 }}>实验信息</h4>
+              <h4 style={{ color: '#00ff88', marginBottom: 12 }}>实验信息</h4>
               <div style={{ color: '#d1d5db' }}>
                 <div><strong>名称：</strong>{name || 'RL自定义实验'}</div>
                 <div><strong>描述：</strong>{description || 'gymnasium强化学习实验'}</div>
@@ -257,7 +257,7 @@ const RLCustomExperimentWizard: React.FC<RLCustomExperimentWizardProps> = ({
               icon={<PlayCircleOutlined />}
               loading={loading}
               onClick={handleRun}
-              style={{ background: '#06b6d4', borderColor: '#06b6d4' }}
+              style={{ background: '#00ff88', borderColor: '#00ff88' }}
             >
               运行实验
             </Button>

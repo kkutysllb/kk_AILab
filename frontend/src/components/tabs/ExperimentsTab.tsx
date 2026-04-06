@@ -6,6 +6,7 @@
 import React from 'react';
 import MLTemplateGallery from '../ml/TemplateGallery';
 import DLTemplateGallery from '../dl/DLTemplateGallery';
+import RLTemplateGallery from '../rl/RLTemplateGallery';
 
 interface ExperimentsTabProps {
   module: string;
@@ -25,6 +26,14 @@ const ExperimentsTab: React.FC<ExperimentsTabProps> = ({ module, onRefresh }) =>
     return (
       <div style={{ height: '100%', overflow: 'auto' }}>
         <DLTemplateGallery onRefresh={onRefresh} />
+      </div>
+    );
+  }
+
+  if (module === 'rl') {
+    return (
+      <div style={{ height: '100%', overflow: 'auto' }}>
+        <RLTemplateGallery onRefresh={onRefresh} />
       </div>
     );
   }
