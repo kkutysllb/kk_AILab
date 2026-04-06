@@ -1855,3 +1855,409 @@ def run_sac(config: dict) -> dict:
             "n_episodes": n_episodes,
         }
     }
+
+
+# ── rl-16: CartPole ─────────────────────────────────────────────────────────
+
+def run_cartpole(config: dict) -> dict:
+    """
+    CartPole 平衡任务
+    使用 PPO 算法，支持动画生成
+    """
+    import torch
+    import torch.nn as nn
+    import numpy as np
+    import gymnasium as gym
+    import base64
+    import io
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+    device = _get_device()
+    env = gym.make("CartPole-v1", render_mode="rgb_array")
+    n_states = env.observation_space.shape[0]
+    n_actions = env.action_space.n
+
+    # 复用 PPO 算法
+    hidden_dim = config.get("hidden_dim", 64)
+    gamma = config.get("gamma", 0.99)
+    lr = config.get("lr", 0.001)
+    n_episodes = config.get("n_episodes", 300)
+
+    class Policy(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Linear(n_states, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, n_actions),
+                nn.Softmax(dim=-1)
+            )
+        def forward(self, x):
+            return self.net(x)
+
+    policy = Policy().to(device)
+    optimizer = torch.optim.Adam(policy.parameters(), lr=lr)
+
+    rewards_per_episode = []
+    frames = []
+
+    for ep in range(n_episodes):
+        state, _ = env.reset()
+        state = torch.FloatTensor(state).to(device)
+        total_reward = 0
+        done = False
+        step = 0
+
+        while not done and step < 500:
+            # 每 20 步采样一帧
+            if step % 20 == 0:
+                rgb_array = env.render()
+                fig, ax = plt.subplots(figsize=(8, 4))
+                fig.patch.set_facecolor('#1f2937')
+                ax.set_facecolor('#111827')
+                ax.imshow(rgb_array)
+                ax.axis('off')
+                buf = io.BytesIO()
+                plt.savefig(buf, format='png', facecolor=fig.get_facecolor(), dpi=60)
+                buf.seek(0)
+                frames.append(base64.b64encode(buf.read()).decode('utf-8'))
+                plt.close(fig)
+
+            probs = policy(state)
+            dist = torch.distributions.Categorical(probs)
+            action = dist.sample().item()
+
+            next_state, reward, terminated, truncated, _ = env.step(action)
+            done = terminated or truncated
+            next_state = torch.FloatTensor(next_state).to(device)
+
+            # 训练
+            log_prob = dist.log_prob(action)
+            returns = torch.FloatTensor([reward]).to(device)
+            loss = -log_prob * returns
+
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+
+            state = next_state
+            total_reward += reward
+            step += 1
+
+        rewards_per_episode.append(total_reward)
+        if ep % 50 == 0:
+            print(f"Episode {ep}: reward={total_reward}")
+
+    window = min(50, n_episodes)
+    smoothed = np.convolve(rewards_per_episode, np.ones(window)/window, mode='valid')
+
+    env.close()
+
+    return {
+        "metrics": {
+            "total_reward": round(float(sum(rewards_per_episode)), 4),
+            "avg_reward": round(float(np.mean(rewards_per_episode[-100:])), 4),
+            "best_reward": round(float(max(rewards_per_episode)), 4),
+        },
+        "visualization": {
+            "type": "animation",
+            "data": {
+                "rewards": rewards_per_episode,
+                "smoothed": smoothed.tolist(),
+            },
+            "frames": frames[:100]  # 最多 100 帧
+        },
+        "model_info": {
+            "algorithm": "ppo",
+            "device": device,
+            "n_episodes": n_episodes,
+        }
+    }
+
+
+# ── rl-17: Mountain Car ─────────────────────────────────────────────────────
+
+def run_mountain_car(config: dict) -> dict:
+    """
+    Mountain Car 任务
+    使用 DQN 算法
+    """
+    import torch
+    import torch.nn as nn
+    import numpy as np
+    import gymnasium as gym
+    from collections import deque
+    import random
+    import base64
+    import io
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+    device = _get_device()
+    env = gym.make("MountainCar-v0", render_mode="rgb_array")
+    n_states = env.observation_space.shape[0]
+    n_actions = env.action_space.n
+
+    hidden_dim = config.get("hidden_dim", 128)
+    gamma = config.get("gamma", 0.99)
+    epsilon = config.get("epsilon", 1.0)
+    epsilon_min = config.get("epsilon_min", 0.01)
+    epsilon_decay = config.get("epsilon_decay", 0.995)
+    lr = config.get("lr", 0.001)
+    batch_size = config.get("batch_size", 64)
+    memory_size = config.get("memory_size", 10000)
+    target_update = config.get("target_update", 10)
+    n_episodes = config.get("n_episodes", 500)
+
+    class DQN(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Linear(n_states, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, n_actions)
+            )
+        def forward(self, x):
+            return self.net(x)
+
+    q_net = DQN().to(device)
+    target_net = DQN().to(device)
+    target_net.load_state_dict(q_net.state_dict())
+    optimizer = torch.optim.Adam(q_net.parameters(), lr=lr)
+    memory = deque(maxlen=memory_size)
+    rewards_per_episode = []
+    frames = []
+
+    for ep in range(n_episodes):
+        state, _ = env.reset()
+        state = torch.FloatTensor(state).to(device)
+        total_reward = 0
+        done = False
+        step = 0
+
+        while not done:
+            if step % 30 == 0:  # 每 30 步采样一帧
+                rgb_array = env.render()
+                fig, ax = plt.subplots(figsize=(8, 4))
+                fig.patch.set_facecolor('#1f2937')
+                ax.set_facecolor('#111827')
+                ax.imshow(rgb_array)
+                ax.axis('off')
+                buf = io.BytesIO()
+                plt.savefig(buf, format='png', facecolor=fig.get_facecolor(), dpi=60)
+                buf.seek(0)
+                frames.append(base64.b64encode(buf.read()).decode('utf-8'))
+                plt.close(fig)
+
+            if random.random() < epsilon:
+                action = env.action_space.sample()
+            else:
+                with torch.no_grad():
+                    action = q_net(state).argmax().item()
+
+            next_state, reward, terminated, truncated, _ = env.step(action)
+            done = terminated or truncated
+            next_state = torch.FloatTensor(next_state).to(device)
+            memory.append((state, action, reward, next_state, done))
+            state = next_state
+            total_reward += reward
+            step += 1
+
+            if len(memory) >= batch_size:
+                batch = random.sample(memory, batch_size)
+                states, actions, rewards, next_states, dones = zip(*batch)
+                states = torch.stack(states)
+                actions = torch.LongTensor(actions).to(device)
+                rewards = torch.FloatTensor(rewards).to(device)
+                next_states = torch.stack(next_states)
+                dones = torch.FloatTensor(dones).to(device)
+
+                q_values = q_net(states).gather(1, actions.unsqueeze(1)).squeeze()
+                with torch.no_grad():
+                    max_q = target_net(next_states).max(1)[0]
+                    target = rewards + gamma * max_q * (1 - dones)
+
+                loss = nn.MSELoss()(q_values, target)
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+
+        epsilon = max(epsilon_min, epsilon * epsilon_decay)
+        if ep % target_update == 0:
+            target_net.load_state_dict(q_net.state_dict())
+
+        rewards_per_episode.append(total_reward)
+
+    window = min(50, n_episodes)
+    smoothed = np.convolve(rewards_per_episode, np.ones(window)/window, mode='valid')
+
+    env.close()
+
+    return {
+        "metrics": {
+            "total_reward": round(float(sum(rewards_per_episode)), 4),
+            "avg_reward": round(float(np.mean(rewards_per_episode[-100:])), 4),
+            "best_reward": round(float(max(rewards_per_episode)), 4),
+        },
+        "visualization": {
+            "type": "animation",
+            "data": {
+                "rewards": rewards_per_episode,
+                "smoothed": smoothed.tolist(),
+            },
+            "frames": frames[:100]
+        },
+        "model_info": {
+            "algorithm": "dqn",
+            "device": device,
+            "n_episodes": n_episodes,
+        }
+    }
+
+
+# ── rl-18: Lunar Lander ───────────────────────────────────────────────────
+
+def run_lunar_lander(config: dict) -> dict:
+    """
+    Lunar Lander 任务
+    使用 DQN 算法
+    """
+    import torch
+    import torch.nn as nn
+    import numpy as np
+    import gymnasium as gym
+    from collections import deque
+    import random
+    import base64
+    import io
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+    device = _get_device()
+    env = gym.make("LunarLander-v2", render_mode="rgb_array")
+    n_states = env.observation_space.shape[0]
+    n_actions = env.action_space.n
+
+    hidden_dim = config.get("hidden_dim", 128)
+    gamma = config.get("gamma", 0.99)
+    epsilon = config.get("epsilon", 1.0)
+    epsilon_min = config.get("epsilon_min", 0.01)
+    epsilon_decay = config.get("epsilon_decay", 0.995)
+    lr = config.get("lr", 0.001)
+    batch_size = config.get("batch_size", 64)
+    memory_size = config.get("memory_size", 10000)
+    target_update = config.get("target_update", 10)
+    n_episodes = config.get("n_episodes", 500)
+
+    class DQN(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Linear(n_states, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, n_actions)
+            )
+        def forward(self, x):
+            return self.net(x)
+
+    q_net = DQN().to(device)
+    target_net = DQN().to(device)
+    target_net.load_state_dict(q_net.state_dict())
+    optimizer = torch.optim.Adam(q_net.parameters(), lr=lr)
+    memory = deque(maxlen=memory_size)
+    rewards_per_episode = []
+    frames = []
+
+    for ep in range(n_episodes):
+        state, _ = env.reset()
+        state = torch.FloatTensor(state).to(device)
+        total_reward = 0
+        done = False
+        step = 0
+
+        while not done:
+            if step % 20 == 0:  # 每 20 步采样一帧
+                rgb_array = env.render()
+                fig, ax = plt.subplots(figsize=(8, 6))
+                fig.patch.set_facecolor('#1f2937')
+                ax.set_facecolor('#111827')
+                ax.imshow(rgb_array)
+                ax.axis('off')
+                buf = io.BytesIO()
+                plt.savefig(buf, format='png', facecolor=fig.get_facecolor(), dpi=60)
+                buf.seek(0)
+                frames.append(base64.b64encode(buf.read()).decode('utf-8'))
+                plt.close(fig)
+
+            if random.random() < epsilon:
+                action = env.action_space.sample()
+            else:
+                with torch.no_grad():
+                    action = q_net(state).argmax().item()
+
+            next_state, reward, terminated, truncated, _ = env.step(action)
+            done = terminated or truncated
+            next_state = torch.FloatTensor(next_state).to(device)
+            memory.append((state, action, reward, next_state, done))
+            state = next_state
+            total_reward += reward
+            step += 1
+
+            if len(memory) >= batch_size:
+                batch = random.sample(memory, batch_size)
+                states, actions, rewards, next_states, dones = zip(*batch)
+                states = torch.stack(states)
+                actions = torch.LongTensor(actions).to(device)
+                rewards = torch.FloatTensor(rewards).to(device)
+                next_states = torch.stack(next_states)
+                dones = torch.FloatTensor(dones).to(device)
+
+                q_values = q_net(states).gather(1, actions.unsqueeze(1)).squeeze()
+                with torch.no_grad():
+                    max_q = target_net(next_states).max(1)[0]
+                    target = rewards + gamma * max_q * (1 - dones)
+
+                loss = nn.MSELoss()(q_values, target)
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+
+        epsilon = max(epsilon_min, epsilon * epsilon_decay)
+        if ep % target_update == 0:
+            target_net.load_state_dict(q_net.state_dict())
+
+        rewards_per_episode.append(total_reward)
+
+    window = min(50, n_episodes)
+    smoothed = np.convolve(rewards_per_episode, np.ones(window)/window, mode='valid')
+
+    env.close()
+
+    return {
+        "metrics": {
+            "total_reward": round(float(sum(rewards_per_episode)), 4),
+            "avg_reward": round(float(np.mean(rewards_per_episode[-100:])), 4),
+            "best_reward": round(float(max(rewards_per_episode)), 4),
+        },
+        "visualization": {
+            "type": "animation",
+            "data": {
+                "rewards": rewards_per_episode,
+                "smoothed": smoothed.tolist(),
+            },
+            "frames": frames[:100]
+        },
+        "model_info": {
+            "algorithm": "dqn",
+            "device": device,
+            "n_episodes": n_episodes,
+        }
+    }

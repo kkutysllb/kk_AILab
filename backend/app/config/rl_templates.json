@@ -273,6 +273,54 @@
         "n_episodes": 200
       },
       "execution_mode": "python"
+    },
+    {
+      "id": "rl-16",
+      "name": "CartPole",
+      "algorithm": "cartpole",
+      "category": "environments",
+      "difficulty": "入门",
+      "purpose": "掌握平衡杆控制任务",
+      "dataset": {
+        "name": "CartPole-v1",
+        "description": "平衡杆环境"
+      },
+      "defaultParams": {
+        "n_episodes": 300
+      },
+      "execution_mode": "python"
+    },
+    {
+      "id": "rl-17",
+      "name": "Mountain Car",
+      "algorithm": "mountain_car",
+      "category": "environments",
+      "difficulty": "入门",
+      "purpose": "掌握爬山问题",
+      "dataset": {
+        "name": "MountainCar-v0",
+        "description": "爬山问题"
+      },
+      "defaultParams": {
+        "n_episodes": 500
+      },
+      "execution_mode": "python"
+    },
+    {
+      "id": "rl-18",
+      "name": "Lunar Lander",
+      "algorithm": "lunar_lander",
+      "category": "environments",
+      "difficulty": "中级",
+      "purpose": "掌握着陆控制任务",
+      "dataset": {
+        "name": "LunarLander-v2",
+        "description": "登月舱着陆"
+      },
+      "defaultParams": {
+        "n_episodes": 500
+      },
+      "execution_mode": "python"
     }
   ]
 }
