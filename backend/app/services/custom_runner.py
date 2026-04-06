@@ -115,10 +115,34 @@ class CustomExperimentRunner:
 
         try:
             # 准备环境 - 仅包含基本模块，不预设任何变量
+            import torch
+            import torchvision
+            import torchvision.transforms as transforms
+
+            # 自适应设备选择: CUDA > MPS > CPU
+            if torch.cuda.is_available():
+                device = torch.device('cuda')
+            elif torch.backends.mps.is_available():
+                device = torch.device('mps')
+            else:
+                device = torch.device('cpu')
+
             local_vars = {
                 "__name__": "__custom_experiment__",
                 "__experiment_id__": self.experiment_id,
                 "pd": pd,
+                "torch": torch,
+                "torchvision": torchvision,
+                "transforms": transforms,
+                "nn": torch.nn,
+                "optim": torch.optim,
+                "device": device,
+                "__device_info__": {
+                    "type": device.type,
+                    "cuda_available": torch.cuda.is_available(),
+                    "cuda_device_count": torch.cuda.device_count() if torch.cuda.is_available() else 0,
+                    "mps_available": torch.backends.mps.is_available(),
+                },
             }
 
             # 只提供路径，不预设任何数据加载

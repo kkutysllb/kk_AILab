@@ -11,8 +11,40 @@ from typing import Dict, Any
 
 
 def _get_device() -> torch.device:
-    """获取设备，优先使用 CUDA"""
-    return torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    """获取设备，自适应选择: CUDA > MPS > CPU"""
+    if torch.cuda.is_available():
+        return torch.device('cuda')
+    elif torch.backends.mps.is_available():
+        return torch.device('mps')  # Apple Silicon GPU
+    else:
+        return torch.device('cpu')
+
+
+def _get_device_info() -> dict:
+    """获取设备详细信息"""
+    if torch.cuda.is_available():
+        gpu_count = torch.cuda.device_count()
+        gpu_name = torch.cuda.get_device_name(0) if gpu_count > 0 else "Unknown"
+        return {
+            "type": "cuda",
+            "count": gpu_count,
+            "name": gpu_name,
+            "memory": f"{torch.cuda.get_device_properties(0).total_memory / 1024**3:.1f}GB" if gpu_count > 0 else "N/A",
+        }
+    elif torch.backends.mps.is_available():
+        return {
+            "type": "mps",
+            "count": 1,
+            "name": "Apple Silicon GPU",
+            "memory": "Shared with RAM",
+        }
+    else:
+        return {
+            "type": "cpu",
+            "count": 1,
+            "name": "CPU",
+            "memory": "N/A",
+        }
 
 
 # ── MLP (Multi-Layer Perceptron) ─────────────────────────────────────────────
@@ -857,6 +889,407 @@ def run_regularization(config: dict) -> dict:
     }
 
 
+# ── VAE (Variational Autoencoder) ─────────────────────────────────────────────
+
+class VAE(nn.Module):
+    """变分自编码器"""
+    def __init__(self, input_dim=784, hidden_dim=256, latent_dim=32):
+        super(VAE, self).__init__()
+        # 编码器
+        self.encoder = nn.Sequential(
+            nn.Linear(input_dim, hidden_dim),
+            nn.ReLU(),
+            nn.Linear(hidden_dim, hidden_dim // 2),
+            nn.ReLU(),
+        )
+        self.fc_mu = nn.Linear(hidden_dim // 2, latent_dim)
+        self.fc_logvar = nn.Linear(hidden_dim // 2, latent_dim)
+        # 解码器
+        self.decoder = nn.Sequential(
+            nn.Linear(latent_dim, hidden_dim // 2),
+            nn.ReLU(),
+            nn.Linear(hidden_dim // 2, hidden_dim),
+            nn.ReLU(),
+            nn.Linear(hidden_dim, input_dim),
+            nn.Sigmoid(),
+        )
+
+    def reparameterize(self, mu, logvar):
+        std = torch.exp(0.5 * logvar)
+        eps = torch.randn_like(std)
+        return mu + eps * std
+
+    def forward(self, x):
+        h = self.encoder(x)
+        mu = self.fc_mu(h)
+        logvar = self.fc_logvar(h)
+        z = self.reparameterize(mu, logvar)
+        recon = self.decoder(z)
+        return recon, mu, logvar
+
+
+def vae_loss(recon_x, x, mu, logvar):
+    """VAE 损失函数 = 重构损失 + KL 散度"""
+    recon_loss = nn.functional.binary_cross_entropy(recon_x, x, reduction='sum')
+    kl_loss = -0.5 * torch.sum(1 + logvar - mu.pow(2) - logvar.exp())
+    return recon_loss + kl_loss
+
+
+def run_vae(config: dict) -> dict:
+    """变分自编码器"""
+    device = _get_device()
+    device_info = _get_device_info()
+
+    latent_dim = config.get('latent_dim', 32)
+    hidden_dim = config.get('hidden_dim', 256)
+    batch_size = config.get('batch_size', 64)
+    epochs = config.get('epochs', 10)
+    lr = config.get('lr', 0.001)
+
+    transform = transforms.Compose([
+        transforms.ToTensor(),
+        transforms.Normalize((0.5,), (0.5,))
+    ])
+
+    dataset = torchvision.datasets.MNIST(
+        root='./data', train=True, transform=transform, download=True
+    )
+    dataloader = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle=True)
+
+    model = VAE(input_dim=784, hidden_dim=hidden_dim, latent_dim=latent_dim).to(device)
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+
+    # 训练
+    model.train()
+    losses = []
+    for epoch in range(epochs):
+        epoch_loss = 0.0
+        for data, _ in dataloader:
+            data = data.view(-1, 784).to(device)
+            optimizer.zero_grad()
+            recon, mu, logvar = model(data)
+            loss = vae_loss(recon, data, mu, logvar)
+            loss.backward()
+            optimizer.step()
+            epoch_loss += loss.item()
+        avg_loss = epoch_loss / len(dataloader)
+        losses.append(round(avg_loss, 4))
+
+    # 生成样本
+    model.eval()
+    with torch.no_grad():
+        z = torch.randn(16, latent_dim).to(device)
+        generated = model.decoder(z)
+        recon_mean = float(generated.mean().item())
+        recon_std = float(generated.std().item())
+
+    return {
+        "metrics": {
+            "final_loss": losses[-1] if losses else 0,
+            "generated_mean": round(recon_mean, 4),
+            "generated_std": round(recon_std, 4),
+        },
+        "model_info": {
+            "total_params": sum(p.numel() for p in model.parameters()),
+            "device": device_info,
+            "latent_dim": latent_dim,
+            "hidden_dim": hidden_dim,
+            "epochs": epochs,
+        },
+        "training_curves": {
+            "loss": losses,
+        },
+        "visualization": {
+            "type": "vae_samples",
+            "n_samples": 16,
+        }
+    }
+
+
+# ── U-Net ─────────────────────────────────────────────────────────────────────
+
+class UNetBlock(nn.Module):
+    """U-Net 基础块"""
+    def __init__(self, in_ch, out_ch):
+        super(UNetBlock, self).__init__()
+        self.conv = nn.Sequential(
+            nn.Conv2d(in_ch, out_ch, 3, padding=1),
+            nn.BatchNorm2d(out_ch),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(out_ch, out_ch, 3, padding=1),
+            nn.BatchNorm2d(out_ch),
+            nn.ReLU(inplace=True),
+        )
+
+    def forward(self, x):
+        return self.conv(x)
+
+
+class SimpleUNet(nn.Module):
+    """简化版 U-Net 用于图像分割"""
+    def __init__(self, in_channels=1, out_channels=1, features=[64, 128, 256]):
+        super(SimpleUNet, self).__init__()
+        self.downs = nn.ModuleList()
+        self.ups = nn.ModuleList()
+        self.pool = nn.MaxPool2d(2, 2)
+
+        # 编码器（下采样）
+        in_ch = in_channels
+        for feature in features:
+            self.downs.append(UNetBlock(in_ch, feature))
+            in_ch = feature
+
+        # 瓶颈层
+        self.bottleneck = UNetBlock(features[-1], features[-1] * 2)
+
+        # 解码器（上采样）
+        for feature in reversed(features):
+            self.ups.append(
+                nn.ConvTranspose2d(feature * 2, feature, 2, stride=2)
+            )
+            self.ups.append(UNetBlock(feature * 2, feature))
+
+        # 输出层
+        self.final_conv = nn.Conv2d(features[0], out_channels, 1)
+
+    def forward(self, x):
+        skip_connections = []
+        for down in self.downs:
+            x = down(x)
+            skip_connections.append(x)
+            x = self.pool(x)
+        x = self.bottleneck(x)
+        skip_connections = skip_connections[::-1]
+        for idx in range(0, len(self.ups), 2):
+            x = self.ups[idx](x)
+            skip = skip_connections[idx // 2]
+            x = torch.cat([skip, x], dim=1)
+            x = self.ups[idx + 1](x)
+        return self.final_conv(x)
+
+
+def run_unet(config: dict) -> dict:
+    """U-Net 图像分割"""
+    device = _get_device()
+    device_info = _get_device_info()
+
+    batch_size = config.get('batch_size', 4)
+    epochs = config.get('epochs', 5)
+    lr = config.get('lr', 0.001)
+
+    transform = transforms.Compose([
+        transforms.ToTensor(),
+    ])
+
+    # 使用 MNIST 数据集
+    dataset = torchvision.datasets.MNIST(
+        root='./data', train=True, transform=transform, download=True
+    )
+
+    # 创建简单的二分类分割任务：将数字区域作为前景
+    class SegmentationDataset(torch.utils.data.Dataset):
+        def __init__(self, dataset):
+            self.dataset = dataset
+
+        def __getitem__(self, idx):
+            img, label = self.dataset[idx]
+            # 创建分割掩码：数字区域为1，背景为0
+            mask = (img > 0.5).float()
+            return img, mask
+
+        def __len__(self):
+            return len(self.dataset)
+
+    dataloader = torch.utils.data.DataLoader(
+        SegmentationDataset(dataset), batch_size=batch_size, shuffle=True
+    )
+
+    model = SimpleUNet(in_channels=1, out_channels=1, features=[32, 64, 128]).to(device)
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+    criterion = nn.BCEWithLogitsLoss()
+
+    # 训练
+    model.train()
+    losses = []
+    for epoch in range(epochs):
+        epoch_loss = 0.0
+        for data, target in dataloader:
+            data, target = data.to(device), target.to(device)
+            optimizer.zero_grad()
+            output = model(data)
+            loss = criterion(output, target)
+            loss.backward()
+            optimizer.step()
+            epoch_loss += loss.item()
+        avg_loss = epoch_loss / len(dataloader)
+        losses.append(round(avg_loss, 4))
+
+    # 计算分割准确率
+    model.eval()
+    correct = 0
+    total = 0
+    with torch.no_grad():
+        for data, target in dataloader:
+            data, target = data.to(device), target.to(device)
+            output = model(data)
+            pred = (torch.sigmoid(output) > 0.5).float()
+            correct += (pred == target).sum().item()
+            total += target.numel()
+    accuracy = correct / total if total > 0 else 0
+
+    return {
+        "metrics": {
+            "final_loss": losses[-1] if losses else 0,
+            "segmentation_accuracy": round(accuracy, 4),
+        },
+        "model_info": {
+            "total_params": sum(p.numel() for p in model.parameters()),
+            "device": device_info,
+            "epochs": epochs,
+            "architecture": "U-Net",
+        },
+        "training_curves": {
+            "loss": losses,
+        },
+        "visualization": {
+            "type": "unet_segmentation",
+        }
+    }
+
+
+# ── Siamese Network ────────────────────────────────────────────────────────────
+
+class SiameseNetwork(nn.Module):
+    """孪生网络用于相似度学习"""
+    def __init__(self, input_dim=784, hidden_dim=256, output_dim=128):
+        super(SiameseNetwork, self).__init__()
+        # 共享特征提取器
+        self.feature_extractor = nn.Sequential(
+            nn.Linear(input_dim, hidden_dim),
+            nn.BatchNorm1d(hidden_dim),
+            nn.ReLU(),
+            nn.Dropout(0.3),
+            nn.Linear(hidden_dim, hidden_dim),
+            nn.BatchNorm1d(hidden_dim),
+            nn.ReLU(),
+            nn.Linear(hidden_dim, output_dim),
+            nn.BatchNorm1d(output_dim),
+        )
+
+    def forward_one(self, x):
+        return self.feature_extractor(x)
+
+    def forward(self, x1, x2):
+        feat1 = self.forward_one(x1)
+        feat2 = self.forward_one(x2)
+        return feat1, feat2
+
+
+def contrastive_loss(feat1, feat2, label, margin=1.0):
+    """对比损失"""
+    distance = torch.abs(feat1 - feat2).mean(dim=1)
+    loss = (label * distance.pow(2) + (1 - label) * torch.clamp(margin - distance, min=0.0).pow(2)).mean()
+    return loss
+
+
+def run_siamese(config: dict) -> dict:
+    """孪生网络相似度学习"""
+    device = _get_device()
+    device_info = _get_device_info()
+
+    hidden_dim = config.get('hidden_dim', 256)
+    output_dim = config.get('output_dim', 128)
+    batch_size = config.get('batch_size', 64)
+    epochs = config.get('epochs', 10)
+    lr = config.get('lr', 0.001)
+
+    transform = transforms.Compose([
+        transforms.ToTensor(),
+        transforms.Normalize((0.5,), (0.5,))
+    ])
+
+    dataset = torchvision.datasets.MNIST(
+        root='./data', train=True, transform=transform, download=True
+    )
+    dataloader = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle=True)
+
+    model = SiameseNetwork(input_dim=784, hidden_dim=hidden_dim, output_dim=output_dim).to(device)
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+
+    # 训练
+    model.train()
+    losses = []
+    for epoch in range(epochs):
+        epoch_loss = 0.0
+        for data, labels in dataloader:
+            data = data.view(-1, 784).to(device)
+            # 创建配对：相同标签为正对，不同标签为负对
+            batch_size_curr = data.size(0)
+            # 简单配对：与下一个样本配对
+            pairs_same = data[:batch_size_curr // 2]
+            pairs_diff = data[batch_size_curr // 2:]
+            # 确保配对数量一致
+            min_size = min(pairs_same.size(0), pairs_diff.size(0))
+            pairs_same = pairs_same[:min_size]
+            pairs_diff = pairs_diff[:min_size]
+            # 创建标签：正对=1，负对=0
+            labels1 = labels[:min_size].to(device)
+            labels2 = labels[min_size:2*min_size].to(device) if len(labels) >= 2*min_size else labels[:min_size].to(device)
+            pair_labels = (labels1 == labels2).float()
+
+            optimizer.zero_grad()
+            feat1, feat2 = model(pairs_same, pairs_diff)
+            loss = contrastive_loss(feat1, feat2, pair_labels)
+            loss.backward()
+            optimizer.step()
+            epoch_loss += loss.item()
+        avg_loss = epoch_loss / len(dataloader)
+        losses.append(round(avg_loss, 4))
+
+    # 计算配对准确率
+    model.eval()
+    correct = 0
+    total = 0
+    with torch.no_grad():
+        for data, labels in dataloader:
+            data = data.view(-1, 784).to(device)
+            batch_size_curr = data.size(0)
+            min_size = min(batch_size_curr // 2, 32)
+            pairs_same = data[:min_size]
+            pairs_diff = data[min_size:2*min_size] if batch_size_curr >= 2*min_size else data[:min_size]
+            labels1 = labels[:min_size].to(device)
+            labels2 = labels[min_size:2*min_size].to(device) if len(labels) >= 2*min_size else labels[:min_size].to(device)
+            pair_labels = (labels1 == labels2).float()
+
+            feat1, feat2 = model(pairs_same, pairs_diff)
+            distance = torch.abs(feat1 - feat2).mean(dim=1)
+            predictions = (distance < 0.5).float()
+            correct += (predictions == pair_labels).sum().item()
+            total += pair_labels.size(0)
+            break  # 只用第一批评估
+    accuracy = correct / total if total > 0 else 0
+
+    return {
+        "metrics": {
+            "final_loss": losses[-1] if losses else 0,
+            "pair_accuracy": round(accuracy, 4),
+        },
+        "model_info": {
+            "total_params": sum(p.numel() for p in model.parameters()),
+            "device": device_info,
+            "hidden_dim": hidden_dim,
+            "output_dim": output_dim,
+            "epochs": epochs,
+        },
+        "training_curves": {
+            "loss": losses,
+        },
+        "visualization": {
+            "type": "siamese_embedding",
+        }
+    }
+
+
 # ── 分发入口 ──────────────────────────────────────────────────────────────────
 
 ALGORITHM_RUNNERS = {
@@ -869,6 +1302,9 @@ ALGORITHM_RUNNERS = {
     "optimizer_comparison": run_optimizer_comparison,
     "lr_scheduler": run_lr_scheduler,
     "regularization": run_regularization,
+    "vae": run_vae,
+    "unet": run_unet,
+    "siamese": run_siamese,
 }
 
 

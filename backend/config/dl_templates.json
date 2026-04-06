@@ -420,6 +420,78 @@
         "compare_metrics": ["train_loss", "test_accuracy", "train_acc", "val_acc"]
       },
       "difficulty": "中级"
+    },
+    {
+      "id": "dl-16",
+      "name": "变分自编码器 (VAE)",
+      "category": "generative",
+      "subCategory": "vae",
+      "algorithm": "vae",
+      "purpose": "理解变分自编码器的潜空间表示和生成能力，掌握重参数化技巧和KL散度损失",
+      "dataset": {
+        "name": "MNIST",
+        "description": "手写数字图像，适合VAE的潜空间采样和重构任务",
+        "source": "torchvision.datasets.MNIST",
+        "autoLoad": true,
+        "features": ["1x28x28图像", "潜在向量采样"]
+      },
+      "defaultParams": {
+        "latent_dim": 32,
+        "hidden_dim": 256,
+        "lr": 0.001,
+        "epochs": 10,
+        "batch_size": 64,
+        "optimizer": "adam"
+      },
+      "difficulty": "中级"
+    },
+    {
+      "id": "dl-17",
+      "name": "U-Net 图像分割",
+      "category": "segmentation",
+      "subCategory": "unet",
+      "algorithm": "unet",
+      "purpose": "理解U-Net的编码器-解码器结构和跳跃连接，掌握图像分割的像素级预测方法",
+      "dataset": {
+        "name": "MNIST分割",
+        "description": "将MNIST手写数字作为前景进行二分类分割任务",
+        "source": "torchvision.datasets.MNIST",
+        "autoLoad": true,
+        "features": ["1x28x28图像", "分割掩码"]
+      },
+      "defaultParams": {
+        "features": [32, 64, 128],
+        "lr": 0.001,
+        "epochs": 5,
+        "batch_size": 4,
+        "optimizer": "adam"
+      },
+      "difficulty": "中级"
+    },
+    {
+      "id": "dl-18",
+      "name": "孪生网络 (Siamese)",
+      "category": "metric_learning",
+      "subCategory": "siamese",
+      "algorithm": "siamese",
+      "purpose": "理解孪生网络的对比学习方法，掌握特征嵌入和相似度度量在少样本学习中的应用",
+      "dataset": {
+        "name": "MNIST",
+        "description": "手写数字图像配对，用于学习相似度度量",
+        "source": "torchvision.datasets.MNIST",
+        "autoLoad": true,
+        "features": ["1x28x28图像对", "相似/不相似标签"]
+      },
+      "defaultParams": {
+        "hidden_dim": 256,
+        "output_dim": 128,
+        "lr": 0.001,
+        "epochs": 10,
+        "batch_size": 64,
+        "optimizer": "adam",
+        "margin": 1.0
+      },
+      "difficulty": "中级"
     }
   ]
 }
