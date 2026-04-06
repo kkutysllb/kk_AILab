@@ -257,11 +257,29 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
                 </>
               )}
 
-              {/* 可视化图表 */}
+              {/* 可视化图表 - 支持数组或单个对象 */}
               {expResult?.visualization && (
-                <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>模型可视化</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
-                  <VisualizationChart vis={expResult.visualization} />
-                </Card>
+                <>
+                  {Array.isArray(expResult.visualization)
+                    ? expResult.visualization.map((vis: any, idx: number) => (
+                        <Card
+                          key={idx}
+                          title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>
+                            {vis.type === 'training_history' ? '训练曲线' :
+                             vis.type === 'confusion_matrix' ? '混淆矩阵' :
+                             vis.type === 'roc_curve' ? 'ROC曲线' :
+                             '模型可视化'}
+                          </span>}
+                          style={{ background: '#1f2937', border: '1px solid #374151', marginBottom: 16 }}
+                        >
+                          <VisualizationChart vis={vis} />
+                        </Card>
+                      ))
+                    : <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>模型可视化</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+                        <VisualizationChart vis={expResult.visualization} />
+                      </Card>
+                  }
+                </>
               )}
 
               {/* HMM: 维特比解码结果 */}

@@ -120,18 +120,74 @@ def run_mlp(config: dict) -> dict:
     correct = 0
     total = 0
     test_loss = 0.0
+    all_preds = []
+    all_targets = []
+    all_probs = []
+    num_classes = 10
+
     with torch.no_grad():
         for data, target in test_loader:
             data, target = data.view(-1, 784).to(device), target.to(device)
             outputs = model(data)
             loss = criterion(outputs, target)
             test_loss += loss.item()
+            probs = torch.softmax(outputs, dim=1)
             _, predicted = torch.max(outputs.data, 1)
             total += target.size(0)
             correct += (predicted == target).sum().item()
+            all_preds.extend(predicted.cpu().numpy().tolist())
+            all_targets.extend(target.cpu().numpy().tolist())
+            all_probs.extend(probs.cpu().numpy().tolist())
 
     accuracy = correct / total
     avg_loss = test_loss / len(test_loader)
+
+    # 计算混淆矩阵
+    confusion = [[0] * num_classes for _ in range(num_classes)]
+    for t, p in zip(all_targets, all_preds):
+        confusion[t][p] += 1
+
+    # 计算每类的ROC (One-vs-Rest)
+    fpr_dict = {}
+    tpr_dict = {}
+    for c in range(num_classes):
+        binary_targets = [1 if t == c else 0 for t in all_targets]
+        binary_probs = [p[c] for p in all_probs]
+        # 计算ROC曲线
+        sorted_indices = sorted(range(len(binary_probs)), key=lambda i: binary_probs[i], reverse=True)
+        tps = sum(binary_targets)
+        fps = len(binary_targets) - tps
+        if tps == 0 or fps == 0:
+            fpr_dict[c] = [0.0, 1.0]
+            tpr_dict[c] = [0.0, 1.0]
+            continue
+        tpr_cum = []
+        fpr_cum = []
+        tp = 0
+        fp = 0
+        for i in sorted_indices:
+            if binary_targets[i]:
+                tp += 1
+            else:
+                fp += 1
+            tpr_cum.append(tp / tps)
+            fpr_cum.append(fp / fps)
+        fpr_dict[c] = fpr_cum + [1.0]
+        tpr_dict[c] = tpr_cum + [1.0]
+
+    # 宏平均ROC
+    macro_fpr = [i / 100.0 for i in range(101)]
+    macro_tpr = []
+    for fp_rate in macro_fpr:
+        tprs = []
+        for c in range(num_classes):
+            idx = 0
+            for i, fpr in enumerate(fpr_dict[c]):
+                if fpr >= fp_rate:
+                    idx = i
+                    break
+            tprs.append(tpr_dict[c][idx] if idx < len(tpr_dict[c]) else tpr_dict[c][-1])
+        macro_tpr.append(sum(tprs) / num_classes)
 
     return {
         "metrics": {
@@ -144,12 +200,25 @@ def run_mlp(config: dict) -> dict:
             "hidden_dims": hidden_dims,
             "epochs": epochs,
         },
-        "visualization": {
-            "type": "training_history",
-            "train_losses": train_losses,
-            "train_accs": train_accs,
-            "epochs": list(range(1, epochs + 1)),
-        }
+        "visualization": [
+            {
+                "type": "training_history",
+                "train_losses": train_losses,
+                "train_accs": train_accs,
+                "epochs": list(range(1, epochs + 1)),
+            },
+            {
+                "type": "confusion_matrix",
+                "matrix": confusion,
+                "labels": [str(i) for i in range(num_classes)],
+            },
+            {
+                "type": "roc_curve",
+                "fpr": macro_fpr,
+                "tpr": macro_tpr,
+                "auc": round(sum(macro_tpr) / len(macro_tpr), 4),
+            },
+        ]
     }
 
 
@@ -285,6 +354,67 @@ def run_cnn(config: dict) -> dict:
     accuracy = correct / total
     avg_loss = test_loss / len(test_loader)
 
+    # 评估 - 收集预测和概率用于可视化
+    model.eval()
+    all_preds = []
+    all_targets = []
+    all_probs = []
+
+    with torch.no_grad():
+        for data, target in test_loader:
+            data, target = data.to(device), target.to(device)
+            outputs = model(data)
+            probs = torch.softmax(outputs, dim=1)
+            _, predicted = torch.max(outputs.data, 1)
+            all_preds.extend(predicted.cpu().numpy().tolist())
+            all_targets.extend(target.cpu().numpy().tolist())
+            all_probs.extend(probs.cpu().numpy().tolist())
+
+    # 计算混淆矩阵
+    confusion = [[0] * num_classes for _ in range(num_classes)]
+    for t, p in zip(all_targets, all_preds):
+        confusion[t][p] += 1
+
+    # 计算宏平均ROC
+    fpr_dict = {}
+    tpr_dict = {}
+    for c in range(num_classes):
+        binary_targets = [1 if t == c else 0 for t in all_targets]
+        binary_probs = [p[c] for p in all_probs]
+        sorted_indices = sorted(range(len(binary_probs)), key=lambda i: binary_probs[i], reverse=True)
+        tps = sum(binary_targets)
+        fps = len(binary_targets) - tps
+        if tps == 0 or fps == 0:
+            fpr_dict[c] = [0.0, 1.0]
+            tpr_dict[c] = [0.0, 1.0]
+            continue
+        tpr_cum = []
+        fpr_cum = []
+        tp = 0
+        fp = 0
+        for i in sorted_indices:
+            if binary_targets[i]:
+                tp += 1
+            else:
+                fp += 1
+            tpr_cum.append(tp / tps)
+            fpr_cum.append(fp / fps)
+        fpr_dict[c] = fpr_cum + [1.0]
+        tpr_dict[c] = tpr_cum + [1.0]
+
+    macro_fpr = [i / 100.0 for i in range(101)]
+    macro_tpr = []
+    for fp_rate in macro_fpr:
+        tprs = []
+        for c in range(num_classes):
+            idx = 0
+            for i, fpr in enumerate(fpr_dict[c]):
+                if fpr >= fp_rate:
+                    idx = i
+                    break
+            tprs.append(tpr_dict[c][idx] if idx < len(tpr_dict[c]) else tpr_dict[c][-1])
+        macro_tpr.append(sum(tprs) / num_classes)
+
     return {
         "metrics": {
             "accuracy": round(accuracy, 4),
@@ -296,12 +426,25 @@ def run_cnn(config: dict) -> dict:
             "dataset": dataset,
             "epochs": epochs,
         },
-        "visualization": {
-            "type": "training_history",
-            "train_losses": train_losses,
-            "train_accs": train_accs,
-            "epochs": list(range(1, epochs + 1)),
-        }
+        "visualization": [
+            {
+                "type": "training_history",
+                "train_losses": train_losses,
+                "train_accs": train_accs,
+                "epochs": list(range(1, epochs + 1)),
+            },
+            {
+                "type": "confusion_matrix",
+                "matrix": confusion,
+                "labels": [str(i) for i in range(num_classes)],
+            },
+            {
+                "type": "roc_curve",
+                "fpr": macro_fpr,
+                "tpr": macro_tpr,
+                "auc": round(sum(macro_tpr) / len(macro_tpr), 4),
+            },
+        ]
     }
 
 
@@ -405,6 +548,97 @@ def run_lstm(config: dict) -> dict:
     accuracy = correct / total
     avg_loss = test_loss / len(test_loader)
 
+    # 评估 - 收集预测和概率用于可视化
+    model.eval()
+    all_preds = []
+    all_targets = []
+    all_probs = []
+
+    with torch.no_grad():
+        for data, target in test_loader:
+            data, target = data.to(device), target.to(device)
+            outputs = model(data)
+            probs = torch.softmax(outputs, dim=1)
+            _, predicted = torch.max(outputs.data, 1)
+            all_preds.extend(predicted.cpu().numpy().tolist())
+            all_targets.extend(target.cpu().numpy().tolist())
+            all_probs.extend(probs.cpu().numpy().tolist())
+
+    # 计算混淆矩阵
+    confusion = [[0] * num_classes for _ in range(num_classes)]
+    for t, p in zip(all_targets, all_preds):
+        confusion[t][p] += 1
+
+    # 计算ROC曲线 (二分类直接计算)
+    if num_classes == 2:
+        binary_targets = all_targets
+        binary_probs = [p[1] for p in all_probs]
+        sorted_indices = sorted(range(len(binary_probs)), key=lambda i: binary_probs[i], reverse=True)
+        tps = sum(binary_targets)
+        fps = len(binary_targets) - tps
+        if tps > 0 and fps > 0:
+            tpr_cum = []
+            fpr_cum = []
+            tp = 0
+            fp = 0
+            for i in sorted_indices:
+                if binary_targets[i]:
+                    tp += 1
+                else:
+                    fp += 1
+                tpr_cum.append(tp / tps)
+                fpr_cum.append(fp / fps)
+            fpr = fpr_cum + [1.0]
+            tpr = tpr_cum + [1.0]
+            auc = round(sum(tpr) / len(tpr), 4)
+        else:
+            fpr = [0.0, 1.0]
+            tpr = [0.0, 1.0]
+            auc = 0.5
+    else:
+        # 多分类计算宏平均ROC
+        fpr_dict = {}
+        tpr_dict = {}
+        for c in range(num_classes):
+            binary_targets = [1 if t == c else 0 for t in all_targets]
+            binary_probs = [p[c] for p in all_probs]
+            sorted_indices = sorted(range(len(binary_probs)), key=lambda i: binary_probs[i], reverse=True)
+            tps = sum(binary_targets)
+            fps = len(binary_targets) - tps
+            if tps == 0 or fps == 0:
+                fpr_dict[c] = [0.0, 1.0]
+                tpr_dict[c] = [0.0, 1.0]
+                continue
+            tpr_cum = []
+            fpr_cum = []
+            tp = 0
+            fp = 0
+            for i in sorted_indices:
+                if binary_targets[i]:
+                    tp += 1
+                else:
+                    fp += 1
+                tpr_cum.append(tp / tps)
+                fpr_cum.append(fp / fps)
+            fpr_dict[c] = fpr_cum + [1.0]
+            tpr_dict[c] = tpr_cum + [1.0]
+
+        macro_fpr = [i / 100.0 for i in range(101)]
+        macro_tpr = []
+        for fp_rate in macro_fpr:
+            tprs = []
+            for c in range(num_classes):
+                idx = 0
+                for i, fpr_val in enumerate(fpr_dict[c]):
+                    if fpr_val >= fp_rate:
+                        idx = i
+                        break
+                tprs.append(tpr_dict[c][idx] if idx < len(tpr_dict[c]) else tpr_dict[c][-1])
+            macro_tpr.append(sum(tprs) / num_classes)
+        fpr = macro_fpr
+        tpr = macro_tpr
+        auc = round(sum(macro_tpr) / len(macro_tpr), 4)
+
     return {
         "metrics": {
             "accuracy": round(accuracy, 4),
@@ -418,12 +652,25 @@ def run_lstm(config: dict) -> dict:
             "seq_len": seq_len,
             "epochs": epochs,
         },
-        "visualization": {
-            "type": "training_history",
-            "train_losses": train_losses,
-            "train_accs": train_accs,
-            "epochs": list(range(1, epochs + 1)),
-        }
+        "visualization": [
+            {
+                "type": "training_history",
+                "train_losses": train_losses,
+                "train_accs": train_accs,
+                "epochs": list(range(1, epochs + 1)),
+            },
+            {
+                "type": "confusion_matrix",
+                "matrix": confusion,
+                "labels": [str(i) for i in range(num_classes)],
+            },
+            {
+                "type": "roc_curve",
+                "fpr": fpr,
+                "tpr": tpr,
+                "auc": auc,
+            },
+        ]
     }
 
 
@@ -677,7 +924,7 @@ def run_gan(config: dict) -> dict:
         "visualization": {
             "type": "training_history",
             "train_losses": [round(l, 4) for l in g_losses],
-            "train_accs": [],  // GAN 没有准确率指标
+            "train_accs": [],  # GAN 没有准确率指标
             "epochs": list(range(1, epochs + 1)),
         }
     }
@@ -1064,7 +1311,7 @@ def run_vae(config: dict) -> dict:
         "visualization": {
             "type": "training_history",
             "train_losses": losses,
-            "train_accs": [],  // VAE 是生成模型，没有准确率
+            "train_accs": [],  # VAE 是生成模型，没有准确率
             "epochs": list(range(1, epochs + 1)),
         }
     }
@@ -1215,7 +1462,7 @@ def run_unet(config: dict) -> dict:
         "visualization": {
             "type": "training_history",
             "train_losses": losses,
-            "train_accs": [],  // U-Net 分割任务用 accuracy 指标替代
+            "train_accs": [],  # U-Net 分割任务用 accuracy 指标替代
             "epochs": list(range(1, epochs + 1)),
         }
     }
@@ -1348,7 +1595,7 @@ def run_siamese(config: dict) -> dict:
         "visualization": {
             "type": "training_history",
             "train_losses": losses,
-            "train_accs": [],  // Siamese 用 pair_accuracy 替代
+            "train_accs": [],  # Siamese 用 pair_accuracy 替代
             "epochs": list(range(1, epochs + 1)),
         }
     }
