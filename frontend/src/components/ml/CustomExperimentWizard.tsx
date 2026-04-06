@@ -366,7 +366,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                   value={config.targetColumn || undefined}
                   onChange={v => updateConfig('targetColumn', v)}
                   style={{ width: '100%', ...darkSelectStyle }}
-                  dropdownStyle={{ background: '#374151', color: '#f9fafb' }}
+                  styles={{ popup: { root: { background: '#374151', color: '#f9fafb' } } }}
                   className="dark-select"
                 >
                   {uploadedFile.columns.map(col => (
@@ -388,7 +388,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                 value={config.missingStrategy}
                 onChange={v => updateConfig('missingStrategy', v)}
                 style={{ width: '100%', ...darkSelectStyle }}
-                dropdownStyle={{ background: '#374151', color: '#f9fafb' }}
+                styles={{ popup: { root: { background: '#374151', color: '#f9fafb' } } }}
               >
                 <Option value="mean">均值填充</Option>
                 <Option value="median">中位数填充</Option>
@@ -413,7 +413,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                 value={config.normalizeMethod}
                 onChange={v => updateConfig('normalizeMethod', v)}
                 style={{ width: '100%', ...darkSelectStyle }}
-                dropdownStyle={{ background: '#374151', color: '#f9fafb' }}
+                styles={{ popup: { root: { background: '#374151', color: '#f9fafb' } } }}
               >
                 <Option value="standard">StandardScaler（标准化）</Option>
                 <Option value="minmax">MinMaxScaler（归一化）</Option>
@@ -507,7 +507,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                   value={config.params.optimizer}
                   onChange={v => updateParams('optimizer', v)}
                   style={{ width: '100%', ...darkSelectStyle }}
-                  dropdownStyle={{ background: '#374151', color: '#f9fafb' }}
+                  styles={{ popup: { root: { background: '#374151', color: '#f9fafb' } } }}
                 >
                   <Option value="adam">Adam</Option>
                   <Option value="sgd">SGD</Option>
@@ -540,7 +540,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                   value={config.params.earlyStopping ? 'true' : 'false'}
                   onChange={v => updateParams('earlyStopping', v === 'true')}
                   style={{ width: '100%', ...darkSelectStyle }}
-                  dropdownStyle={{ background: '#374151', color: '#f9fafb' }}
+                  styles={{ popup: { root: { background: '#374151', color: '#f9fafb' } } }}
                 >
                   <Option value="true">启用</Option>
                   <Option value="false">禁用</Option>
