@@ -52,6 +52,44 @@
         "theta": 1e-8
       },
       "execution_mode": "python"
+    },
+    {
+      "id": "rl-04",
+      "name": "Q-Learning",
+      "algorithm": "q_learning",
+      "category": "value_based",
+      "difficulty": "入门",
+      "purpose": "掌握离线策略 TD 控制算法",
+      "dataset": {
+        "name": "FrozenLake-v1",
+        "description": "4x4 冰洞世界"
+      },
+      "defaultParams": {
+        "alpha": 0.1,
+        "gamma": 0.9,
+        "epsilon": 0.1,
+        "n_episodes": 1000
+      },
+      "execution_mode": "python"
+    },
+    {
+      "id": "rl-05",
+      "name": "SARSA",
+      "algorithm": "sarsa",
+      "category": "value_based",
+      "difficulty": "入门",
+      "purpose": "掌握在线策略 TD 控制算法",
+      "dataset": {
+        "name": "FrozenLake-v1",
+        "description": "4x4 冰洞世界"
+      },
+      "defaultParams": {
+        "alpha": 0.1,
+        "gamma": 0.9,
+        "epsilon": 0.1,
+        "n_episodes": 1000
+      },
+      "execution_mode": "python"
     }
   ]
 }

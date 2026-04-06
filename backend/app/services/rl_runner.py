@@ -265,3 +265,177 @@ def run_value_iteration(config: dict) -> dict:
             "n_actions": n_actions,
         }
     }
+
+
+# ── rl-04: Q-Learning ───────────────────────────────────────────────────────
+
+def run_q_learning(config: dict) -> dict:
+    """
+    Q-Learning 算法（离线策略）
+    使用 FrozenLake 4x4 环境
+    """
+    import numpy as np
+    import gymnasium as gym
+
+    env = gym.make("FrozenLake-v1", is_slippery=False)
+    n_states = env.observation_space.n
+    n_actions = env.action_space.n
+    alpha = config.get("alpha", 0.1)
+    gamma = config.get("gamma", 0.9)
+    epsilon = config.get("epsilon", 0.1)
+    n_episodes = config.get("n_episodes", 1000)
+
+    Q = np.zeros((n_states, n_actions))
+    rewards_per_episode = []
+    q_convergence = []
+
+    for ep in range(n_episodes):
+        state, _ = env.reset()
+        total_reward = 0
+        done = False
+
+        while not done:
+            if np.random.random() < epsilon:
+                action = env.action_space.sample()
+            else:
+                action = np.argmax(Q[state])
+
+            next_state, reward, terminated, truncated, _ = env.step(action)
+            done = terminated or truncated
+
+            Q[state, action] += alpha * (reward + gamma * np.max(Q[next_state]) - Q[state, action])
+            state = next_state
+            total_reward += reward
+
+        rewards_per_episode.append(total_reward)
+        q_convergence.append(np.mean(Q))
+
+    # 提取最优策略
+    policy = np.zeros((n_states, n_actions))
+    for s in range(n_states):
+        policy[s, np.argmax(Q[s])] = 1.0
+
+    grid_size = int(np.sqrt(n_states))
+    q_max_grid = np.max(Q, axis=1).reshape(grid_size, grid_size)
+
+    # 滑动平均
+    window = min(50, n_episodes)
+    smoothed = np.convolve(rewards_per_episode, np.ones(window)/window, mode='valid')
+
+    env.close()
+
+    return {
+        "metrics": {
+            "total_reward": round(float(sum(rewards_per_episode)), 4),
+            "avg_reward": round(float(np.mean(rewards_per_episode[-100:])), 4),
+            "success_rate": round(float(np.mean(rewards_per_episode[-100:]) * 100), 2),
+        },
+        "visualization": {
+            "type": "q_table",
+            "data": {
+                "q_max_grid": q_max_grid.tolist(),
+                "policy_grid": policy.argmax(axis=1).reshape(grid_size, grid_size).tolist(),
+                "rewards": rewards_per_episode[:200],
+                "smoothed": smoothed[:200].tolist() if len(smoothed) >= 200 else smoothed.tolist(),
+                "q_convergence": q_convergence[:200],
+                "grid_size": grid_size,
+            }
+        },
+        "model_info": {
+            "algorithm": "q_learning",
+            "alpha": alpha,
+            "gamma": gamma,
+            "epsilon": epsilon,
+            "n_episodes": n_episodes,
+        }
+    }
+
+
+# ── rl-05: SARSA ─────────────────────────────────────────────────────────────
+
+def run_sarsa(config: dict) -> dict:
+    """
+    SARSA 算法（在线策略）
+    使用 FrozenLake 4x4 环境
+    """
+    import numpy as np
+    import gymnasium as gym
+
+    env = gym.make("FrozenLake-v1", is_slippery=False)
+    n_states = env.observation_space.n
+    n_actions = env.action_space.n
+    alpha = config.get("alpha", 0.1)
+    gamma = config.get("gamma", 0.9)
+    epsilon = config.get("epsilon", 0.1)
+    n_episodes = config.get("n_episodes", 1000)
+
+    Q = np.zeros((n_states, n_actions))
+    rewards_per_episode = []
+    q_convergence = []
+
+    def choose_action(state):
+        if np.random.random() < epsilon:
+            return env.action_space.sample()
+        return np.argmax(Q[state])
+
+    for ep in range(n_episodes):
+        state, _ = env.reset()
+        action = choose_action(state)
+        total_reward = 0
+        done = False
+
+        while not done:
+            next_state, reward, terminated, truncated, _ = env.step(action)
+            done = terminated or truncated
+            next_action = choose_action(next_state)
+
+            if not done:
+                Q[state, action] += alpha * (reward + gamma * Q[next_state, next_action] - Q[state, action])
+            else:
+                Q[state, action] += alpha * (reward - Q[state, action])
+
+            state = next_state
+            action = next_action
+            total_reward += reward
+
+        rewards_per_episode.append(total_reward)
+        q_convergence.append(np.mean(Q))
+
+    # 提取策略
+    policy = np.zeros((n_states, n_actions))
+    for s in range(n_states):
+        policy[s, np.argmax(Q[s])] = 1.0
+
+    grid_size = int(np.sqrt(n_states))
+    q_max_grid = np.max(Q, axis=1).reshape(grid_size, grid_size)
+
+    window = min(50, n_episodes)
+    smoothed = np.convolve(rewards_per_episode, np.ones(window)/window, mode='valid')
+
+    env.close()
+
+    return {
+        "metrics": {
+            "total_reward": round(float(sum(rewards_per_episode)), 4),
+            "avg_reward": round(float(np.mean(rewards_per_episode[-100:])), 4),
+            "success_rate": round(float(np.mean(rewards_per_episode[-100:]) * 100), 2),
+        },
+        "visualization": {
+            "type": "q_table",
+            "data": {
+                "q_max_grid": q_max_grid.tolist(),
+                "policy_grid": policy.argmax(axis=1).reshape(grid_size, grid_size).tolist(),
+                "rewards": rewards_per_episode[:200],
+                "smoothed": smoothed[:200].tolist() if len(smoothed) >= 200 else smoothed.tolist(),
+                "q_convergence": q_convergence[:200],
+                "grid_size": grid_size,
+            }
+        },
+        "model_info": {
+            "algorithm": "sarsa",
+            "alpha": alpha,
+            "gamma": gamma,
+            "epsilon": epsilon,
+            "n_episodes": n_episodes,
+        }
+    }
