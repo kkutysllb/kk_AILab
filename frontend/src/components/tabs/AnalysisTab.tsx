@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react'
-import { Card, Empty, Select, Button, Space, Divider, Spin, Tag, message, Popconfirm, Table } from 'antd'
+import { Card, Empty, Select, Button, Space, Divider, Spin, Tag, message, Popconfirm } from 'antd'
 import { BarChartOutlined, RobotOutlined, ReloadOutlined, DeleteOutlined } from '@ant-design/icons'
 import ReactECharts from 'echarts-for-react'
 import ReactMarkdown from 'react-markdown'
@@ -117,96 +117,6 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
 
   return (
     <div style={{ height: 'calc(100vh - 230px)', display: 'flex', flexDirection: 'column' }}>
-      {/* 历史实验列表 */}
-      {experiments.length > 0 && (
-        <Card
-          title={<span style={{ fontSize: 15, fontWeight: 600, color: '#f9fafb' }}>历史实验</span>}
-          style={{ marginBottom: 16, background: '#1f2937', border: '1px solid #374151', flexShrink: 0 }}
-          styles={{ body: { padding: '0 16px', maxHeight: 180, overflow: 'auto' } }}
-        >
-          <Table
-            dataSource={experiments.map(e => ({ ...e, key: e.id }))}
-            size="small"
-            pagination={false}
-            rowClassName={() => 'dark-table-row'}
-            columns={[
-              {
-                title: '名称',
-                dataIndex: 'name',
-                key: 'name',
-                render: (name, record) => (
-                  <a
-                    onClick={() => handleSelectExperiment(record.id)}
-                    style={{ color: selectedExpId === record.id ? '#60a5fa' : '#d1d5db' }}
-                  >
-                    {name}
-                  </a>
-                ),
-              },
-              {
-                title: '算法',
-                dataIndex: ['config', 'algorithm'],
-                key: 'algorithm',
-                render: (v) => v || '-',
-              },
-              {
-                title: '状态',
-                dataIndex: 'status',
-                key: 'status',
-                render: (s) => {
-                  const colorMap: Record<string, string> = {
-                    done: '#52c41a',
-                    running: '#1890ff',
-                    pending: '#faad14',
-                    failed: '#ff4d4f',
-                    paused: '#faad14',
-                    cancelled: '#999',
-                  }
-                  const labelMap: Record<string, string> = {
-                    done: '已完成',
-                    running: '运行中',
-                    pending: '等待中',
-                    failed: '失败',
-                    paused: '暂停',
-                    cancelled: '已取消',
-                  }
-                  return <Tag style={{ background: colorMap[s] || '#666', border: 'none', color: '#fff' }}>{labelMap[s] || s}</Tag>
-                },
-              },
-              {
-                title: '时间',
-                dataIndex: 'created_at',
-                key: 'time',
-                render: (t) => t ? new Date(t).toLocaleString() : '-',
-              },
-              {
-                title: '操作',
-                key: 'action',
-                width: 80,
-                render: (_, record) => (
-                  <Popconfirm
-                    title="确定删除此实验？"
-                    description="删除后无法恢复"
-                    onConfirm={() => handleDeleteExperiment(record.id)}
-                    okText="删除"
-                    cancelText="取消"
-                    okButtonProps={{ danger: true }}
-                  >
-                    <Button
-                      type="text"
-                      danger
-                      size="small"
-                      icon={<DeleteOutlined />}
-                      loading={deletingId === record.id}
-                    />
-                  </Popconfirm>
-                ),
-              },
-            ]}
-          />
-        </Card>
-      )}
-
       {/* 实验选择器 */}
       <Card style={{ marginBottom: 20, background: '#1f2937', border: '1px solid #374151', flexShrink: 0 }} styles={{ body: { padding: 16 } }}>
         <Space size="middle" wrap>
@@ -219,6 +129,24 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
             onChange={handleSelectExperiment}
             options={completedExperiments.map(e => ({ value: e.id, label: `${e.name} (${e.config?.algorithm || '未知'})` }))}
           />
+          <Popconfirm
+            title="确定删除此实验？"
+            description="删除后无法恢复"
+            onConfirm={() => selectedExpId && handleDeleteExperiment(selectedExpId)}
+            okText="删除"
+            cancelText="取消"
+            okButtonProps={{ danger: true }}
+            disabled={!selectedExpId}
+          >
+            <Button
+              type="text"
+              danger
+              size="large"
+              icon={<DeleteOutlined />}
+              disabled={!selectedExpId}
+              loading={deletingId === selectedExpId}
+            />
+          </Popconfirm>
           <Button type="primary" icon={<RobotOutlined />} size="large" onClick={handleAnalyze} disabled={!selectedExpId || analyzing} loading={analyzing}>
             {analyzing ? 'AI 分析中...' : 'AI 智能分析'}
           </Button>
