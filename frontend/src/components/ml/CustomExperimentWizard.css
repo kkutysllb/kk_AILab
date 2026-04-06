@@ -1,122 +1,265 @@
-.custom-experiment-wizard .step-content {
+/* 自定义实验向导深色样式 - 使用高级别选择器 */
+
+/* Modal 容器 */
+html body .ant-modal.detail-modal-dark {
+  background: #1f2937 !important;
+  border: 1px solid #374151 !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-modal-content {
+  background: #1f2937 !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-modal-header {
+  background: #1f2937 !important;
+  border-bottom: 1px solid #374151 !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-modal-body {
+  background: #1f2937 !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-modal-footer {
+  background: #1f2937 !important;
+  border-top: 1px solid #374151 !important;
+}
+
+/* Steps 样式 */
+html body .ant-modal.detail-modal-dark .ant-steps-item-title {
+  color: #d1d5db !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-steps-item-finish .ant-steps-item-title {
+  color: #f9fafb !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-steps-item-process .ant-steps-item-title {
+  color: #60a5fa !important;
+}
+
+/* Steps 数字圆圈 */
+html body .ant-modal.detail-modal-dark .ant-steps-item-icon {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-steps-item-finish .ant-steps-item-icon {
+  background: transparent !important;
+  border-color: #60a5fa !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-steps-item-finish .ant-steps-item-icon .ant-steps-icon {
+  color: #60a5fa !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-steps-item-process .ant-steps-item-icon {
+  background: #60a5fa !important;
+  border-color: #60a5fa !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-steps-item-process .ant-steps-item-icon .ant-steps-icon {
+  color: #fff !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-steps-item-wait .ant-steps-item-icon {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-steps-item-wait .ant-steps-item-icon .ant-steps-icon {
+  color: #d1d5db !important;
+}
+
+/* Steps 连接线 */
+html body .ant-modal.detail-modal-dark .ant-steps-item-finish .ant-steps-item-tail::after {
+  border-color: #60a5fa !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-steps-item-wait .ant-steps-item-tail::after {
+  border-color: #4b5563 !important;
+}
+
+/* 输入框深色样式 */
+html body .ant-modal.detail-modal-dark .ant-input,
+html body .ant-modal.detail-modal-dark .ant-input-affix-wrapper,
+html body .ant-modal.detail-modal-dark .ant-input:hover,
+html body .ant-modal.detail-modal-dark .ant-input-affix-wrapper:hover {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+  color: #f9fafb !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-input::placeholder {
+  color: #9ca3af !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-input:focus,
+html body .ant-modal.detail-modal-dark .ant-input-affix-wrapper-focused {
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2) !important;
+}
+
+/* Select 深色样式 */
+html body .ant-modal.detail-modal-dark .ant-select-selector,
+html body .ant-modal.detail-modal-dark .ant-select:not(.ant-select-disabled):hover .ant-select-selector {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+  color: #f9fafb !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-select-arrow {
+  color: #9ca3af !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-select-selection-placeholder {
+  color: #9ca3af !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-select-dropdown {
+  background: #1f2937 !important;
+  border: 1px solid #374151 !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-select-item {
+  color: #d1d5db !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background: #374151 !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background: #3b82f6 !important;
+  color: #fff !important;
+}
+
+/* Upload Dragger 深色样式 */
+html body .ant-modal.detail-modal-dark .ant-upload-drag {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-upload-drag:hover {
+  border-color: #60a5fa !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-upload-drag-icon {
+  color: #60a5fa !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-upload-drag-text {
+  color: #d1d5db !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-upload-hint {
+  color: #9ca3af !important;
+}
+
+/* Card 样式 */
+html body .ant-modal.detail-modal-dark .ant-card {
+  background: #1f2937 !important;
+  border-color: #374151 !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-card-head {
+  background: #1f2937 !important;
+  border-bottom-color: #374151 !important;
+  color: #f9fafb !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-card-body {
+  color: #d1d5db !important;
+}
+
+/* Table 样式 */
+html body .ant-modal.detail-modal-dark .ant-table {
+  background: transparent !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-table-thead > tr > th {
+  background: #111827 !important;
+  color: #9ca3af !important;
+  border-bottom: 1px solid #374151 !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-table-tbody > tr > td {
+  background: transparent !important;
+  color: #d1d5db !important;
+  border-bottom: 1px solid #374151 !important;
+}
+
+/* Tag 样式 */
+html body .ant-modal.detail-modal-dark .ant-tag {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+  color: #d1d5db !important;
+}
+
+/* 按钮样式 */
+html body .ant-modal.detail-modal-dark .ant-btn-default {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+  color: #f9fafb !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-btn-default:hover {
+  background: #4b5563 !important;
+  border-color: #6b7280 !important;
+  color: #f9fafb !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-btn-default[disabled] {
+  background: #374151 !important;
+  border-color: #4b5563 !important;
+  color: #9ca3af !important;
+}
+
+html body .ant-modal.detail-modal-dark .ant-btn-primary[disabled] {
+  background: #4b5563 !important;
+  border-color: #6b7280 !important;
+  color: #9ca3af !important;
+}
+
+/* h3 标题 */
+html body .ant-modal.detail-modal-dark h3 {
+  color: #f9fafb !important;
+}
+
+/* 步骤内容区 */
+.detail-modal-dark .step-content {
   min-height: 400px;
 }
 
-.custom-experiment-wizard .step-content h3 {
+.detail-modal-dark .step-content h3 {
   color: #f9fafb;
   margin-bottom: 16px;
   font-size: 16px;
   font-weight: 600;
 }
 
-.custom-experiment-wizard .form-item {
+.detail-modal-dark .form-item {
   margin-bottom: 16px;
 }
 
-.custom-experiment-wizard .form-item label {
+.detail-modal-dark .form-item label {
   display: block;
   color: #9ca3af;
   margin-bottom: 6px;
   font-size: 13px;
 }
 
-/* 输入框深色样式 */
-.custom-experiment-wizard .ant-input,
-.custom-experiment-wizard .ant-input-affix-wrapper {
-  background: #374151 !important;
-  border-color: #4b5563 !important;
-  color: #f9fafb !important;
-}
-
-.custom-experiment-wizard .ant-input::placeholder {
-  color: #9ca3af !important;
-}
-
-.custom-experiment-wizard .ant-input:hover,
-.custom-experiment-wizard .ant-input-affix-wrapper:hover {
-  border-color: #60a5fa !important;
-}
-
-.custom-experiment-wizard .ant-input:focus,
-.custom-experiment-wizard .ant-input-affix-wrapper-focused {
-  border-color: #60a5fa !important;
-  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2) !important;
-}
-
-/* Select 深色样式 */
-.custom-experiment-wizard .ant-select-selector {
-  background: #374151 !important;
-  border-color: #4b5563 !important;
-  color: #f9fafb !important;
-}
-
-.custom-experiment-wizard .ant-select-arrow {
-  color: #9ca3af !important;
-}
-
-.custom-experiment-wizard .ant-select-dropdown {
-  background: #1f2937 !important;
-}
-
-.custom-experiment-wizard .ant-select-item {
-  color: #d1d5db !important;
-}
-
-.custom-experiment-wizard .ant-select-item-option-active {
-  background: #374151 !important;
-}
-
-.custom-experiment-wizard .ant-select-item-option-selected {
-  background: #3b82f6 !important;
-}
-
-/* Steps 深色样式 */
-.custom-experiment-wizard .ant-steps-item-title {
-  color: #9ca3af !important;
-}
-
-.custom-experiment-wizard .ant-steps-item-finish .ant-steps-item-title {
-  color: #f9fafb !important;
-}
-
-.custom-experiment-wizard .ant-steps-item-process .ant-steps-item-title {
-  color: #60a5fa !important;
-}
-
-/* Upload Dragger 深色样式 */
-.custom-experiment-wizard .ant-upload-drag {
-  background: #374151 !important;
-  border-color: #4b5563 !important;
-}
-
-.custom-experiment-wizard .ant-upload-drag:hover {
-  border-color: #60a5fa !important;
-}
-
-.custom-experiment-wizard .ant-upload-drag-icon {
-  color: #60a5fa !important;
-}
-
-.custom-experiment-wizard .ant-upload-drag-text {
-  color: #d1d5db !important;
-}
-
-.custom-experiment-wizard .ant-upload-drag-hint {
-  color: #9ca3af !important;
-}
-
-.custom-experiment-wizard .upload-section {
+.detail-modal-dark .upload-section {
   margin-bottom: 16px;
 }
 
-.custom-experiment-wizard .dataset-info {
+.detail-modal-dark .dataset-info {
   display: flex;
   align-items: center;
   gap: 12px;
   color: #d1d5db;
 }
 
-.custom-experiment-wizard .code-hint {
+.detail-modal-dark .code-hint {
   color: #9ca3af;
   font-size: 12px;
   margin-bottom: 8px;
@@ -125,7 +268,7 @@
   border-radius: 4px;
 }
 
-.custom-experiment-wizard .code-editor {
+.detail-modal-dark .code-editor {
   font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
   font-size: 13px;
   background: #1e1e1e !important;
@@ -133,28 +276,28 @@
   border-color: #374151 !important;
 }
 
-.custom-experiment-wizard .params-grid {
+.detail-modal-dark .params-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
 
-.custom-experiment-wizard .summary-item {
+.detail-modal-dark .summary-item {
   display: flex;
   padding: 8px 0;
   border-bottom: 1px solid #374151;
 }
 
-.custom-experiment-wizard .summary-item:last-child {
+.detail-modal-dark .summary-item:last-child {
   border-bottom: none;
 }
 
-.custom-experiment-wizard .summary-item .label {
+.detail-modal-dark .summary-item .label {
   width: 100px;
   color: #9ca3af;
 }
 
-.custom-experiment-wizard .summary-item .value {
+.detail-modal-dark .summary-item .value {
   flex: 1;
   color: #f9fafb;
 }

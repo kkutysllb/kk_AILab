@@ -10,22 +10,24 @@
 - [x] 半监督学习文档 LaTeX 算法块转伪代码
 - [x] AnalysisTab 删除实验功能
 - [x] 运行实验消息重复问题修复
-- [x] 自定义实验功能规划
+- [x] 自定义实验功能 Phase 1 完成
 
-### 进行中
-- [ ] 等待用户确认自定义实验功能方案
-
-### 用户确认的功能设计
-1. **数据预处理**: 基础预处理（缺失值填充、标准化/归一化、数据分割）
-2. **代码执行**: 异步执行
-3. **历史记录**: 需要保存
-4. **数据格式**: 多格式支持（CSV、JSON、Excel等）
-5. **代码模板**: 仅提供空模板
-6. **参数配置**: 完整参数（基础 + 优化器选择、正则化、early stopping等）
+### Phase 1 完成功能
+- [x] 后端 API: `/ml/custom-experiments` 创建自定义实验
+- [x] 后端 API: `/ml/custom-experiments/{id}/status` 轮询状态
+- [x] 后端 API: `/ml/upload/dataset-multi` 多格式数据集上传
+- [x] 后端服务: `custom_runner.py` 异步实验执行器
+- [x] 后端服务: `preprocessing.py` 数据预处理服务
+- [x] 前端组件: `CustomExperimentWizard.tsx` 6步骤向导
+- [x] 前端样式: `CustomExperimentWizard.css` 深色主题
+- [x] 前端集成: `TemplateGallery.tsx` 添加自定义实验入口
+- [x] 深色主题修复: Input/Select/TextArea 组件样式
+- [x] 深色主题修复: Steps 步骤条和禁用按钮样式
 
 ### 遇到的问题
 - Ant Design Modal 边框样式优先级问题（已解决）
 - API 返回字段名不一致 result vs results（已修复）
+- Modal Portal 渲染导致 CSS 选择器失效（通过内联样式和 ConfigProvider 解决）
 
 ### 下一步
-- 等待用户确认后开始实现自定义实验功能
+- Phase 2: 代码编辑器增强（语法高亮）、详细结果展示页面

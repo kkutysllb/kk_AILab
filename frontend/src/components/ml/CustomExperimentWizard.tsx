@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react'
-import { Modal, Steps, Button, Space, message, Upload, Select, Input, Card, Table, Tag } from 'antd'
+import { Modal, Steps, Button, Space, message, Upload, Select, Input, Card, Table, Tag, ConfigProvider } from 'antd'
 import { UploadOutlined, InboxOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import type { UploadFile } from 'antd'
 import { templateApi } from '../../api/ml/template'
@@ -14,6 +14,33 @@ import './CustomExperimentWizard.css'
 const { Dragger } = Upload
 const { TextArea } = Input
 const { Option } = Select
+
+// 通用深色主题样式
+const darkInputStyle: React.CSSProperties = {
+  background: '#374151',
+  borderColor: '#4b5563',
+  color: '#f9fafb',
+}
+
+const darkSelectStyle: React.CSSProperties = {
+  background: '#374151',
+  borderColor: '#4b5563',
+  color: '#f9fafb',
+}
+
+const darkTextAreaStyle: React.CSSProperties = {
+  background: '#374151',
+  borderColor: '#4b5563',
+  color: '#f9fafb',
+}
+
+// Select 组件的 dropdown 样式通过覆盖 token
+const selectDarkToken = {
+  colorBgContainer: '#374151',
+  colorBorder: '#4b5563',
+  colorText: '#f9fafb',
+  colorTextPlaceholder: '#9ca3af',
+}
 
 interface CustomExperimentWizardProps {
   visible: boolean
@@ -260,6 +287,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                 placeholder="输入实验名称"
                 value={config.name}
                 onChange={e => updateConfig('name', e.target.value)}
+                style={darkInputStyle}
               />
             </div>
             <div className="form-item">
@@ -268,6 +296,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                 placeholder="输入实验者名称"
                 value={config.experimenter}
                 onChange={e => updateConfig('experimenter', e.target.value)}
+                style={darkInputStyle}
               />
             </div>
             <div className="form-item">
@@ -277,6 +306,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                 rows={3}
                 value={config.description}
                 onChange={e => updateConfig('description', e.target.value)}
+                style={darkTextAreaStyle}
               />
             </div>
           </div>
@@ -327,7 +357,9 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                   placeholder="选择目标列"
                   value={config.targetColumn || undefined}
                   onChange={v => updateConfig('targetColumn', v)}
-                  style={{ width: '100%' }}
+                  style={{ width: '100%', ...darkSelectStyle }}
+                  dropdownStyle={{ background: '#374151', color: '#f9fafb' }}
+                  className="dark-select"
                 >
                   {uploadedFile.columns.map(col => (
                     <Option key={col} value={col}>{col}</Option>
@@ -347,7 +379,8 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
               <Select
                 value={config.missingStrategy}
                 onChange={v => updateConfig('missingStrategy', v)}
-                style={{ width: '100%' }}
+                style={{ width: '100%', ...darkSelectStyle }}
+                dropdownStyle={{ background: '#374151', color: '#f9fafb' }}
               >
                 <Option value="mean">均值填充</Option>
                 <Option value="median">中位数填充</Option>
@@ -362,6 +395,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                   type="number"
                   value={config.fillValue ?? ''}
                   onChange={e => updateConfig('fillValue', parseFloat(e.target.value))}
+                  style={darkInputStyle}
                 />
               </div>
             )}
@@ -370,7 +404,8 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
               <Select
                 value={config.normalizeMethod}
                 onChange={v => updateConfig('normalizeMethod', v)}
-                style={{ width: '100%' }}
+                style={{ width: '100%', ...darkSelectStyle }}
+                dropdownStyle={{ background: '#374151', color: '#f9fafb' }}
               >
                 <Option value="standard">StandardScaler（标准化）</Option>
                 <Option value="minmax">MinMaxScaler（归一化）</Option>
@@ -406,6 +441,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
               onChange={e => updateConfig('code', e.target.value)}
               rows={20}
               spellCheck={false}
+              style={{ ...darkTextAreaStyle, fontFamily: 'monospace' }}
             />
           </div>
         )
@@ -421,6 +457,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                   type="number"
                   value={config.params.epochs}
                   onChange={e => updateParams('epochs', parseInt(e.target.value))}
+                  style={darkInputStyle}
                 />
               </div>
               <div className="form-item">
@@ -430,6 +467,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                   step="0.001"
                   value={config.params.learningRate}
                   onChange={e => updateParams('learningRate', parseFloat(e.target.value))}
+                  style={darkInputStyle}
                 />
               </div>
               <div className="form-item">
@@ -438,6 +476,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                   type="number"
                   value={config.params.batchSize}
                   onChange={e => updateParams('batchSize', parseInt(e.target.value))}
+                  style={darkInputStyle}
                 />
               </div>
               <div className="form-item">
@@ -445,7 +484,8 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                 <Select
                   value={config.params.optimizer}
                   onChange={v => updateParams('optimizer', v)}
-                  style={{ width: '100%' }}
+                  style={{ width: '100%', ...darkSelectStyle }}
+                  dropdownStyle={{ background: '#374151', color: '#f9fafb' }}
                 >
                   <Option value="adam">Adam</Option>
                   <Option value="sgd">SGD</Option>
@@ -459,6 +499,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                   step="0.01"
                   value={config.params.l1Ratio}
                   onChange={e => updateParams('l1Ratio', parseFloat(e.target.value))}
+                  style={darkInputStyle}
                 />
               </div>
               <div className="form-item">
@@ -468,6 +509,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                   step="0.01"
                   value={config.params.l2Ratio}
                   onChange={e => updateParams('l2Ratio', parseFloat(e.target.value))}
+                  style={darkInputStyle}
                 />
               </div>
               <div className="form-item">
@@ -475,7 +517,8 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                 <Select
                   value={config.params.earlyStopping ? 'true' : 'false'}
                   onChange={v => updateParams('earlyStopping', v === 'true')}
-                  style={{ width: '100%' }}
+                  style={{ width: '100%', ...darkSelectStyle }}
+                  dropdownStyle={{ background: '#374151', color: '#f9fafb' }}
                 >
                   <Option value="true">启用</Option>
                   <Option value="false">禁用</Option>
@@ -488,6 +531,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
                     type="number"
                     value={config.params.patience}
                     onChange={e => updateParams('patience', parseInt(e.target.value))}
+                    style={darkInputStyle}
                   />
                 </div>
               )}
@@ -571,12 +615,43 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
         </Space>
       }
     >
-      <Steps
-        current={currentStep}
-        items={STEPS.map(s => ({ title: s.title }))}
-        style={{ marginBottom: 24 }}
-      />
-      {renderStepContent()}
+      <ConfigProvider
+        theme={{
+          components: {
+            Select: {
+              colorBgContainer: '#374151',
+              colorBorder: '#4b5563',
+              colorText: '#f9fafb',
+              colorTextPlaceholder: '#9ca3af',
+              colorBgElevated: '#374151',
+              colorPrimaryHover: '#60a5fa',
+              optionSelectedBg: '#3b82f6',
+              optionActiveBg: '#4b5563',
+            },
+            Input: {
+              colorBgContainer: '#374151',
+              colorBorder: '#4b5563',
+              colorText: '#f9fafb',
+              colorTextPlaceholder: '#9ca3af',
+              hoverBorderColor: '#60a5fa',
+              activeBorderColor: '#60a5fa',
+            },
+            TextArea: {
+              colorBgContainer: '#374151',
+              colorBorder: '#4b5563',
+              colorText: '#f9fafb',
+              colorTextPlaceholder: '#9ca3af',
+            },
+          },
+        }}
+      >
+        <Steps
+          current={currentStep}
+          items={STEPS.map(s => ({ title: s.title }))}
+          style={{ marginBottom: 24 }}
+        />
+        {renderStepContent()}
+      </ConfigProvider>
     </Modal>
   )
 }

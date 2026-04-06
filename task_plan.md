@@ -27,26 +27,20 @@
 
 ## 实现计划
 
-### Phase 1: 基础架构
+### Phase 1: 基础架构 ✅
 
-#### 1.1 新增 API 端点
-- [ ] `POST /ml/custom-experiments` - 创建自定义实验
-- [ ] `POST /ml/upload/dataset` - 支持多格式（已有 CSV，需扩展 JSON、Excel）
-- [ ] `GET /ml/experiments/{id}/status` - 轮询实验状态
-- [ ] `GET /ml/experiments/{id}/result` - 获取实验结果
+#### 1.1 新增 API 端点 ✅
+- [x] `POST /ml/custom-experiments` - 创建自定义实验
+- [x] `POST /ml/upload/dataset-multi` - 支持多格式（CSV、JSON、Excel）
+- [x] `GET /ml/custom-experiments/{id}/status` - 轮询实验状态
+- [x] `GET /ml/experiments/{id}/result` - 获取实验结果
 
-#### 1.2 新增前端组件
-- [ ] `CustomExperimentWizard.tsx` - 步骤向导组件
-- [ ] `StepBasicInfo.tsx` - Step 1: 基本信息
-- [ ] `StepDataset.tsx` - Step 2: 数据集选择/上传
-- [ ] `StepPreprocessing.tsx` - Step 3: 数据预处理
-- [ ] `StepCode.tsx` - Step 4: 代码输入
-- [ ] `StepParams.tsx` - Step 5: 参数配置
-- [ ] `StepReview.tsx` - Step 6: 确认并运行
+#### 1.2 新增前端组件 ✅
+- [x] `CustomExperimentWizard.tsx` - 6步骤向导组件
+- [x] `CustomExperimentWizard.css` - 深色主题样式
 
-#### 1.3 修改现有组件
-- [ ] 修改 `DetailModal.tsx` - 添加实验类型选择（预设/自定义）
-- [ ] 修改 `RunDrawer.tsx` - 支持自定义实验运行
+#### 1.3 修改现有组件 ✅
+- [x] 修改 `TemplateGallery.tsx` - 添加自定义实验入口卡片
 
 ### Phase 2: 步骤向导实现
 
