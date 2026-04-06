@@ -56,6 +56,23 @@ def get_results(exp_id: int, db: Session = Depends(get_db)):
     return success_response(exp)
 
 
+@router.delete("/experiments/{exp_id}")
+def delete_experiment(
+    exp_id: int,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    exp = db.query(Experiment).filter(
+        Experiment.id == exp_id,
+        Experiment.owner_id == current_user.id,
+    ).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="实验不存在")
+    db.delete(exp)
+    db.commit()
+    return success_response({"message": "删除成功"})
+
+
 # ── 模板路由 ──────────────────────────────────────────────────────────────────
 
 @router.get("/templates", summary="获取所有 DL 实验模板")
