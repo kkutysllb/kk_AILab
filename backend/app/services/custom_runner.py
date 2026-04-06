@@ -86,11 +86,14 @@ class CustomExperimentRunner:
                         # 只更新 result 部分，保留其他 config 字段
                         if exp.config is None:
                             exp.config = {}
+                        # 从 task_info.result 中获取完整结果（包括 images）
+                        task_result = self.task_info.get("result", {})
                         exp.config.setdefault("result", {})
                         exp.config["result"] = {
-                            "metrics": self.task_info.get("metrics", {}),
-                            "stdout": self.task_info.get("stdout", ""),
-                            "stderr": self.task_info.get("stderr", ""),
+                            "metrics": task_result.get("metrics", self.task_info.get("metrics", {})),
+                            "stdout": task_result.get("stdout", ""),
+                            "stderr": task_result.get("stderr", ""),
+                            "images": task_result.get("images", []),
                         }
                     else:
                         exp.error_message = self.task_info.get("error", "")

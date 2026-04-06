@@ -4,8 +4,8 @@
  */
 
 import { useState } from 'react'
-import { Card, Empty, Select, Button, Space, Divider, Spin, Tag, message, Popconfirm } from 'antd'
-import { BarChartOutlined, RobotOutlined, ReloadOutlined, DeleteOutlined, DownloadOutlined } from '@ant-design/icons'
+import { Card, Empty, Select, Button, Space, Spin, Tag, message, Popconfirm } from 'antd'
+import { BarChartOutlined, RobotOutlined, DeleteOutlined, DownloadOutlined } from '@ant-design/icons'
 import ReactECharts from 'echarts-for-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -214,7 +214,7 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
             {/* 左侧：实验结果 + 分析图表 */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 20, overflow: 'auto' }}>
               {/* 实验信息 */}
-              <Card title={<span style={{ fontSize: 16, fontWeight: 600 }}>实验信息</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+              <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>实验信息</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div><span style={{ color: '#9ca3af' }}>名称：</span><span style={{ color: '#f9fafb', fontWeight: 500 }}>{selectedExp?.name}</span></div>
                   <div><span style={{ color: '#9ca3af' }}>算法：</span><Tag color={color}>{selectedExp?.config?.algorithm || '未知'}</Tag></div>
@@ -225,7 +225,7 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
 
               {/* 评估指标 */}
               {expResult?.metrics && Object.keys(expResult.metrics).length > 0 && (
-                <Card title={<span style={{ fontSize: 16, fontWeight: 600 }}>评估指标</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+                <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>评估指标</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
                     {Object.entries(expResult.metrics).map(([key, val]) => (
                       <div key={key} style={{ background: '#111827', border: '1px solid #374151', borderRadius: 8, padding: 16, textAlign: 'center' }}>
@@ -241,17 +241,17 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
               {expResult?.analysis_data && (
                 <>
                   {/* 训练集 vs 测试集对比 */}
-                  <Card title={<span style={{ fontSize: 16, fontWeight: 600 }}>训练集 vs 测试集对比</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+                  <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>训练集 vs 测试集对比</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
                     <TrainTestComparisonChart data={expResult.analysis_data} />
                   </Card>
 
                   {/* 预测值 vs 真实值 */}
-                  <Card title={<span style={{ fontSize: 16, fontWeight: 600 }}>预测值 vs 真实值</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+                  <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>预测值 vs 真实值</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
                     <PredictionScatterChart data={expResult.analysis_data} />
                   </Card>
 
                   {/* 残差分析 */}
-                  <Card title={<span style={{ fontSize: 16, fontWeight: 600 }}>残差分布</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+                  <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>残差分布</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
                     <ResidualChart data={expResult.analysis_data} />
                   </Card>
                 </>
@@ -259,14 +259,14 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
 
               {/* 可视化图表 */}
               {expResult?.visualization && (
-                <Card title={<span style={{ fontSize: 16, fontWeight: 600 }}>模型可视化</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+                <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>模型可视化</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
                   <VisualizationChart vis={expResult.visualization} />
                 </Card>
               )}
 
               {/* 模型信息 */}
               {expResult?.model_info && !expResult.model_info.stdout && (
-                <Card title={<span style={{ fontSize: 16, fontWeight: 600 }}>模型信息</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+                <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>模型信息</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {Object.entries(expResult.model_info).map(([k, v]) => (
                       <Tag key={k} style={{ background: '#374151', border: 'none', color: '#d1d5db', fontSize: 13, padding: '4px 12px' }}>
@@ -276,11 +276,51 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
                   </div>
                 </Card>
               )}
+
+              {/* 自定义实验：输出结果 */}
+              {expResult?.execution_mode === 'custom' && (
+                <>
+                  {/* 输出日志 */}
+                  {expResult?.stdout && (
+                    <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>输出结果</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+                      <pre style={{ color: '#d1d5db', fontSize: 12, fontFamily: 'monospace', background: '#111827', padding: 12, borderRadius: 8, overflow: 'auto', maxHeight: 200, margin: 0 }}>
+                        {expResult.stdout}
+                      </pre>
+                    </Card>
+                  )}
+
+                  {/* 错误信息 */}
+                  {expResult?.stderr && (
+                    <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#f87171' }}>错误信息</span>} style={{ background: '#1f2937', border: '1px solid #f87171' }}>
+                      <pre style={{ color: '#f87171', fontSize: 12, fontFamily: 'monospace', background: '#111827', padding: 12, borderRadius: 8, overflow: 'auto', maxHeight: 200, margin: 0 }}>
+                        {expResult.stderr}
+                      </pre>
+                    </Card>
+                  )}
+
+                  {/* 生成的图表 */}
+                  {expResult?.images && expResult.images.length > 0 && (
+                    <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>可视化图表</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                        {expResult.images.map((img: string, idx: number) => (
+                          <div key={idx} style={{ background: '#111827', padding: 8, borderRadius: 8, textAlign: 'center' }}>
+                            <img
+                              src={`data:image/png;base64,${img}`}
+                              alt={`Figure ${idx + 1}`}
+                              style={{ maxWidth: '100%', height: 'auto' }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </Card>
+                  )}
+                </>
+              )}
             </div>
 
             {/* 右侧：AI 分析 */}
             <Card
-              title={<Space><RobotOutlined style={{ color: '#60a5fa' }} /><span style={{ fontSize: 16, fontWeight: 600 }}>AI 智能分析</span></Space>}
+              title={<Space><RobotOutlined style={{ color: '#60a5fa' }} /><span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>AI 智能分析</span></Space>}
               style={{ background: '#1f2937', border: '1px solid #374151', display: 'flex', flexDirection: 'column' }}
               styles={{ body: { flex: 1, overflow: 'auto', padding: 20 } }}
             >

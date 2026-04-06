@@ -35,6 +35,11 @@ export interface ExperimentRunResult {
       }
     }
   }
+  // 自定义实验字段
+  execution_mode?: string
+  stdout?: string
+  stderr?: string
+  images?: string[]
 }
 
 export interface ExperimentVisualization {

@@ -380,14 +380,41 @@ def get_results(
     if not exp:
         raise HTTPException(status_code=404, detail="实验不存在")
     config = exp.config or {}
-    return success_response(data={
+    result_data = config.get("result", {})
+
+    # 基础返回数据
+    response_data = {
         "id": exp.id,
         "status": exp.status,
         "metrics": exp.metrics,
-        "visualization": config.get("result", {}).get("visualization"),
-        "model_info": config.get("result", {}).get("model_info"),
-        "analysis_data": config.get("result", {}).get("analysis_data"),
-    })
+        "visualization": result_data.get("visualization"),
+        "model_info": result_data.get("model_info"),
+        "analysis_data": result_data.get("analysis_data"),
+    }
+
+    # 如果是自定义实验，额外返回 stdout、stderr 和 images
+    if exp.execution_mode == "custom":
+        # 获取图片的 base64 编码
+        images_base64 = []
+        images_paths = result_data.get("images", [])
+        for img_path in images_paths:
+            try:
+                img_file = Path(img_path)
+                if img_file.exists():
+                    import base64
+                    with open(img_file, "rb") as f:
+                        images_base64.append(base64.b64encode(f.read()).decode("utf-8"))
+            except Exception as e:
+                print(f"读取图片失败: {e}")
+
+        response_data.update({
+            "stdout": result_data.get("stdout", ""),
+            "stderr": result_data.get("stderr", ""),
+            "images": images_base64,
+            "execution_mode": "custom",
+        })
+
+    return success_response(data=response_data)
 
 
 @router.post("/experiments/{exp_id}/analyze")
