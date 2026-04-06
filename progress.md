@@ -29,5 +29,9 @@
 - API 返回字段名不一致 result vs results（已修复）
 - Modal Portal 渲染导致 CSS 选择器失效（通过内联样式和 ConfigProvider 解决）
 
+### Phase 2 完成
+- [x] 代码编辑器语法高亮（使用 @uiw/react-codemirror + Python 语法支持）
+- [x] 自定义实验结果轮询和展示（完成后显示指标、stdout、stderr）
+
 ### 下一步
-- Phase 2: 代码编辑器增强（语法高亮）、详细结果展示页面
+- Phase 3: 预设实验也使用相同的结果展示页面
