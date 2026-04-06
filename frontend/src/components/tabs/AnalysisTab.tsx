@@ -264,6 +264,24 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
                 </Card>
               )}
 
+              {/* HMM: 维特比解码结果 */}
+              {expResult?.visualization?.type === 'hmm_sequence' && expResult?.visualization?.state_labels && (
+                <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>维特比解码结果</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+                  <div style={{ color: '#d1d5db', fontSize: 13, lineHeight: 1.8 }}>
+                    <div style={{ marginBottom: 8 }}>
+                      <span style={{ color: '#9ca3af' }}>最优隐藏状态序列：</span>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      {expResult.visualization.state_labels.map((state: string, i: number) => (
+                        <Tag key={i} style={{ background: '#f97316', border: 'none', color: '#fff', fontSize: 12, padding: '4px 10px' }}>
+                          t{i + 1}: {state}
+                        </Tag>
+                      ))}
+                    </div>
+                  </div>
+                </Card>
+              )}
+
               {/* 模型信息 */}
               {expResult?.model_info && !expResult.model_info.stdout && (
                 <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>模型信息</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
@@ -488,6 +506,126 @@ function VisualizationChart({ vis }: { vis: any }) {
       series: [
         { name: '训练分数', type: 'line', data: trainScores, smooth: true, lineStyle: { color: '#60a5fa', width: 2 }, itemStyle: { color: '#60a5fa' }, symbol: 'circle' },
         { name: '测试分数', type: 'line', data: testScores, smooth: true, lineStyle: { color: '#34d399', width: 2 }, itemStyle: { color: '#34d399' }, symbol: 'circle' },
+      ],
+    }
+    return <ReactECharts option={option} style={{ height: 300 }} />
+  }
+  // 贝叶斯网络结构图
+  if (vis.type === 'bayesian_network') {
+    const nodeLabels = vis.node_labels || {}
+    const structure = vis.structure || ''
+    // 将结构字符串解析为边
+    const edges: [string, string][] = []
+    const parts = structure.split(',').map((s: string) => s.trim())
+    parts.forEach((part: string) => {
+      const match = part.match(/(\w+)\s*->\s*(\w+)/)
+      if (match) {
+        edges.push([match[1], match[2]])
+      }
+    })
+    const nodes = [...new Set(edges.flatMap(e => e))].map(id => ({
+      name: id,
+      label: nodeLabels[id] || id,
+    }))
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: { formatter: (p: any) => p.data.label || p.name },
+      series: [{
+        type: 'graph',
+        layout: 'force',
+        force: { repulsion: 200, edgeLength: 120 },
+        nodes: nodes.map(n => ({
+          name: n.name,
+          label: { show: true, formatter: n.label, color: '#d1d5db', fontSize: 12 },
+          itemStyle: { color: '#60a5fa' },
+        })),
+        edges: edges.map(e => ({ source: e[0], target: e[1], lineStyle: { color: '#9ca3af', width: 2 } })),
+        lineStyle: { curveness: 0.2 },
+        symbol: 'circle',
+        symbolSize: 50,
+      }],
+    }
+    return <ReactECharts option={option} style={{ height: 350 }} />
+  }
+  // 隐马尔可夫模型序列图 - 展示观测序列与最优隐藏状态路径
+  if (vis.type === 'hmm_sequence') {
+    const observations = vis.observations || []
+    const obsLabels = vis.observation_labels || []
+    const bestPath = vis.best_path || []
+    const stateLabels = vis.state_labels || []
+    // 使用 step 折线图更清晰地展示两行序列
+    const timeSteps = observations.map((_: any, i: number) => `t${i+1}`)
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: {
+        trigger: 'axis',
+        formatter: (params: any) => {
+          const idx = params[0].dataIndex
+          return `时间步 ${idx + 1}<br/>观测: ${obsLabels[idx] || observations[idx]}<br/>隐藏状态: ${stateLabels[idx]}`
+        }
+      },
+      legend: { data: ['观测序列', '隐藏状态(维特比)'], textStyle: { color: '#9ca3af' }, bottom: 0 },
+      grid: { left: 60, right: 20, top: 40, bottom: 60 },
+      xAxis: {
+        type: 'category',
+        data: timeSteps,
+        axisLabel: { color: '#9ca3af', interval: Math.floor(observations.length / 10) - 1, rotate: 0 },
+        axisLine: { lineStyle: { color: '#4b5563' } },
+        name: '时间步',
+        nameTextStyle: { color: '#9ca3af' },
+      },
+      yAxis: {
+        type: 'category',
+        data: ['观测', '隐藏'],
+        axisLabel: { color: '#9ca3af' },
+        axisLine: { lineStyle: { color: '#4b5563' } },
+      },
+      series: [
+        {
+          name: '观测序列',
+          type: 'line',
+          step: 'middle',
+          data: observations,
+          lineStyle: { color: '#60a5fa', width: 3 },
+          itemStyle: { color: '#60a5fa' },
+          symbol: 'circle',
+          symbolSize: 8,
+          label: { show: true, position: 'top', formatter: (p: any) => obsLabels[p.dataIndex]?.charAt(0) || p.value, color: '#60a5fa', fontSize: 11, fontWeight: 'bold' },
+        },
+        {
+          name: '隐藏状态(维特比)',
+          type: 'line',
+          step: 'middle',
+          data: bestPath.map((v: number) => v + 0.3),
+          lineStyle: { color: '#f97316', width: 3 },
+          itemStyle: { color: '#f97316' },
+          symbol: 'rect',
+          symbolSize: 8,
+          label: { show: true, position: 'bottom', formatter: (p: any) => stateLabels[p.dataIndex]?.charAt(0) || '', color: '#f97316', fontSize: 11, fontWeight: 'bold' },
+        },
+      ],
+    }
+    return <ReactECharts option={option} style={{ height: 320 }} />
+  }
+  // 马尔可夫链时间序列图
+  if (vis.type === 'time_series') {
+    const trajectory = vis.trajectory || []
+    const indices = vis.indices || trajectory.map((_: any, i: number) => i)
+    const theoreticalMean = vis.theoretical_mean ?? 0
+    const theoreticalStd = vis.theoretical_std ?? 0
+    const upperBound = trajectory.map(() => theoreticalMean + 2 * theoreticalStd)
+    const lowerBound = trajectory.map(() => theoreticalMean - 2 * theoreticalStd)
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis', formatter: (p: any) => `t=${p.axisValue}<br/>值: ${p.value.toFixed(4)}` },
+      legend: { data: ['轨迹', '均值±2σ'], textStyle: { color: '#9ca3af' }, bottom: 0 },
+      grid: { left: 50, right: 20, top: 20, bottom: 50 },
+      xAxis: { type: 'category', data: indices.map(String), axisLabel: { color: '#9ca3af', interval: Math.floor(indices.length / 10) }, axisLine: { lineStyle: { color: '#4b5563' } } },
+      yAxis: { type: 'value', name: 'X_t', nameTextStyle: { color: '#9ca3af' }, axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } }, splitLine: { lineStyle: { color: '#374151', type: 'dashed' } } },
+      series: [
+        { name: '轨迹', type: 'line', data: trajectory, lineStyle: { color: '#60a5fa', width: 1 }, itemStyle: { color: '#60a5fa' }, symbol: 'none' },
+        { name: '均值±2σ', type: 'line', data: upperBound, lineStyle: { color: '#9ca3af', width: 1, type: 'dashed' }, itemStyle: { color: '#9ca3af' }, symbol: 'none' },
+        { type: 'line', data: lowerBound, lineStyle: { color: '#9ca3af', width: 1, type: 'dashed' }, itemStyle: { color: '#9ca3af' }, symbol: 'none' },
       ],
     }
     return <ReactECharts option={option} style={{ height: 300 }} />

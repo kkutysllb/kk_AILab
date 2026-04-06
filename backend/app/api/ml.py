@@ -571,11 +571,11 @@ async def run_template(
         # PGM 算法使用 pgm_runner
         algorithm = template.get("algorithm", "")
         if algorithm == "bayesian_network":
-            result = pgm_runner.run_bayesian_network(params or {})
+            result = pgm_runner.run_bayesian_network(**(params or {}))
         elif algorithm == "hmm":
-            result = pgm_runner.run_hmm(params or {})
+            result = pgm_runner.run_hmm(**(params or {}))
         elif algorithm == "markov_chain":
-            result = pgm_runner.run_markov_chain(params or {})
+            result = pgm_runner.run_markov_chain(**(params or {}))
         else:
             raise HTTPException(status_code=400, detail=f"未知的 PGM 算法: {algorithm}")
     else:

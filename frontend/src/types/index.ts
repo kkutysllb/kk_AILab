@@ -43,7 +43,7 @@ export interface ExperimentRunResult {
 }
 
 export interface ExperimentVisualization {
-  type: 'regression' | 'confusion_matrix' | 'feature_importance' | 'clusters' | 'pca_scatter' | 'roc_curve' | 'learning_curve'
+  type: 'regression' | 'confusion_matrix' | 'feature_importance' | 'clusters' | 'pca_scatter' | 'roc_curve' | 'learning_curve' | 'bayesian_network' | 'hmm_sequence' | 'time_series'
   // regression
   scatter?: [number, number][]
   fit_line?: [number, number][]
@@ -70,6 +70,18 @@ export interface ExperimentVisualization {
   train_scores_std?: number[]
   test_scores_mean?: number[]
   test_scores_std?: number[]
+  // bayesian_network
+  structure?: string
+  node_labels?: Record<string, string>
+  // hmm_sequence
+  observations?: number[]
+  observation_labels?: string[]
+  best_path?: number[]
+  state_labels?: string[]
+  // time_series
+  trajectory?: number[]
+  theoretical_mean?: number
+  theoretical_std?: number
 }
 
 export interface KnowledgeArticle {

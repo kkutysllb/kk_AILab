@@ -304,11 +304,12 @@
       "dataset": {
         "name": "student_model",
         "description": "pgmpy 内置的学生成绩模型，包含成绩、智力、难度等变量",
-        "source": "pgmpy.models.BayesianNetwork",
-        "autoLoad": false
+        "source": "pgmpy.models.DiscreteBayesianNetwork",
+        "autoLoad": true
       },
       "defaultParams": {
-        "n_samples": 1000
+        "n_samples": 500,
+        "generate_data": true
       },
       "difficulty": "中级"
     },
@@ -322,13 +323,13 @@
       "dataset": {
         "name": "weather_activity",
         "description": "天气-活动预测案例，包含隐藏天气状态和可观测活动",
-        "source": "手工构造",
-        "autoLoad": false
+        "source": "自动生成",
+        "autoLoad": true
       },
       "defaultParams": {
-        "n_states": 2,
-        "n_observations": 3,
-        "n_samples": 500
+        "n_sequences": 1,
+        "seq_length": 20,
+        "generate_data": true
       },
       "difficulty": "高级"
     },
@@ -342,13 +343,13 @@
       "dataset": {
         "name": "gaussian_ar1",
         "description": "高斯 AR(1) 过程，自动相关随机过程数据",
-        "source": "手工构造",
-        "autoLoad": false
+        "source": "自动生成",
+        "autoLoad": true
       },
       "defaultParams": {
-        "n_samples": 1000,
-        "alpha": 0.9,
-        "sigma": 1.0
+        "n_steps": 1000,
+        "initial_state": 0.0,
+        "generate_data": true
       },
       "difficulty": "高级"
     }
