@@ -698,7 +698,7 @@ def run_dbscan(config: dict) -> dict:
             "轮廓系数": round(float(sil), 4),
         },
         "visualization": {
-            "type": "dbscan_clusters",
+            "type": "clusters",
             "clusters": clusters,
         },
         "model_info": {
