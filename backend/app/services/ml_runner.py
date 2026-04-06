@@ -496,7 +496,7 @@ def run_svm(config: dict) -> dict:
 def run_knn(config: dict) -> dict:
     from sklearn.neighbors import KNeighborsClassifier
     from sklearn.model_selection import train_test_split
-    from sklearn.metrics import accuracy_score, classification_report
+    from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, precision_score, recall_score
 
     n_samples = config.get("n_samples", 500)
     n_neighbors = config.get("n_neighbors", 5)
@@ -523,16 +523,28 @@ def run_knn(config: dict) -> dict:
     model.fit(X_train, y_train)
     y_pred = model.predict(X_test)
 
-    accuracy = accuracy_score(y_test, y_pred)
+    cm = confusion_matrix(y_test, y_pred).tolist()
     report = classification_report(y_test, y_pred, output_dict=True)
 
     return {
-        "algorithm": "KNN",
-        "accuracy": round(accuracy, 4),
-        "classification_report": report,
-        "n_neighbors": n_neighbors,
-        "train_size": len(X_train),
-        "test_size": len(X_test),
+        "metrics": {
+            "准确率": round(accuracy_score(y_test, y_pred), 4),
+            "精确率": round(precision_score(y_test, y_pred, average="weighted"), 4),
+            "召回率": round(recall_score(y_test, y_pred, average="weighted"), 4),
+            "F1分数": round(f1_score(y_test, y_pred, average="weighted"), 4),
+            "邻居数": n_neighbors,
+        },
+        "visualization": {
+            "type": "confusion_matrix",
+            "matrix": cm,
+            "labels": [int(x) for x in sorted(set(y_test))],
+        },
+        "model_info": {
+            "algorithm": "KNN",
+            "n_neighbors": n_neighbors,
+            "训练样本数": len(X_train),
+            "测试样本数": len(X_test),
+        },
     }
 
 
@@ -541,7 +553,7 @@ def run_knn(config: dict) -> dict:
 def run_naive_bayes(config: dict) -> dict:
     from sklearn.naive_bayes import GaussianNB
     from sklearn.model_selection import train_test_split
-    from sklearn.metrics import accuracy_score, classification_report
+    from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, precision_score, recall_score
 
     n_samples = config.get("n_samples", 1000)
     test_size = config.get("test_size", 0.2)
@@ -567,16 +579,26 @@ def run_naive_bayes(config: dict) -> dict:
     model.fit(X_train, y_train)
     y_pred = model.predict(X_test)
 
-    accuracy = accuracy_score(y_test, y_pred)
-    report = classification_report(y_test, y_pred, output_dict=True)
+    cm = confusion_matrix(y_test, y_pred).tolist()
 
     return {
-        "algorithm": "Naive Bayes",
-        "accuracy": round(accuracy, 4),
-        "classification_report": report,
-        "class_prior": [round(float(p), 4) for p in model.class_prior_],
-        "train_size": len(X_train),
-        "test_size": len(X_test),
+        "metrics": {
+            "准确率": round(accuracy_score(y_test, y_pred), 4),
+            "精确率": round(precision_score(y_test, y_pred, average="weighted"), 4),
+            "召回率": round(recall_score(y_test, y_pred, average="weighted"), 4),
+            "F1分数": round(f1_score(y_test, y_pred, average="weighted"), 4),
+        },
+        "visualization": {
+            "type": "confusion_matrix",
+            "matrix": cm,
+            "labels": [int(x) for x in sorted(set(y_test))],
+        },
+        "model_info": {
+            "algorithm": "Naive Bayes",
+            "类先验概率": [round(float(p), 4) for p in model.class_prior_],
+            "训练样本数": len(X_train),
+            "测试样本数": len(X_test),
+        },
     }
 
 
@@ -616,14 +638,19 @@ def run_pca(config: dict) -> dict:
     scatter_data = [[round(float(x[0]), 4), round(float(x[1]), 4)] for x in X_reduced[:100]]
 
     return {
-        "algorithm": "PCA",
-        "original_features": n_features,
-        "reduced_features": n_components,
-        "explained_variance_ratio": [round(float(v), 4) for v in explained_variance_ratio],
-        "cumulative_variance": round(cumulative_variance, 4),
+        "metrics": {
+            "原始特征数": n_features,
+            "降维后特征数": n_components,
+            "累计解释方差": round(cumulative_variance, 4),
+        },
         "visualization": {
             "type": "pca_scatter",
             "scatter": scatter_data,
+            "explained_variance_ratio": [round(float(v), 4) for v in explained_variance_ratio],
+        },
+        "model_info": {
+            "algorithm": "PCA",
+            "n_components": n_components,
         },
     }
 

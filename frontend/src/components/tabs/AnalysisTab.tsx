@@ -441,6 +441,19 @@ function VisualizationChart({ vis }: { vis: any }) {
     }
     return <ReactECharts option={option} style={{ height: 300 }} />
   }
+  if (vis.type === 'pca_scatter') {
+    const scatter = vis.scatter || []
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'item', formatter: (p: any) => `PC1: ${p.data[0]}<br/>PC2: ${p.data[1]}` },
+      legend: { textStyle: { color: '#9ca3af' }, bottom: 0 },
+      grid: { left: 50, right: 20, top: 20, bottom: 50 },
+      xAxis: { type: 'value', name: '主成分1', nameTextStyle: { color: '#9ca3af' }, axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } }, splitLine: { lineStyle: { color: '#374151', type: 'dashed' } } },
+      yAxis: { type: 'value', name: '主成分2', nameTextStyle: { color: '#9ca3af' }, axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } }, splitLine: { lineStyle: { color: '#374151', type: 'dashed' } } },
+      series: [{ name: '样本点', type: 'scatter', data: scatter, itemStyle: { color: '#60a5fa', opacity: 0.7 }, symbolSize: 8 }],
+    }
+    return <ReactECharts option={option} style={{ height: 300 }} />
+  }
   return <div style={{ color: '#9ca3af' }}>暂无可视化数据</div>
 }
 

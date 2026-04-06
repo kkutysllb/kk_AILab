@@ -43,7 +43,7 @@ export interface ExperimentRunResult {
 }
 
 export interface ExperimentVisualization {
-  type: 'regression' | 'confusion_matrix' | 'feature_importance' | 'clusters'
+  type: 'regression' | 'confusion_matrix' | 'feature_importance' | 'clusters' | 'pca_scatter'
   // regression
   scatter?: [number, number][]
   fit_line?: [number, number][]
@@ -57,6 +57,8 @@ export interface ExperimentVisualization {
   // clusters
   clusters?: [number, number][][]
   centers?: [number, number][]
+  // pca_scatter
+  explained_variance_ratio?: number[]
   n_clusters?: number
 }
 
