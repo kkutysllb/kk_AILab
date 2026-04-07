@@ -269,6 +269,13 @@ export default function KnowledgeTab({ color, articles }: KnowledgeTabProps) {
     if (el) el.scrollTop = el.scrollHeight
   }, [chatMessages])
 
+  // 组件卸载时清理流式请求
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort()
+    }
+  }, [])
+
   const handleSelect = async (keys: React.Key[]) => {
     const key = keys[0] as string
     if (!key?.startsWith('article-')) return

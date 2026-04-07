@@ -4,6 +4,8 @@ set -e
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CONDA_ENV="kk_AILab"
+PID_DIR="$ROOT_DIR/.pids"
+LOG_DIR="$ROOT_DIR/logs"
 
 # 颜色输出
 GREEN='\033[0;32m'
@@ -21,191 +23,411 @@ warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 error() { echo -e "${RED}[ERROR]${NC} $1"; }
 service_log() { echo -e "${CYAN}[$1]${NC} $2"; }
 
-# 进程ID存储
-REDIS_PID=""
-BACKEND_PID=""
-WORKER_PID=""
-FRONTEND_PID=""
+# 确保目录存在
+mkdir -p "$PID_DIR" "$LOG_DIR"
 
-# 清理函数
-cleanup() {
-    log "正在关闭所有服务..."
-    
-    # 停止前端
-    if [ -n "$FRONTEND_PID" ] && kill -0 $FRONTEND_PID 2>/dev/null; then
-        info "停止前端 (PID: $FRONTEND_PID)..."
-        kill $FRONTEND_PID 2>/dev/null
-        wait $FRONTEND_PID 2>/dev/null
-    fi
-    
-    # 停止 ARQ Worker
-    if [ -n "$WORKER_PID" ] && kill -0 $WORKER_PID 2>/dev/null; then
-        info "停止 ARQ Worker (PID: $WORKER_PID)..."
-        kill $WORKER_PID 2>/dev/null
-        wait $WORKER_PID 2>/dev/null
-    fi
-    
-    # 停止后端
-    if [ -n "$BACKEND_PID" ] && kill -0 $BACKEND_PID 2>/dev/null; then
-        info "停止后端 (PID: $BACKEND_PID)..."
-        kill $BACKEND_PID 2>/dev/null
-        wait $BACKEND_PID 2>/dev/null
-    fi
-    
-    # 停止 Redis（如果是脚本启动的）
-    if [ -n "$REDIS_PID" ] && kill -0 $REDIS_PID 2>/dev/null; then
-        info "停止 Redis (PID: $REDIS_PID)..."
-        kill $REDIS_PID 2>/dev/null
-        wait $REDIS_PID 2>/dev/null
-    fi
-    
-    log "所有服务已停止"
-    exit 0
+# ─────────────────────────────────────────────────────────────────────────────
+# 辅助函数
+# ─────────────────────────────────────────────────────────────────────────────
+
+# 获取 conda 环境
+activate_conda() {
+    info "激活 conda 环境 '$CONDA_ENV'..."
+    CONDA_BASE=$(conda info --base 2>/dev/null)
+    source "$CONDA_BASE/etc/profile.d/conda.sh"
+    conda activate "$CONDA_ENV"
+    log "conda 环境 '$CONDA_ENV' 已激活"
 }
 
-# 设置信号捕获
-trap cleanup EXIT INT TERM
+# 检查进程是否在运行
+is_process_running() {
+    local pid_file="$1"
+    if [ -f "$pid_file" ]; then
+        local pid=$(cat "$pid_file")
+        if kill -0 "$pid" 2>/dev/null; then
+            echo "$pid"
+            return 0
+        fi
+    fi
+    return 1
+}
 
-# 激活 conda 环境
-info "激活 conda 环境 '$CONDA_ENV'..."
-CONDA_BASE=$(conda info --base 2>/dev/null)
-source "$CONDA_BASE/etc/profile.d/conda.sh"
-conda activate "$CONDA_ENV"
-log "conda 环境 '$CONDA_ENV' 已激活"
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 1. 启动 Redis
-# ─────────────────────────────────────────────────────────────────────────────
-
-info "检查 Redis 状态..."
-if redis-cli ping &>/dev/null; then
-    log "Redis 已在运行"
-else
+# 启动 Redis
+start_redis() {
+    info "检查 Redis 状态..."
+    if redis-cli ping &>/dev/null; then
+        log "Redis 已在运行"
+        return 0
+    fi
+    
     info "启动 Redis..."
-    redis-server --daemonize no --loglevel warning 2>&1 | sed "s/^/${MAGENTA}[redis]${NC} /" &
-    REDIS_PID=$!
+    redis-server --daemonize no --loglevel warning >> "$LOG_DIR/redis.log" 2>&1 &
+    local redis_pid=$!
+    echo "$redis_pid" > "$PID_DIR/redis.pid"
     
     # 等待 Redis 就绪
     for i in {1..10}; do
         if redis-cli ping &>/dev/null; then
-            log "Redis 已启动 (PID: $REDIS_PID)"
-            break
+            log "Redis 已启动 (PID: $redis_pid)"
+            return 0
         fi
         sleep 0.5
     done
     
-    if ! redis-cli ping &>/dev/null; then
-        error "Redis 启动失败"
-        exit 1
+    error "Redis 启动失败"
+    return 1
+}
+
+# 启动后端
+start_backend() {
+    if is_process_running "$PID_DIR/backend.pid"; then
+        warn "后端已在运行 (PID: $(cat "$PID_DIR/backend.pid"))"
+        return 0
     fi
-fi
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 2. 启动后端 API
-# ─────────────────────────────────────────────────────────────────────────────
-
-info "启动后端 API (port 8897)..."
-cd "$ROOT_DIR/backend"
-
-# 检查端口是否被占用
-if lsof -Pi :8897 -sTCP:LISTEN -t >/dev/null 2>&1; then
-    warn "端口 8897 已被占用，尝试关闭现有进程..."
-    lsof -Pi :8897 -sTCP:LISTEN -t | xargs kill -9 2>/dev/null || true
-    sleep 1
-fi
-
-# 确保 logs 目录存在
-mkdir -p "$ROOT_DIR/logs"
-
-# 启动时清空日志文件
-> "$ROOT_DIR/logs/backend.log"
-> "$ROOT_DIR/logs/frontend.log"
-
-# 后端日志同时写入文件和控制台
-uvicorn app.main:app --reload --port 8897 --host 0.0.0.0 2>&1 | tee "$ROOT_DIR/logs/backend.log" &
-BACKEND_PID=$!
-
-# 等待后端就绪
-info "等待后端就绪..."
-for i in {1..30}; do
-    if curl -s http://localhost:8897/health >/dev/null 2>&1; then
-        log "后端已启动 (PID: $BACKEND_PID)"
-        break
+    
+    info "启动后端 API (port 8897)..."
+    cd "$ROOT_DIR/backend"
+    
+    # 检查端口是否被占用
+    if lsof -Pi :8897 -sTCP:LISTEN -t >/dev/null 2>&1; then
+        warn "端口 8897 已被占用，尝试关闭现有进程..."
+        lsof -Pi :8897 -sTCP:LISTEN -t | xargs kill -9 2>/dev/null || true
+        sleep 1
     fi
-    sleep 0.5
-done
+    
+    # 启动后端
+    nohup uvicorn app.main:app --reload --port 8897 --host 0.0.0.0 >> "$LOG_DIR/backend.log" 2>&1 &
+    local backend_pid=$!
+    echo "$backend_pid" > "$PID_DIR/backend.pid"
+    
+    # 等待后端就绪
+    info "等待后端就绪..."
+    for i in {1..30}; do
+        if curl -s http://localhost:8897/health >/dev/null 2>&1; then
+            log "后端已启动 (PID: $backend_pid)"
+            return 0
+        fi
+        sleep 0.5
+    done
+    
+    error "后端启动失败，查看日志: tail -f $LOG_DIR/backend.log"
+    return 1
+}
 
-if ! curl -s http://localhost:8897/health >/dev/null 2>&1; then
-    error "后端启动失败"
-    exit 1
-fi
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 3. 启动 ARQ Worker
-# ─────────────────────────────────────────────────────────────────────────────
-
-info "启动 ARQ Worker..."
-cd "$ROOT_DIR/backend"
-
-# 检查是否已有 worker 在运行
-if pgrep -f "arq app.tasks.worker.WorkerSettings" >/dev/null 2>&1; then
-    warn "ARQ Worker 已在运行，跳过启动"
-else
-    arq app.tasks.worker.WorkerSettings 2>&1 | sed "s/^/${MAGENTA}[worker]${NC} /" &
-    WORKER_PID=$!
+# 启动 Worker
+start_worker() {
+    if is_process_running "$PID_DIR/worker.pid"; then
+        warn "ARQ Worker 已在运行 (PID: $(cat "$PID_DIR/worker.pid"))"
+        return 0
+    fi
+    
+    info "启动 ARQ Worker..."
+    cd "$ROOT_DIR/backend"
+    
+    nohup arq app.tasks.worker.WorkerSettings >> "$LOG_DIR/worker.log" 2>&1 &
+    local worker_pid=$!
+    echo "$worker_pid" > "$PID_DIR/worker.pid"
     sleep 2
-    log "ARQ Worker 已启动 (PID: $WORKER_PID)"
-fi
+    
+    log "ARQ Worker 已启动 (PID: $worker_pid)"
+}
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 4. 启动前端
-# ─────────────────────────────────────────────────────────────────────────────
-
-info "启动前端 (port 5173)..."
-cd "$ROOT_DIR/frontend"
-
-# 检查端口是否被占用
-if lsof -Pi :5173 -sTCP:LISTEN -t >/dev/null 2>&1; then
-    warn "端口 5173 已被占用，尝试关闭现有进程..."
-    lsof -Pi :5173 -sTCP:LISTEN -t | xargs kill -9 2>/dev/null || true
-    sleep 1
-fi
-
-npm run dev 2>&1 | tee "$ROOT_DIR/logs/frontend.log" &
-FRONTEND_PID=$!
-
-# 等待前端就绪
-info "等待前端就绪..."
-for i in {1..30}; do
-    if curl -s http://localhost:5173 >/dev/null 2>&1; then
-        log "前端已启动 (PID: $FRONTEND_PID)"
-        break
+# 启动前端
+start_frontend() {
+    if is_process_running "$PID_DIR/frontend.pid"; then
+        warn "前端已在运行 (PID: $(cat "$PID_DIR/frontend.pid"))"
+        return 0
     fi
-    sleep 0.5
-done
+    
+    info "启动前端 (port 5173)..."
+    cd "$ROOT_DIR/frontend"
+    
+    # 检查端口是否被占用
+    if lsof -Pi :5173 -sTCP:LISTEN -t >/dev/null 2>&1; then
+        warn "端口 5173 已被占用，尝试关闭现有进程..."
+        lsof -Pi :5173 -sTCP:LISTEN -t | xargs kill -9 2>/dev/null || true
+        sleep 1
+    fi
+    
+    # 启动前端
+    nohup npm run dev >> "$LOG_DIR/frontend.log" 2>&1 &
+    local frontend_pid=$!
+    echo "$frontend_pid" > "$PID_DIR/frontend.pid"
+    
+    # 等待前端就绪
+    info "等待前端就绪..."
+    for i in {1..30}; do
+        if curl -s http://localhost:5173 >/dev/null 2>&1; then
+            log "前端已启动 (PID: $frontend_pid)"
+            return 0
+        fi
+        sleep 0.5
+    done
+    
+    warn "前端可能启动较慢，查看日志: tail -f $LOG_DIR/frontend.log"
+}
+
+# 停止进程
+stop_process() {
+    local name="$1"
+    local pid_file="$2"
+    
+    if pid=$(is_process_running "$pid_file"); then
+        info "停止 $name (PID: $pid)..."
+        kill "$pid" 2>/dev/null || true
+        
+        # 等待进程退出
+        for i in {1..10}; do
+            if ! kill -0 "$pid" 2>/dev/null; then
+                log "$name 已停止"
+                rm -f "$pid_file"
+                return 0
+            fi
+            sleep 0.5
+        done
+        
+        # 强制终止
+        warn "$name 未响应，强制终止..."
+        kill -9 "$pid" 2>/dev/null || true
+        rm -f "$pid_file"
+        log "$name 已强制停止"
+    else
+        log "$name 未运行"
+    fi
+}
+
+# 检查服务状态
+check_status() {
+    local name="$1"
+    local pid_file="$2"
+    local port="$3"
+    
+    if pid=$(is_process_running "$pid_file"); then
+        local status="${GREEN}运行中${NC}"
+        local port_check=""
+        if [ -n "$port" ] && curl -s "http://localhost:$port" >/dev/null 2>&1; then
+            port_check="${GREEN}✓${NC}"
+        elif [ -n "$port" ]; then
+            port_check="${YELLOW}启动中${NC}"
+        fi
+        echo -e "  $name: $status (PID: $pid) $port_check"
+    else
+        echo -e "  $name: ${RED}已停止${NC}"
+        # 清理僵死的 PID 文件
+        rm -f "$pid_file"
+    fi
+}
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 服务状态汇总
+# 命令实现
 # ─────────────────────────────────────────────────────────────────────────────
 
-echo ""
-echo "╔══════════════════════════════════════════════════════════════╗"
-echo "║                   🚀 AILab 服务已启动                        ║"
-echo "╠══════════════════════════════════════════════════════════════╣"
-echo "║  📱 前端界面: http://localhost:5173                          ║"
-echo "║  🔌 后端 API: http://localhost:8897                         ║"
-echo "║  📖 API 文档: http://localhost:8897/docs                    ║"
-echo "║  🔧 健康检查: http://localhost:8897/health                  ║"
-echo "╠══════════════════════════════════════════════════════════════╣"
-echo "║  服务进程:                                                   ║"
-[ -n "$REDIS_PID" ] && echo "║    • Redis      (PID: $REDIS_PID)" || echo "║    • Redis      (已存在)"
-echo "║    • Backend    (PID: $BACKEND_PID)"
-[ -n "$WORKER_PID" ] && echo "║    • Worker     (PID: $WORKER_PID)" || echo "║    • Worker     (已存在)"
-echo "║    • Frontend   (PID: $FRONTEND_PID)"
-echo "╠══════════════════════════════════════════════════════════════╣"
-echo "║  按 Ctrl+C 停止所有服务                                      ║"
-echo "╚══════════════════════════════════════════════════════════════╝"
-echo ""
+cmd_start() {
+    log "启动 AILab 所有服务..."
+    echo ""
+    
+    # 激活 conda
+    activate_conda
+    
+    # 启动 Redis
+    start_redis || exit 1
+    echo ""
+    
+    # 启动后端
+    start_backend || exit 1
+    echo ""
+    
+    # 启动 Worker
+    start_worker
+    echo ""
+    
+    # 启动前端
+    start_frontend
+    echo ""
+    
+    # 显示状态
+    cmd_status
+}
 
-# 保持脚本运行，等待用户中断
-wait $FRONTEND_PID
+cmd_stop() {
+    log "停止 AILab 所有服务..."
+    echo ""
+    
+    stop_process "前端" "$PID_DIR/frontend.pid"
+    stop_process "ARQ Worker" "$PID_DIR/worker.pid"
+    stop_process "后端" "$PID_DIR/backend.pid"
+    
+    # Redis 不停止（可能是系统服务）
+    if [ -f "$PID_DIR/redis.pid" ]; then
+        if pid=$(is_process_running "$PID_DIR/redis.pid"); then
+            info "停止 Redis (PID: $pid)..."
+            kill "$pid" 2>/dev/null || true
+            rm -f "$PID_DIR/redis.pid"
+            log "Redis 已停止"
+        fi
+    fi
+    
+    echo ""
+    log "所有服务已停止"
+}
+
+cmd_restart() {
+    log "重启 AILab 所有服务..."
+    echo ""
+    cmd_stop
+    echo ""
+    sleep 1
+    cmd_start
+}
+
+cmd_status() {
+    log "AILab 服务状态:"
+    echo ""
+    
+    # Redis
+    if redis-cli ping &>/dev/null; then
+        echo -e "  Redis: ${GREEN}运行中${NC} ${GREEN}✓${NC}"
+    else
+        echo -e "  Redis: ${RED}已停止${NC}"
+    fi
+    
+    # 后端
+    check_status "后端 API" "$PID_DIR/backend.pid" "8897"
+    
+    # Worker
+    check_status "ARQ Worker" "$PID_DIR/worker.pid" ""
+    
+    # 前端
+    check_status "前端" "$PID_DIR/frontend.pid" "5173"
+    
+    echo ""
+    
+    # 访问地址
+    if curl -s http://localhost:5173 >/dev/null 2>&1; then
+        echo -e "  📱 前端界面: ${CYAN}http://localhost:5173${NC}"
+    fi
+    if curl -s http://localhost:8897/health >/dev/null 2>&1; then
+        echo -e "  🔌 后端 API: ${CYAN}http://localhost:8897${NC}"
+        echo -e "  📖 API 文档: ${CYAN}http://localhost:8897/docs${NC}"
+    fi
+    
+    echo ""
+}
+
+cmd_logs() {
+    local service="${1:-all}"
+    
+    case "$service" in
+        backend)
+            tail -f "$LOG_DIR/backend.log"
+            ;;
+        frontend)
+            tail -f "$LOG_DIR/frontend.log"
+            ;;
+        worker)
+            tail -f "$LOG_DIR/worker.log"
+            ;;
+        redis)
+            tail -f "$LOG_DIR/redis.log"
+            ;;
+        all)
+            echo -e "${CYAN}查看所有日志 (Ctrl+C 退出)${NC}"
+            echo -e "${CYAN}========================================${NC}"
+            echo ""
+            tail -f "$LOG_DIR/backend.log" "$LOG_DIR/frontend.log" "$LOG_DIR/worker.log" 2>/dev/null
+            ;;
+        *)
+            error "未知服务: $service"
+            echo "可用服务: backend, frontend, worker, redis, all"
+            exit 1
+            ;;
+    esac
+}
+
+cmd_clean() {
+    log "清理临时文件..."
+    
+    # 清理僵死的 PID 文件
+    for pid_file in "$PID_DIR"/*.pid; do
+        if [ -f "$pid_file" ]; then
+            local pid=$(cat "$pid_file")
+            if ! kill -0 "$pid" 2>/dev/null; then
+                rm -f "$pid_file"
+                info "清理无效 PID 文件: $pid_file"
+            fi
+        fi
+    done
+    
+    # 清理旧日志（保留最近 7 天）
+    if command -v find >/dev/null 2>&1; then
+        find "$LOG_DIR" -name "*.log" -mtime +7 -delete 2>/dev/null || true
+    fi
+    
+    log "清理完成"
+}
+
+show_usage() {
+    echo ""
+    echo "╔══════════════════════════════════════════════════════════════╗"
+    echo "║              🚀 AILab 服务管理脚本                          ║"
+    echo "╠══════════════════════════════════════════════════════════════╣"
+    echo "║                                                              ║"
+    echo "║  用法: ./start.sh <命令>                                     ║"
+    echo "║                                                              ║"
+    echo "║  命令:                                                       ║"
+    echo "║    start       启动所有服务（默认）                          ║"
+    echo "║    stop        停止所有服务                                  ║"
+    echo "║    restart     重启所有服务                                  ║"
+    echo "║    status      查看服务状态                                  ║"
+    echo "║    logs [服务]  查看日志 (backend|frontend|worker|redis|all) ║"
+    echo "║    clean       清理临时文件                                  ║"
+    echo "║    help        显示此帮助信息                                ║"
+    echo "║                                                              ║"
+    echo "║  示例:                                                       ║"
+    echo "║    ./start.sh                  # 启动所有服务                ║"
+    echo "║    ./start.sh start            # 启动所有服务                ║"
+    echo "║    ./start.sh stop             # 停止所有服务                ║"
+    echo "║    ./start.sh restart          # 重启所有服务                ║"
+    echo "║    ./start.sh status           # 查看服务状态                ║"
+    echo "║    ./start.sh logs backend     # 查看后端日志                ║"
+    echo "║    ./start.sh logs all         # 查看所有日志                ║"
+    echo "║    ./start.sh clean            # 清理临时文件                ║"
+    echo "║                                                              ║"
+    echo "╚══════════════════════════════════════════════════════════════╝"
+    echo ""
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 主程序
+# ─────────────────────────────────────────────────────────────────────────────
+
+COMMAND="${1:-start}"
+
+case "$COMMAND" in
+    start)
+        cmd_start
+        ;;
+    stop)
+        cmd_stop
+        ;;
+    restart)
+        cmd_restart
+        ;;
+    status)
+        cmd_status
+        ;;
+    logs)
+        cmd_logs "$2"
+        ;;
+    clean)
+        cmd_clean
+        ;;
+    help|--help|-h)
+        show_usage
+        ;;
+    *)
+        error "未知命令: $COMMAND"
+        show_usage
+        exit 1
+        ;;
+esac

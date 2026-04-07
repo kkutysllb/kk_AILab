@@ -3,7 +3,7 @@
  * 步骤：基本信息 -> 数据集 -> 数据预处理 -> 代码 -> 参数 -> 确认运行
  */
 
-import React, { useState } from 'react'
+import React, { useState, useRef } from 'react'
 import { Modal, Steps, Button, Space, Upload, Select, Input, Card, Table, Tag, ConfigProvider, Spin, message } from 'antd'
 import { InboxOutlined } from '@ant-design/icons'
 import Editor, { loader } from '@monaco-editor/react'
@@ -108,6 +108,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
   const [currentStep, setCurrentStep] = useState(0)
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const pollAbortRef = useRef(false) // 轮询中断标志
 
   const [config, setConfig] = useState<ExperimentConfig>({
     name: '',
@@ -132,6 +133,13 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
   const updateConfig = (key: string, value: any) => {
     setConfig(prev => ({ ...prev, [key]: value }))
   }
+
+  // 组件可见时重置轮询中断标志
+  React.useEffect(() => {
+    if (visible) {
+      pollAbortRef.current = false
+    }
+  }, [visible])
 
   // 处理文件上传
   const handleFileUpload = async (file: File) => {
@@ -227,6 +235,8 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
         // 等待实验完成（最多5分钟）
         let completed = false
         for (let i = 0; i < 60; i++) {
+          // 检查是否被中断
+          if (pollAbortRef.current) break
           await new Promise(r => setTimeout(r, 5000)) // 每5秒检查一次
           completed = await checkStatus()
           if (completed) break
@@ -256,6 +266,7 @@ const CustomExperimentWizard: React.FC<CustomExperimentWizardProps> = ({
 
   // 关闭并重置
   const handleClose = () => {
+    pollAbortRef.current = true // 中断轮询
     setCurrentStep(0)
     setConfig({
       name: '',
