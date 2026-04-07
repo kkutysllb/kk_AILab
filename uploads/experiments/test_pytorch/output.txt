@@ -1,0 +1,6 @@
+Model parameters: 101770
+Device: mps
+Device info: {'type': 'mps', 'cuda_available': False, 'cuda_device_count': 0, 'mps_available': True}
+Model parameters: 101770
+Device: mps
+Device info: {'type': 'mps', 'cuda_available': False, 'cuda_device_count': 0, 'mps_available': True}

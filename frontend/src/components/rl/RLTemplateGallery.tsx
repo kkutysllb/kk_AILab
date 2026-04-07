@@ -108,7 +108,7 @@ const RLTemplateGallery: React.FC<RLTemplateGalleryProps> = ({ onRefresh }) => {
   const handleRun = async (_templateId: string, _results: any) => {
     try {
       msg.success('实验运行成功')
-      onRefresh?.()
+      await onRefresh?.()
     } catch (error: any) {
       msg.error(error.response?.data?.detail || '运行失败')
     }
@@ -119,7 +119,7 @@ const RLTemplateGallery: React.FC<RLTemplateGalleryProps> = ({ onRefresh }) => {
     try {
       await rlTemplateApi.runTemplate(template.id)
       msg.success('实验运行成功')
-      onRefresh?.()
+      await onRefresh?.()
       setDetailModalVisible(false)
     } catch (error: any) {
       msg.error(error.response?.data?.detail || '运行失败')

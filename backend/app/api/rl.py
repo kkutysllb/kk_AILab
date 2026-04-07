@@ -6,6 +6,8 @@ from app.models.db import Experiment, KnowledgeArticle
 from app.core.auth import get_current_user
 from app.core.response import success_response
 from app.services.rl_runner import (
+    _to_native,
+    run_multi_armed_bandit,
     run_multi_armed_bandit,
     run_policy_iteration,
     run_value_iteration,
@@ -27,7 +29,7 @@ from app.services.rl_runner import (
 )
 from app.config.rl_templates import load_rl_templates
 from app.services.llm_service import LLMService
-import datetime
+from datetime import datetime, timezone
 import json
 
 router = APIRouter(tags=["rl"])
@@ -311,11 +313,17 @@ async def run_template(
         params = params or template.get("defaultParams", {})
         result = algo_func(params)
 
+        # 先转换 result 为原生 Python 类型，再保存到数据库
+        result_native = _to_native(result)
+
         # 更新实验状态
         exp.status = "done"
-        exp.completed_at = datetime.utcnow()
-        exp.metrics = result.get("metrics")
-        exp.config["result"] = result
+        exp.completed_at = datetime.now(timezone.utc)
+        exp.metrics = result_native.get("metrics")
+        # 重新构建 config，确保 result 被正确保存
+        exp_config = dict(exp.config or {}) if exp.config else {}
+        exp_config["result"] = result_native
+        exp.config = exp_config
         db.commit()
         db.refresh(exp)
 
@@ -323,8 +331,8 @@ async def run_template(
             "id": exp.id,
             "name": exp.name,
             "status": exp.status,
-            "metrics": exp.metrics,
-            "result": result,
+            "metrics": result_native.get("metrics"),
+            "result": result_native,
             "created_at": exp.created_at.isoformat() if exp.created_at else None,
             "completed_at": exp.completed_at.isoformat() if exp.completed_at else None,
         })
@@ -357,8 +365,8 @@ async def get_experiment_result(
         "id": exp.id,
         "name": exp.name,
         "status": exp.status,
-        "metrics": exp.metrics,
-        "result": result,
+        "metrics": _to_native(exp.metrics) if exp.metrics else None,
+        "result": _to_native(result) if result else None,
         "created_at": exp.created_at.isoformat() if exp.created_at else None,
         "completed_at": exp.completed_at.isoformat() if exp.completed_at else None,
     })

@@ -9,6 +9,21 @@ from typing import Dict, Any, Optional
 import time
 
 
+def _to_native(obj):
+    """递归将 numpy 类型转换为 Python 原生类型"""
+    if isinstance(obj, np.integer):
+        return int(obj)
+    elif isinstance(obj, np.floating):
+        return float(obj)
+    elif isinstance(obj, np.ndarray):
+        return _to_native(obj.tolist())
+    elif isinstance(obj, dict):
+        return {k: _to_native(v) for k, v in obj.items()}
+    elif isinstance(obj, (list, tuple)):
+        return [_to_native(x) for x in obj]
+    return obj
+
+
 def _get_device() -> str:
     """获取设备：CUDA > MPS > CPU"""
     import torch

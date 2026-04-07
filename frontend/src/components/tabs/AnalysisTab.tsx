@@ -11,7 +11,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { Experiment, ExperimentRunResult } from '../../types'
 import { moduleApi, API_BASE_URL } from '../../api'
-import RLAnimationPlayer from './rl/RLAnimationPlayer'
+import RLAnimationPlayer from '../rl/RLAnimationPlayer'
 
 interface AnalysisTabProps {
   module: string
@@ -267,6 +267,11 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
                           key={idx}
                           title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>
                             {vis.type === 'training_history' ? '训练曲线' :
+                             vis.type === 'training_curve' ? '训练曲线' :
+                             vis.type === 'loss_curve' ? '损失曲线' :
+                             vis.type === 'policy_heatmap' ? '策略热力图' :
+                             vis.type === 'q_table' ? 'Q 表' :
+                             vis.type === 'animation' ? '动画' :
                              vis.type === 'confusion_matrix' ? '混淆矩阵' :
                              vis.type === 'roc_curve' ? 'ROC曲线' :
                              '模型可视化'}
@@ -276,7 +281,7 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
                           <VisualizationChart vis={vis} />
                         </Card>
                       ))
-                    : <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>模型可视化</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+                    : <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>{expResult.visualization.type === 'training_curve' ? '训练曲线' : expResult.visualization.type === 'loss_curve' ? '损失曲线' : expResult.visualization.type === 'policy_heatmap' ? '策略热力图' : expResult.visualization.type === 'q_table' ? 'Q 表' : expResult.visualization.type === 'animation' ? '动画' : '模型可视化'}</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
                         <VisualizationChart vis={expResult.visualization} />
                       </Card>
                   }
@@ -332,13 +337,6 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
                       </div>
                     ))}
                   </div>
-                </Card>
-              )}
-
-              {/* 动画播放器 */}
-              {expResult?.visualization?.type === 'animation' && expResult?.visualization?.frames && (
-                <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>动画</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
-                  <RLAnimationPlayer frames={expResult.visualization.frames} title={expResult.visualization.title} />
                 </Card>
               )}
 
@@ -553,6 +551,123 @@ function VisualizationChart({ vis }: { vis: any }) {
       ],
     }
     return <ReactECharts option={option} style={{ height: 300 }} />
+  }
+  // RL 训练曲线（多臂老虎机等）
+  if (vis.type === 'training_curve') {
+    const rewards = vis.data?.rewards || []
+    const smoothed = vis.data?.smoothed || []
+    const cumulative = vis.data?.cumulative || []
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis' },
+      legend: { data: ['奖励', '滑动平均', '累积奖励'], textStyle: { color: '#9ca3af' }, bottom: 0 },
+      grid: { left: 50, right: 20, top: 20, bottom: 50 },
+      xAxis: { type: 'category', name: 'Episode', nameTextStyle: { color: '#9ca3af' }, data: rewards.map((_: any, i: number) => String(i)), axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } } },
+      yAxis: [
+        { type: 'value', name: '奖励', nameTextStyle: { color: '#9ca3af' }, axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } }, splitLine: { lineStyle: { color: '#374151', type: 'dashed' } } },
+      ],
+      series: [
+        { name: '奖励', type: 'line', data: rewards, smooth: true, lineStyle: { color: '#60a5fa', width: 1, opacity: 0.5 }, itemStyle: { color: '#60a5fa' }, symbol: 'none' },
+        { name: '滑动平均', type: 'line', data: smoothed, smooth: true, lineStyle: { color: '#f97316', width: 2 }, itemStyle: { color: '#f97316' }, symbol: 'none' },
+        { name: '累积奖励', type: 'line', data: cumulative, smooth: true, lineStyle: { color: '#34d399', width: 2 }, itemStyle: { color: '#34d399' }, symbol: 'none', yAxisIndex: 0 },
+      ],
+    }
+    return <ReactECharts option={option} style={{ height: 300 }} />
+  }
+  // RL 策略热力图（策略迭代、价值迭代等）
+  if (vis.type === 'policy_heatmap') {
+    const vGrid = vis.data?.v_grid || []
+    const policyGrid = vis.data?.policy_grid || []
+    const gridSize = vis.data?.grid_size || 4
+    const actionLabels = ['← 左', '↓ 下', '→ 右', '↑ 上'] // 左、下、右、上
+
+    // 价值网格热力图
+    const vData: [number, number, number][] = []
+    vGrid.forEach((row: number[], i: number) => {
+      row.forEach((val: number, j: number) => {
+        vData.push([j, gridSize - 1 - i, val])
+      })
+    })
+    const maxV = Math.max(...vData.map(d => d[2]), 1)
+    const minV = Math.min(...vData.map(d => d[2]), 0)
+
+    // 策略网格热力图（用动作编号映射颜色）
+    const pData: [number, number, number][] = []
+    policyGrid.forEach((row: number[], i: number) => {
+      row.forEach((action: number, j: number) => {
+        pData.push([j, gridSize - 1 - i, action])
+      })
+    })
+
+    const vOption = {
+      backgroundColor: 'transparent',
+      title: { text: '价值函数 V(s)', textStyle: { color: '#9ca3af', fontSize: 14 }, left: 'center', top: 5 },
+      tooltip: { formatter: (p: any) => `状态 (${p.data[0]}, ${p.data[1]})<br/>V = ${p.data[2].toFixed(4)}` },
+      grid: { left: 50, right: 20, top: 40, bottom: 30 },
+      xAxis: { type: 'category', data: Array.from({ length: gridSize }, (_, i) => String(i)), axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } } },
+      yAxis: { type: 'category', data: Array.from({ length: gridSize }, (_, i) => String(gridSize - 1 - i)), axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } } },
+      visualMap: { min: minV, max: maxV, calculable: false, show: false, inRange: { color: ['#1e3a5f', '#3b82f6', '#60a5fa', '#34d399', '#f59e0b', '#ef4444'] } },
+      series: [{ type: 'heatmap', data: vData, label: { show: true, formatter: (p: any) => p.data[2].toFixed(2), color: '#fff', fontSize: 11 }, emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0, 0, 0, 0.5)' } } }],
+    }
+
+    const pOption = {
+      backgroundColor: 'transparent',
+      title: { text: '策略 π(a|s)', textStyle: { color: '#9ca3af', fontSize: 14 }, left: 'center', top: 5 },
+      tooltip: { formatter: (p: any) => `状态 (${p.data[0]}, ${p.data[1]})<br/>动作: ${actionLabels[p.data[2]] || p.data[2]}` },
+      grid: { left: 50, right: 20, top: 40, bottom: 30 },
+      xAxis: { type: 'category', data: Array.from({ length: gridSize }, (_, i) => String(i)), axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } } },
+      yAxis: { type: 'category', data: Array.from({ length: gridSize }, (_, i) => String(gridSize - 1 - i)), axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } } },
+      visualMap: { min: 0, max: 3, calculable: false, show: false, inRange: { color: ['#60a5fa', '#34d399', '#f97316', '#ef4444'] } },
+      series: [{ type: 'heatmap', data: pData, label: { show: true, formatter: (p: any) => ['←', '↓', '→', '↑'][p.data[2]] || '?', color: '#fff', fontSize: 12, fontWeight: 'bold' }, emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0, 0, 0, 0.5)' } } }],
+    }
+
+    return (
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <ReactECharts option={vOption} style={{ height: 280 }} />
+        <ReactECharts option={pOption} style={{ height: 280 }} />
+      </div>
+    )
+  }
+  // RL Q表可视化
+  if (vis.type === 'q_table') {
+    const qTable = vis.data?.q_table || []
+    const stateLabels = vis.data?.state_labels || qTable.map((_: any, i: number) => `s${i}`)
+    const actionLabels = vis.data?.action_labels || ['左', '右']
+    if (qTable.length === 0) {
+      return <div style={{ color: '#9ca3af' }}>暂无 Q 表数据</div>
+    }
+    const option = {
+      backgroundColor: 'transparent',
+      title: { text: 'Q 值表', textStyle: { color: '#9ca3af', fontSize: 14 }, left: 'center', top: 5 },
+      tooltip: { formatter: (p: any) => `状态 ${stateLabels[p.data[0]]}<br/>动作 ${actionLabels[p.data[1]]}<br/>Q值: ${p.data[2].toFixed(4)}` },
+      legend: { data: actionLabels, textStyle: { color: '#9ca3af' }, bottom: 0 },
+      grid: { left: 60, right: 20, top: 40, bottom: actionLabels.length > 2 ? 60 : 40 },
+      xAxis: { type: 'category', data: stateLabels, axisLabel: { color: '#9ca3af', rotate: 30 }, axisLine: { lineStyle: { color: '#4b5563' } }, name: '状态', nameTextStyle: { color: '#9ca3af' } },
+      yAxis: { type: 'category', data: actionLabels, axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } }, name: '动作', nameTextStyle: { color: '#9ca3af' } },
+      visualMap: { min: Math.min(...qTable.flat()), max: Math.max(...qTable.flat()), calculable: false, show: false, inRange: { color: ['#ef4444', '#f97316', '#f59e0b', '#34d399', '#60a5fa'] } },
+      series: [{ type: 'heatmap', data: qTable.map((row: number[], i: number) => row.map((q: number, j: number) => [j, i, q])).flat(), label: { show: true, formatter: (p: any) => p.data[2].toFixed(1), color: '#fff', fontSize: 10 }, emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0, 0, 0, 0.5)' } } }],
+    }
+    return <ReactECharts option={option} style={{ height: Math.max(250, qTable.length * 40) }} />
+  }
+  // RL 损失曲线（PPO、DDPG、TD3、SAC 等）
+  if (vis.type === 'loss_curve') {
+    const losses = vis.data?.losses || []
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis' },
+      legend: { data: ['Loss'], textStyle: { color: '#9ca3af' }, bottom: 0 },
+      grid: { left: 50, right: 20, top: 20, bottom: 50 },
+      xAxis: { type: 'category', name: 'Step', nameTextStyle: { color: '#9ca3af' }, data: losses.map((_: any, i: number) => String(i)), axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } } },
+      yAxis: { type: 'value', name: 'Loss', nameTextStyle: { color: '#9ca3af' }, axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } }, splitLine: { lineStyle: { color: '#374151', type: 'dashed' } } },
+      series: [{ name: 'Loss', type: 'line', data: losses, smooth: true, lineStyle: { color: '#ef4444', width: 2 }, itemStyle: { color: '#ef4444' }, symbol: 'none' }],
+    }
+    return <ReactECharts option={option} style={{ height: 300 }} />
+  }
+  // RL 动画（CartPole、MountainCar、LunarLander 等）
+  if (vis.type === 'animation') {
+    return (
+      <RLAnimationPlayer frames={vis.frames} title={vis.title} />
+    )
   }
   if (vis.type === 'roc_curve') {
     const fpr = vis.fpr || []
