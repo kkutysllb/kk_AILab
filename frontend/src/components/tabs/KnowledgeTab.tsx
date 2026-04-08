@@ -12,7 +12,7 @@ import { Tree, Empty, Button, Input, Spin, Tooltip, message, Tag } from 'antd'
 import {
   SendOutlined, PlusCircleOutlined, LoadingOutlined,
   BookOutlined, MessageOutlined, UserOutlined, RobotOutlined,
-  MenuFoldOutlined, MenuUnfoldOutlined,
+  MenuFoldOutlined, MenuUnfoldOutlined, TeamOutlined,
 } from '@ant-design/icons'
 import type { TreeDataNode } from 'antd'
 import ReactMarkdown from 'react-markdown'
@@ -47,6 +47,43 @@ function remarkAlgorithmAsCode() {
   }
 }
 
+// ── Markdown 去除格式工具函数 ──────────────────────────────────
+function stripMarkdown(md: string): string {
+  return md
+    // 代码块
+    .replace(/```[\s\S]*?```/g, (m) => m.replace(/```\w*\n?/g, '').trim())
+    // 行内代码
+    .replace(/`([^`]+)`/g, '$1')
+    // 图片
+    .replace(/!?\[([^\]]*)\]\([^)]+\)/g, '$1')
+    // 链接
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    // 标题标记
+    .replace(/^#{1,6}\s+/gm, '')
+    // 粗体/斜体
+    .replace(/(\*\*|__)(.*?)\1/g, '$2')
+    .replace(/(\*|_)(.*?)\1/g, '$2')
+    // 删除线
+    .replace(/~~(.*?)~~/g, '$1')
+    // 引用块
+    .replace(/^>\s?/gm, '')
+    // 无序列表标记
+    .replace(/^[\s]*[-*+]\s+/gm, '')
+    // 有序列表标记
+    .replace(/^[\s]*\d+\.\s+/gm, '')
+    // 水平线
+    .replace(/^---+$/gm, '')
+    // HTML 标签
+    .replace(/<[^>]+>/g, '')
+    // LaTeX 块 $$...$$
+    .replace(/\$\$[\s\S]*?\$\$/g, (m) => m.replace(/\$\$/g, '').trim())
+    // LaTeX 行内 $...$
+    .replace(/\$([^$]+)\$/g, '$1')
+    // 多余空行合并
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 // ── 类型 ─────────────────────────────────────────────────────────────────────
 
 interface ChatMessage {
@@ -59,6 +96,7 @@ interface KnowledgeTabProps {
   module: string
   color: string
   articles: KnowledgeArticle[]
+  onEnterClassroom?: (article: KnowledgeArticle) => void
 }
 
 // ── 工具函数 ──────────────────────────────────────────────────────────────────
@@ -242,7 +280,7 @@ function MD({ content }: { content: string }) {
 
 // ── 主组件 ────────────────────────────────────────────────────────────────────
 
-export default function KnowledgeTab({ color, articles }: KnowledgeTabProps) {
+export default function KnowledgeTab({ color, articles, onEnterClassroom }: KnowledgeTabProps) {
   const [selectedArticleId, setSelectedArticleId] = useState<number | null>(null)
   const [articleContent, setArticleContent] = useState('')
   const [loadingArticle, setLoadingArticle] = useState(false)
@@ -480,6 +518,48 @@ export default function KnowledgeTab({ color, articles }: KnowledgeTabProps) {
               <MD content={articleContent} />
             )}
           </div>
+
+          {/* 多智能体课堂入口 */}
+          {selectedArticle && onEnterClassroom && (
+            <div style={{
+              background: 'linear-gradient(135deg, #1f2937 0%, #111827 100%)',
+              border: `1px solid ${color}40`,
+              borderRadius: 8, padding: '16px 20px', marginBottom: 12,
+              display: 'flex', alignItems: 'center', gap: 12,
+            }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ color: '#f9fafb', fontWeight: 600, fontSize: 15, marginBottom: 4 }}>
+                  多智能体互动课堂
+                </div>
+                <div style={{ color: '#9ca3af', fontSize: 13 }}>
+                  AI教师 + AI助教 + AI同学，多智能体互动授课，支持语音、白板、测验
+                </div>
+              </div>
+              <Button
+                type="primary"
+                size="large"
+                icon={<TeamOutlined />}
+                onClick={() => {
+                  // 构造知识点提示词并传给 OpenMAIC
+                  const plainContent = stripMarkdown(articleContent)
+                  // 限制内容长度，避免 URL 过长（约 4000 字符安全阈值）
+                  const maxContentLen = 3000
+                  const truncated = plainContent.length > maxContentLen
+                    ? plainContent.slice(0, maxContentLen) + '...'
+                    : plainContent
+                  const topic = `请基于以下知识点为我授课：\n${selectedArticle.title}\n\n${truncated}`
+                  const encoded = btoa(unescape(encodeURIComponent(topic)))
+                    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+                  const openmaicUrl = `http://localhost:3742?topic=${encoded}`
+                  window.open(openmaicUrl, '_blank')
+                  message.success('已打开 OpenMAIC AI 课堂，知识点已填入')
+                }}
+                style={{ background: color, borderColor: color }}
+              >
+                进入课堂
+              </Button>
+            </div>
+          )}
 
           {/* Q&A 区域 */}
           <div style={{

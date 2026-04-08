@@ -56,3 +56,9 @@ frontend/dist-ssr/
 # 依赖
 node_modules/
 .worktrees/
+
+# PID files
+.pids/
+
+# data
+data/

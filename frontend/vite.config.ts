@@ -16,5 +16,11 @@ export default defineConfig({
   server: {
     host: '0.0.0.0', // WSL 需要监听所有接口
     port: 5173,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8897',
+        changeOrigin: true,
+      },
+    },
   },
 })

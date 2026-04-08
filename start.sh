@@ -84,22 +84,22 @@ start_backend() {
         warn "后端已在运行 (PID: $(cat "$PID_DIR/backend.pid"))"
         return 0
     fi
-    
+
     info "启动后端 API (port 8897)..."
     cd "$ROOT_DIR/backend"
-    
+
     # 检查端口是否被占用
     if lsof -Pi :8897 -sTCP:LISTEN -t >/dev/null 2>&1; then
         warn "端口 8897 已被占用，尝试关闭现有进程..."
         lsof -Pi :8897 -sTCP:LISTEN -t | xargs kill -9 2>/dev/null || true
         sleep 1
     fi
-    
+
     # 启动后端
     nohup uvicorn app.main:app --reload --port 8897 --host 0.0.0.0 >> "$LOG_DIR/backend.log" 2>&1 &
     local backend_pid=$!
     echo "$backend_pid" > "$PID_DIR/backend.pid"
-    
+
     # 等待后端就绪
     info "等待后端就绪..."
     for i in {1..30}; do
@@ -109,7 +109,7 @@ start_backend() {
         fi
         sleep 0.5
     done
-    
+
     error "后端启动失败，查看日志: tail -f $LOG_DIR/backend.log"
     return 1
 }
@@ -167,10 +167,58 @@ start_frontend() {
     warn "前端可能启动较慢，查看日志: tail -f $LOG_DIR/frontend.log"
 }
 
-# 停止进程
+# 启动 OpenMAIC
+start_openmaic() {
+    if is_process_running "$PID_DIR/openmaic.pid"; then
+        warn "OpenMAIC 已在运行 (PID: $(cat "$PID_DIR/openmaic.pid"))"
+        return 0
+    fi
+    
+    # 检查 OpenMAIC 目录是否存在
+    if [ ! -d "$ROOT_DIR/OpenMAIC" ]; then
+        warn "OpenMAIC 目录不存在，跳过启动"
+        return 0
+    fi
+    
+    # 检查 .env.local 是否配置
+    if [ ! -f "$ROOT_DIR/OpenMAIC/.env.local" ]; then
+        warn "OpenMAIC .env.local 未配置，请先配置 MiniMax API Key"
+        return 0
+    fi
+    
+    info "启动 OpenMAIC (port 3742)..."
+    cd "$ROOT_DIR/OpenMAIC"
+    
+    # 检查端口是否被占用
+    if lsof -Pi :3742 -sTCP:LISTEN -t >/dev/null 2>&1; then
+        warn "端口 3742 已被占用，尝试关闭现有进程..."
+        lsof -Pi :3742 -sTCP:LISTEN -t | xargs kill -9 2>/dev/null || true
+        sleep 1
+    fi
+    
+    # 启动 OpenMAIC (Next.js 开发模式)
+    nohup pnpm exec next dev -p 3742 >> "$LOG_DIR/openmaic.log" 2>&1 &
+    local openmaic_pid=$!
+    echo "$openmaic_pid" > "$PID_DIR/openmaic.pid"
+    
+    # 等待 OpenMAIC 就绪
+    info "等待 OpenMAIC 就绪..."
+    for i in {1..40}; do
+        if curl -s http://localhost:3742 >/dev/null 2>&1; then
+            log "OpenMAIC 已启动 (PID: $openmaic_pid)"
+            return 0
+        fi
+        sleep 0.5
+    done
+    
+    warn "OpenMAIC 可能启动较慢，查看日志: tail -f $LOG_DIR/openmaic.log"
+}
+
+# 停止进程（支持可选端口清理）
 stop_process() {
     local name="$1"
     local pid_file="$2"
+    local port="${3:-}"
     
     if pid=$(is_process_running "$pid_file"); then
         info "停止 $name (PID: $pid)..."
@@ -181,6 +229,10 @@ stop_process() {
             if ! kill -0 "$pid" 2>/dev/null; then
                 log "$name 已停止"
                 rm -f "$pid_file"
+                # 清理端口残留进程（pnpm/next 子进程可能不会被父进程 kill 链式终止）
+                if [ -n "$port" ]; then
+                    kill_port "$port" "$name"
+                fi
                 return 0
             fi
             sleep 0.5
@@ -190,9 +242,36 @@ stop_process() {
         warn "$name 未响应，强制终止..."
         kill -9 "$pid" 2>/dev/null || true
         rm -f "$pid_file"
+        # 清理端口残留进程
+        if [ -n "$port" ]; then
+            kill_port "$port" "$name"
+        fi
         log "$name 已强制停止"
     else
         log "$name 未运行"
+        # 即使 PID 文件不存在，也尝试清理端口残留
+        if [ -n "$port" ]; then
+            kill_port "$port" "$name"
+        fi
+    fi
+}
+
+# 清理占用指定端口的进程
+kill_port() {
+    local port="$1"
+    local name="$2"
+    local pids
+    pids=$(lsof -Pi :"$port" -sTCP:LISTEN -t 2>/dev/null || true)
+    if [ -n "$pids" ]; then
+        info "清理 $name 端口 $port 残留进程: $pids"
+        echo "$pids" | xargs kill -9 2>/dev/null || true
+        sleep 0.5
+        # 验证端口是否已释放
+        if lsof -Pi :"$port" -sTCP:LISTEN -t >/dev/null 2>&1; then
+            warn "端口 $port 仍有进程占用"
+        else
+            log "端口 $port 已释放"
+        fi
     fi
 }
 
@@ -245,6 +324,10 @@ cmd_start() {
     start_frontend
     echo ""
     
+    # 启动 OpenMAIC
+    start_openmaic
+    echo ""
+    
     # 显示状态
     cmd_status
 }
@@ -253,9 +336,10 @@ cmd_stop() {
     log "停止 AILab 所有服务..."
     echo ""
     
-    stop_process "前端" "$PID_DIR/frontend.pid"
+    stop_process "前端" "$PID_DIR/frontend.pid" "5173"
+    stop_process "OpenMAIC" "$PID_DIR/openmaic.pid" "3742"
     stop_process "ARQ Worker" "$PID_DIR/worker.pid"
-    stop_process "后端" "$PID_DIR/backend.pid"
+    stop_process "后端" "$PID_DIR/backend.pid" "8897"
     
     # Redis 不停止（可能是系统服务）
     if [ -f "$PID_DIR/redis.pid" ]; then
@@ -300,6 +384,9 @@ cmd_status() {
     # 前端
     check_status "前端" "$PID_DIR/frontend.pid" "5173"
     
+    # OpenMAIC
+    check_status "OpenMAIC" "$PID_DIR/openmaic.pid" "3742"
+    
     echo ""
     
     # 访问地址
@@ -309,6 +396,9 @@ cmd_status() {
     if curl -s http://localhost:8897/health >/dev/null 2>&1; then
         echo -e "  🔌 后端 API: ${CYAN}http://localhost:8897${NC}"
         echo -e "  📖 API 文档: ${CYAN}http://localhost:8897/docs${NC}"
+    fi
+    if curl -s http://localhost:3742 >/dev/null 2>&1; then
+        echo -e "  🎓 OpenMAIC: ${CYAN}http://localhost:3742${NC}"
     fi
     
     echo ""
@@ -330,15 +420,18 @@ cmd_logs() {
         redis)
             tail -f "$LOG_DIR/redis.log"
             ;;
+        openmaic)
+            tail -f "$LOG_DIR/openmaic.log"
+            ;;
         all)
             echo -e "${CYAN}查看所有日志 (Ctrl+C 退出)${NC}"
             echo -e "${CYAN}========================================${NC}"
             echo ""
-            tail -f "$LOG_DIR/backend.log" "$LOG_DIR/frontend.log" "$LOG_DIR/worker.log" 2>/dev/null
+            tail -f "$LOG_DIR/backend.log" "$LOG_DIR/frontend.log" "$LOG_DIR/worker.log" "$LOG_DIR/openmaic.log" 2>/dev/null
             ;;
         *)
             error "未知服务: $service"
-            echo "可用服务: backend, frontend, worker, redis, all"
+            echo "可用服务: backend, frontend, worker, redis, openmaic, all"
             exit 1
             ;;
     esac
@@ -379,7 +472,7 @@ show_usage() {
     echo "║    stop        停止所有服务                                  ║"
     echo "║    restart     重启所有服务                                  ║"
     echo "║    status      查看服务状态                                  ║"
-    echo "║    logs [服务]  查看日志 (backend|frontend|worker|redis|all) ║"
+    echo "║    logs [服务]  查看日志 (backend|frontend|worker|redis|openmaic|all) ║"
     echo "║    clean       清理临时文件                                  ║"
     echo "║    help        显示此帮助信息                                ║"
     echo "║                                                              ║"
@@ -390,6 +483,7 @@ show_usage() {
     echo "║    ./start.sh restart          # 重启所有服务                ║"
     echo "║    ./start.sh status           # 查看服务状态                ║"
     echo "║    ./start.sh logs backend     # 查看后端日志                ║"
+    echo "║    ./start.sh logs openmaic    # 查看 OpenMAIC 日志          ║"
     echo "║    ./start.sh logs all         # 查看所有日志                ║"
     echo "║    ./start.sh clean            # 清理临时文件                ║"
     echo "║                                                              ║"

@@ -17,6 +17,7 @@ import KnowledgeTab from './tabs/KnowledgeTab'
 import KnowledgeBaseTab from './tabs/KnowledgeBaseTab'
 import ExperimentsTab from './tabs/ExperimentsTab'
 import AnalysisTab from './tabs/AnalysisTab'
+import ClassroomView from './classroom/ClassroomView'
 
 interface ModulePageProps {
   module: string
@@ -30,6 +31,7 @@ export default function ModulePage({ module, color }: ModulePageProps) {
   const [knowledgeBaseArticles, setKnowledgeBaseArticles] = useState<KnowledgeArticle[]>([])
   const [experiments, setExperiments] = useState<Experiment[]>([])
   const [activeTab, setActiveTab] = useState('knowledge')
+  const [classroomArticle, setClassroomArticle] = useState<KnowledgeArticle | null>(null)
 
   useEffect(() => {
     loadData()
@@ -183,7 +185,19 @@ export default function ModulePage({ module, color }: ModulePageProps) {
                   <BookOutlined style={{ fontSize: 16 }} /> 知识点讲解
                 </span>
               ),
-              children: <KnowledgeTab module={module} color={color} articles={knowledge} />,
+              children: classroomArticle ? (
+                <ClassroomView
+                  article={classroomArticle}
+                  onExit={() => setClassroomArticle(null)}
+                />
+              ) : (
+                <KnowledgeTab
+                  module={module}
+                  color={color}
+                  articles={knowledge}
+                  onEnterClassroom={setClassroomArticle}
+                />
+              ),
             },
             {
               key: 'knowledgebase',
