@@ -812,9 +812,9 @@ function GenerationPreviewContent() {
   // Still loading session from sessionStorage
   if (!sessionLoaded) {
     return (
-      <div className="min-h-[100dvh] w-full bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center p-4">
-        <div className="text-center text-muted-foreground">
-          <div className="size-8 border-2 border-current border-t-transparent rounded-full animate-spin mx-auto" />
+      <div className="min-h-[100dvh] w-full bg-[#0a0e17] flex items-center justify-center p-4">
+        <div className="text-center text-cyan-400/80">
+          <div className="size-8 border-2 border-cyan-400/60 border-t-transparent rounded-full animate-spin mx-auto" />
         </div>
       </div>
     );
@@ -823,13 +823,13 @@ function GenerationPreviewContent() {
   // No session found
   if (!session) {
     return (
-      <div className="min-h-[100dvh] w-full bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center p-4">
-        <Card className="p-8 max-w-md w-full">
+      <div className="min-h-[100dvh] w-full bg-[#0a0e17] flex items-center justify-center p-4">
+        <Card className="p-8 max-w-md w-full bg-[#1f2937]/90 border-[#374151]/60 backdrop-blur-xl text-gray-100">
           <div className="text-center space-y-4">
-            <AlertCircle className="size-12 text-muted-foreground mx-auto" />
-            <h2 className="text-xl font-semibold">{t('generation.sessionNotFound')}</h2>
-            <p className="text-sm text-muted-foreground">{t('generation.sessionNotFoundDesc')}</p>
-            <Button onClick={() => router.push('/')} className="w-full">
+            <AlertCircle className="size-12 text-cyan-400/70 mx-auto" />
+            <h2 className="text-xl font-semibold text-gray-100">{t('generation.sessionNotFound')}</h2>
+            <p className="text-sm text-gray-400">{t('generation.sessionNotFoundDesc')}</p>
+            <Button onClick={() => router.push('/')} className="w-full bg-gradient-to-r from-cyan-500 to-purple-500 hover:from-cyan-400 hover:to-purple-400 text-white border-0">
               <ArrowLeft className="size-4 mr-2" />
               {t('generation.backToHome')}
             </Button>
@@ -845,15 +845,15 @@ function GenerationPreviewContent() {
       : ALL_STEPS[0];
 
   return (
-    <div className="min-h-[100dvh] w-full bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex flex-col items-center justify-center p-4 relative overflow-hidden text-center">
+    <div className="min-h-[100dvh] w-full bg-[#0a0e17] flex flex-col items-center justify-center p-4 relative overflow-hidden text-center">
       {/* Background Decor */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
         <div
-          className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl animate-pulse"
+          className="absolute top-0 left-1/4 w-96 h-96 bg-cyan-500/8 rounded-full blur-3xl animate-pulse"
           style={{ animationDuration: '4s' }}
         />
         <div
-          className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-pulse"
+          className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/8 rounded-full blur-3xl animate-pulse"
           style={{ animationDuration: '6s' }}
         />
       </div>
@@ -864,7 +864,7 @@ function GenerationPreviewContent() {
         animate={{ opacity: 1, y: 0 }}
         className="absolute top-4 left-4 z-20"
       >
-        <Button variant="ghost" size="sm" onClick={goBackToHome}>
+        <Button variant="ghost" size="sm" onClick={goBackToHome} className="text-gray-400 hover:text-gray-200 hover:bg-white/5">
           <ArrowLeft className="size-4 mr-2" />
           {t('generation.backToHome')}
         </Button>
@@ -877,7 +877,7 @@ function GenerationPreviewContent() {
           transition={{ duration: 0.5 }}
           className="w-full"
         >
-          <Card className="relative overflow-hidden border-muted/40 shadow-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl min-h-[400px] flex flex-col items-center justify-center p-8 md:p-12">
+          <Card className="relative overflow-hidden border-[#374151]/40 shadow-2xl shadow-cyan-500/5 bg-[#1f2937]/80 backdrop-blur-xl min-h-[400px] flex flex-col items-center justify-center p-8 md:p-12">
             {/* Progress Dots */}
             <div className="absolute top-6 left-0 right-0 flex justify-center gap-2">
               {activeSteps.map((step, idx) => (
@@ -886,10 +886,10 @@ function GenerationPreviewContent() {
                   className={cn(
                     'h-1.5 rounded-full transition-all duration-500',
                     idx < currentStepIndex
-                      ? 'w-1.5 bg-blue-500/30'
+                      ? 'w-1.5 bg-cyan-500/30'
                       : idx === currentStepIndex
-                        ? 'w-8 bg-blue-500'
-                        : 'w-1.5 bg-muted/50',
+                        ? 'w-8 bg-gradient-to-r from-cyan-400 to-purple-400'
+                        : 'w-1.5 bg-gray-600/50',
                   )}
                 />
               ))}
@@ -907,16 +907,16 @@ function GenerationPreviewContent() {
                       animate={{ scale: 1, opacity: 1 }}
                       className="size-32 rounded-full bg-red-500/10 flex items-center justify-center border-2 border-red-500/20"
                     >
-                      <AlertCircle className="size-16 text-red-500" />
+                      <AlertCircle className="size-16 text-red-400" />
                     </motion.div>
                   ) : isComplete ? (
                     <motion.div
                       key="complete"
                       initial={{ scale: 0.5, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
-                      className="size-32 rounded-full bg-green-500/10 flex items-center justify-center border-2 border-green-500/20"
+                      className="size-32 rounded-full bg-cyan-500/10 flex items-center justify-center border-2 border-cyan-400/20"
                     >
-                      <CheckCircle2 className="size-16 text-green-500" />
+                      <CheckCircle2 className="size-16 text-cyan-400" />
                     </motion.div>
                   ) : (
                     <motion.div
@@ -947,14 +947,14 @@ function GenerationPreviewContent() {
                     exit={{ opacity: 0, y: -10 }}
                     className="space-y-2"
                   >
-                    <h2 className="text-2xl font-bold tracking-tight">
+                    <h2 className="text-2xl font-bold tracking-tight text-gray-100">
                       {error
                         ? t('generation.generationFailed')
                         : isComplete
                           ? t('generation.generationComplete')
                           : t(activeStep.title)}
                     </h2>
-                    <p className="text-muted-foreground text-base">
+                    <p className="text-gray-400 text-base">
                       {error
                         ? error
                         : isComplete
@@ -1034,7 +1034,7 @@ function GenerationPreviewContent() {
                 animate={{ opacity: 1, y: 0 }}
                 className="w-full max-w-xs"
               >
-                <Button size="lg" variant="outline" className="w-full h-12" onClick={goBackToHome}>
+                <Button size="lg" variant="outline" className="w-full h-12 border-[#374151] text-gray-300 hover:bg-white/5 hover:text-gray-100" onClick={goBackToHome}>
                   {t('generation.goBackAndRetry')}
                 </Button>
               </motion.div>
@@ -1042,14 +1042,14 @@ function GenerationPreviewContent() {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="flex items-center gap-3 text-sm text-muted-foreground/50 font-medium uppercase tracking-widest"
+                className="flex items-center gap-3 text-sm text-gray-500 font-medium uppercase tracking-widest"
               >
-                <Sparkles className="size-3 animate-pulse" />
+                <Sparkles className="size-3 animate-pulse text-cyan-400/70" />
                 {t('generation.aiWorking')}
                 {generatedAgents.length > 0 && !showAgentReveal && (
                   <button
                     onClick={() => setShowAgentReveal(true)}
-                    className="ml-2 flex items-center gap-1.5 rounded-full border border-purple-300/30 bg-purple-500/10 px-3 py-1 text-xs font-medium normal-case tracking-normal text-purple-400 transition-colors hover:bg-purple-500/20 hover:text-purple-300"
+                    className="ml-2 flex items-center gap-1.5 rounded-full border border-purple-400/30 bg-purple-500/15 px-3 py-1 text-xs font-medium normal-case tracking-normal text-purple-300 transition-colors hover:bg-purple-500/25 hover:text-purple-200"
                   >
                     <Bot className="size-3" />
                     {t('generation.viewAgents')}
@@ -1079,10 +1079,10 @@ export default function GenerationPreviewPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[100dvh] w-full bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center">
+        <div className="min-h-[100dvh] w-full bg-[#0a0e17] flex items-center justify-center">
           <div className="animate-pulse space-y-4 text-center">
-            <div className="h-8 w-48 bg-muted rounded mx-auto" />
-            <div className="h-4 w-64 bg-muted rounded mx-auto" />
+            <div className="h-8 w-48 bg-[#1f2937] rounded mx-auto" />
+            <div className="h-4 w-64 bg-[#1f2937] rounded mx-auto" />
           </div>
         </div>
       }

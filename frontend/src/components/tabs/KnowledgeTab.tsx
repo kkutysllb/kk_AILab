@@ -96,7 +96,6 @@ interface KnowledgeTabProps {
   module: string
   color: string
   articles: KnowledgeArticle[]
-  onEnterClassroom?: (article: KnowledgeArticle) => void
 }
 
 // ── 工具函数 ──────────────────────────────────────────────────────────────────
@@ -280,7 +279,7 @@ function MD({ content }: { content: string }) {
 
 // ── 主组件 ────────────────────────────────────────────────────────────────────
 
-export default function KnowledgeTab({ color, articles, onEnterClassroom }: KnowledgeTabProps) {
+export default function KnowledgeTab({ color, articles }: KnowledgeTabProps) {
   const [selectedArticleId, setSelectedArticleId] = useState<number | null>(null)
   const [articleContent, setArticleContent] = useState('')
   const [loadingArticle, setLoadingArticle] = useState(false)
@@ -520,7 +519,7 @@ export default function KnowledgeTab({ color, articles, onEnterClassroom }: Know
           </div>
 
           {/* 多智能体课堂入口 */}
-          {selectedArticle && onEnterClassroom && (
+          {selectedArticle && (
             <div style={{
               background: 'linear-gradient(135deg, #1f2937 0%, #111827 100%)',
               border: `1px solid ${color}40`,

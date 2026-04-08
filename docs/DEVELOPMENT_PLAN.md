@@ -1,24 +1,24 @@
-# AILab 项目开发计划书
+# AILab 开发计划书
 
-> 版本: v1.2
-> 更新日期: 2026-03-28
-> 当前阶段: **Phase 2 进行中** → 知识点讲解功能已完成
+> 版本: v2.0
+> 更新日期: 2026-04-08
+> 当前阶段: **Phase 1-5 已完成，Phase 6 进行中**
 
 ---
 
-## 📋 项目概述
+## 项目概述
 
 **项目名称**: AILab - AI学习实验室
-**项目定位**: 集理论学习、交互实验、知识沉淀于一体的全栈 AI 教育平台
+**项目定位**: 集理论学习、交互实验、视频课堂、知识沉淀于一体的全栈 AI 教育平台
 **核心理念**:
 - 学练结合 - 知识点与实验无缝衔接
 - 交互式学习 - 参数可调、实时反馈、可视化呈现
-- 知识沉淀 - 实验自动总结为知识文档
 - AI 辅助 - LLM 作为学习助手贯穿全程
+- 视频课堂 - OpenMAIC 多智能体互动授课
 
 ---
 
-## 🏗️ 技术架构
+## 技术架构
 
 ### 整体架构
 
@@ -30,7 +30,7 @@
 │  │  · 知识点     │  · 知识点     │  · 知识点     │  · 知识点     │  │
 │  │  · 知识库     │  · 知识库     │  · 知识库     │  · 知识库     │  │
 │  │  · 交互实验   │  · 交互实验   │  · 交互实验   │  · 交互实验   │  │
-│  │  · 可视化     │  · 可视化     │  · 可视化     │  · 对话界面   │  │
+│  │  · 视频课堂   │  · 视频课堂   │  · 视频课堂   │  · 视频课堂   │  │
 │  └──────────────┴──────────────┴──────────────┴──────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -40,26 +40,14 @@
 │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐  │
 │  │   API 路由层     │  │   业务逻辑层     │  │   服务层         │  │
 │  │  · ML/DL/RL/LLM │  │  · 实验管理      │  │  · LLM Service  │  │
-│  │  · Notebooks    │  │  · 知识库管理    │  │  · 执行引擎      │  │
-│  │  · Files        │  │  · 结果分析      │  │  · 可视化服务    │  │
+│  │  · Knowledge    │  │  · 知识库管理    │  │  · 执行引擎      │  │
+│  │  · Notebooks    │  │  · 结果分析      │  │  · Gymnasium    │  │
 │  └─────────────────┘  └─────────────────┘  └─────────────────┘  │
 │  ┌─────────────────┐  ┌─────────────────┐                        │
 │  │   数据模型层     │  │   配置管理       │                        │
-│  │  · SQLAlchemy   │  │  · .env 全局    │                        │
-│  │  · SQLite/Postgre│  │  · 动态配置     │                        │
+│  │  · SQLAlchemy   │  │  · .env         │                        │
+│  │  · SQLite       │  │  · 模板配置      │                        │
 │  └─────────────────┘  └─────────────────┘                        │
-└─────────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                      实验与存储层                                 │
-│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐  │
-│  │  Jupyter Labs   │  │   Knowledge Base │  │   Results Store  │  │
-│  │  (labs/)        │  │   (knowledge/)   │  │   (data/results) │  │
-│  │  · 算法模板      │  │   · Markdown    │  │   · 模型文件     │  │
-│  │  · 数据处理      │  │   · 向量索引    │  │   · 图表         │  │
-│  │  · 训练脚本      │  │   · 元数据      │  │   · 日志         │  │
-│  └─────────────────┘  └─────────────────┘  └─────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -68,337 +56,107 @@
 | 层级 | 技术选型 | 版本 |
 |------|----------|------|
 | **后端框架** | FastAPI | 0.115.0 |
-| **前端框架** | React + Vite | 19.x |
+| **前端框架** | React + Vite | 19.x / 5.x |
 | **UI 组件** | Ant Design | 6.x |
-| **数据库** | SQLite → PostgreSQL | - |
+| **数据库** | SQLite | - |
 | **ORM** | SQLAlchemy | 2.0.35 |
 | **任务队列** | ARQ + Redis | 0.26.0 |
-| **向量数据库** | Chroma | 0.5.11 |
-| **认证** | JWT (python-jose) | 3.3.0 |
-| **状态管理** | Zustand | latest |
+| **向量数据库** | ChromaDB | 0.5.11 |
+| **RL 环境** | Gymnasium | 0.29.0 |
 | **LLM** | MiniMax API | M2.7 |
+| **视频课堂** | OpenMAIC (Next.js) | 16 |
 
 ---
 
-## 📊 开发路线图
+## 开发路线图
 
 ### Phase 1: 基础设施 ✅ **已完成**
 
-**时间**: 2026-03-25  
-**状态**: ✅ 已完成
-
-#### 后端完成项
+**完成日期**: 2026-03-26
 
 | 功能 | 状态 | 说明 |
 |------|------|------|
-| 数据库模型 | ✅ | User, Experiment, ExperimentConfig, ExperimentResult, KnowledgeArticle, KnowledgeVector, UserProgress, SystemConfig |
-| 用户认证 | ✅ | JWT Token, 注册/登录/获取用户信息/修改密码 API |
-| 任务队列 | ✅ | ARQ + Redis 配置，Worker 配置 |
-| 向量数据库 | ✅ | Chroma 集成，语义搜索功能 |
-| 实验执行引擎 | ✅ | 双模式执行（Python函数 + Jupyter Kernel） |
-| WebSocket | ✅ | 实时推送实验进度和日志 |
-| API规范 | ✅ | 统一响应格式，错误处理，错误码定义 |
+| 数据库模型 | ✅ | User, Experiment, ExperimentConfig, KnowledgeArticle |
+| 用户认证 | ✅ | JWT Token，单用户 Guest 模式 |
+| 任务队列 | ✅ | ARQ + Redis 配置 |
+| 向量数据库 | ✅ | ChromaDB 集成 |
+| WebSocket | ✅ | 实时推送实验进度 |
+| API 规范 | ✅ | 统一响应格式，错误处理 |
 
-#### 前端完成项
+### Phase 2: ML 模块 ✅ **已完成**
 
-| 功能 | 状态 | 说明 |
-|------|------|------|
-| 状态管理 | ✅ | Zustand + persist，用户认证状态持久化 |
-| 登录/注册 | ✅ | 完整的登录注册页面，表单验证 |
-| 4-Tab布局 | ✅ | 知识点讲解 / 知识库 / 交互实验 / 结果分析 |
-| Markdown阅读器 | ✅ | 语法高亮、数学公式、代码块 |
-| API客户端 | ✅ | 自动添加Token、统一错误处理 |
-| 路由保护 | ✅ | 未登录自动跳转登录页 |
-| 响应式布局优化 | ✅ | 全屏宽度利用，自适应网格系统 |
-| UI/UX优化 | ✅ | 字体层级、图标尺寸、间距协调 |
-
-#### 关键文件
-
-```
-backend/
-├── app/
-│   ├── api/
-│   │   ├── auth.py          # 认证API ✅
-│   │   └── websocket.py     # WebSocket路由 ✅
-│   ├── core/
-│   │   ├── auth.py          # JWT工具 ✅
-│   │   ├── response.py      # 统一响应格式 ✅
-│   │   └── websocket.py     # WebSocket管理器 ✅
-│   ├── models/
-│   │   └── db.py            # 扩展的数据库模型 ✅
-│   ├── services/
-│   │   └── vector_store.py  # Chroma服务 ✅
-│   └── tasks/
-│       ├── config.py        # ARQ配置 ✅
-│       ├── worker.py        # Worker设置 ✅
-│       └── experiments.py   # 实验执行任务 ✅
-
-frontend/
-├── src/
-│   ├── components/
-│   │   ├── tabs/
-│   │   │   ├── KnowledgeTab.tsx      # 知识点Tab ✅
-│   │   │   ├── KnowledgeBaseTab.tsx  # 知识库Tab ✅
-│   │   │   ├── ExperimentsTab.tsx    # 实验Tab ✅
-│   │   │   └── AnalysisTab.tsx       # 分析Tab ✅
-│   │   ├── MarkdownReader.tsx        # Markdown组件 ✅
-│   │   └── ModulePage.tsx            # 统一模块页面 ✅
-│   ├── pages/
-│   │   ├── Login.tsx                 # 登录/注册页面 ✅
-│   │   ├── Dashboard.tsx             # 系统地图页面 ✅
-│   │   ├── ml/index.tsx              # ML模块入口 ✅
-│   │   ├── dl/index.tsx              # DL模块入口 ✅
-│   │   ├── rl/index.tsx              # RL模块入口 ✅
-│   │   └── llm/index.tsx             # LLM模块入口 ✅
-│   ├── stores/
-│   │   ├── authStore.ts              # 认证状态 ✅
-│   │   └── index.ts                  # ✅
-│   ├── api/
-│   │   └── index.ts                  # API客户端 ✅
-│   ├── index.css                     # 全局样式（已优化布局）✅
-│   └── App.tsx                       # 路由保护 ✅
-```
-
-#### 前端架构优化 (2026-03-27)
-
-**布局系统重构**:
-- 移除固定宽度限制（1126px → 100%全屏）
-- 实现真正的响应式布局，充分利用屏幕空间
-- 统一的模块页面组件（ModulePage.tsx）
-- 4个Tab组件共享统一的布局逻辑
-
-**响应式网格系统**:
-```typescript
-// 实验列表和知识库卡片网格
-grid={{
-  gutter: [20, 20],
-  xs: 1,   // 手机：1列
-  sm: 2,   // 小屏：2列
-  md: 2,   // 中屏：2列
-  lg: 3,   // 大屏：3列
-  xl: 4,   // 超大屏：4列
-  xxl: 5,  // 超超大屏：5列
-}}
-```
-
-**视觉层级优化**:
-- 标题字体：24px (h2) / 16-17px (h3) / 15px (正文) / 12-13px (辅助)
-- 图标尺寸：Tab图标16px / 按钮图标15px / 装饰图标40px
-- 间距系统：容器24px / 卡片间距20px / 内边距24px
-- 按钮统一large尺寸（44px高度）
-
-**Flexbox布局**:
-- 所有容器使用`height: 100%`和`minHeight: 0`确保垂直空间充分利用
-- 固定元素（搜索栏、按钮）使用`flexShrink: 0`
-- 可滚动区域使用`flex: 1, overflow: auto`
-
----
-
-### Phase 2: ML模块完整版 🚧 **进行中**
-
-**时间**: 2026-03-27 ~ 进行中
-**状态**: 🚧 进行中
-**目标**: 完成知识库生成、知识点讲解、全局布局修复
-
-#### 2026-03-28 完成项
+**完成日期**: 2026-04-07
 
 | 功能 | 状态 | 说明 |
 |------|------|------|
-| 知识点讲解 Tab 完整实现 | ✅ | 左侧大纲树 + 右侧文档阅读 + AI Q&A |
-| 侧边栏收起/展开 | ✅ | 宽度动画过渡，竖排标题 |
-| SSE 流式 Q&A | ✅ | 后端 `/chat/stream`，前端原生 Fetch 接收 |
-| 追加内容到知识库 | ✅ | 后端 `/append/{article_id}`，手动点击图标保存 |
-| KaTeX 公式渲染优化 | ✅ | 块级公式背景/圆角/横向滚动，行内公式颜色修复 |
-| 全局 Tab 布局修复 | ✅ | 所有 Tab 用 calc(100vh-230px) 替代 height:100% 链路 |
-| 全模块修复覆盖 | ✅ | ML/DL/RL/LLM 四模块共用同一组 Tab 组件，一次修复全覆盖 |
+| 知识点讲解 | ✅ | 树导航 + Markdown 阅读 + AI Q&A |
+| 知识库 | ✅ | ChromaDB 向量搜索，标签筛选 |
+| 模板实验 | ✅ | 线性回归、决策树、SVM、K-Means 等 10+ 算法 |
+| 自定义实验 | ✅ | 5 步向导，Monaco Editor，异步执行 |
+| 数据预处理 | ✅ | 缺失值、异常值、特征缩放 |
+| 结果分析 | ✅ | 指标卡片、可视化图表、LLM AI 分析 |
+| SSE 流式输出 | ✅ | 实时流式对话 |
 
-#### 2026-03-27 完成项
+### Phase 3: DL 模块 ✅ **已完成**
+
+**完成日期**: 2026-04-07
 
 | 功能 | 状态 | 说明 |
 |------|------|------|
-| ML 知识文档生成 (12篇) | ✅ | 基础概念 6 篇 + 线性模型 3 篇 + 树模型 3 篇 |
-| 知识库 Tab 展示 | ✅ | 搜索、标签筛选、Modal 详情、代码复制 |
-| Knowledge API 后端 | ✅ | 生成/保存/批量/列表/详情端点 |
-| 前端布局全屏优化 | ✅ | #root 从 1126px 改为 100%，响应式网格 |
+| 神经网络模板 | ✅ | CNN (LeNet~ResNet), RNN/LSTM, Transformer |
+| DLTemplateGallery | ✅ | 模板画廊组件 |
+| DLCustomExperimentWizard | ✅ | PyTorch 自定义实验 |
+| 自适应设备选择 | ✅ | CUDA > MPS > CPU |
+| 训练可视化 | ✅ | Loss/Accuracy 曲线、混淆矩阵、ROC 曲线 |
+| dl-16~18 | ✅ | VAE、U-Net、Siamese Network |
 
-#### 布局关键技术方案
+### Phase 4: RL 模块 ✅ **已完成**
 
-Ant Design Tabs 不对 `.ant-tabs-tabpane` 设置高度，导致 `height: 100%` 链路断裂。
-**解决方案**：所有 Tab 组件根容器使用具体像素值：
+**完成日期**: 2026-04-07
 
-```tsx
-// FIXED_HEIGHT = nav(56) + 模块标题区(88) + tabbar(46) + 内容padding(40) = 230
-<div style={{ height: 'calc(100vh - 230px)', display: 'flex', flexDirection: 'column' }}>
-```
-
-右侧内容区使用单列 `overflow-y: auto` + `position: sticky` 实现固定标题/输入框，
-避免嵌套滚动容器带来的高度计算问题。
-
-#### 待完成
-
-- [ ] DL / RL / LLM 知识文档生成
-- [ ] 交互实验功能开发（线性回归可视化、决策树可视化等）
-- [ ] 实验结果分析功能完善
-
----
-
-### Phase 3: DL模块基础 ⏳ **待规划**
-
-**时间**: Week 5-6  
-**状态**: ⏳ 待开始  
-**目标**: 神经网络训练可视化
-
-#### 核心功能
-
-| 功能 | 描述 | 状态 |
+| 功能 | 状态 | 说明 |
 |------|------|------|
-| MNIST分类器 | 可调节层数、神经元、激活函数 | ⏳ |
-| 训练可视化 | 实时Loss/Accuracy曲线 | ⏳ |
-| 卷积可视化 | Feature Map展示 | ⏳ |
-| 模型对比 | 保存多版本，对比指标 | ⏳ |
+| 18 个算法模板 | ✅ | rl-01 ~ rl-18 |
+| 表格方法 | ✅ | Q-Learning, SARSA, 策略迭代, 价值迭代 |
+| 深度方法 | ✅ | DQN, Double DQN, Dueling DQN |
+| 策略方法 | ✅ | Policy Gradient, Actor-Critic, A3C, PPO, DDPG, TD3, SAC |
+| 经典环境 | ✅ | CartPole, Mountain Car, Lunar Lander |
+| 动画播放器 | ✅ | gymnasium[classic-control] 渲染 |
+| RLTemplateGallery | ✅ | 模板画廊组件 |
+| RLCustomExperimentWizard | ✅ | 自定义实验向导 |
 
-#### 技术挑战
+### Phase 5: LLM 模块 ✅ **已完成**
 
-- [ ] WebSocket实时数据推送
-- [ ] GPU资源监控
-- [ ] 训练过程动画
+**完成日期**: 2026-04-07
 
----
-
-### Phase 4: RL模块 ⏳ **待规划**
-
-**时间**: Week 7-8  
-**状态**: ⏳ 待开始  
-**目标**: 强化学习训练动画
-
-#### 核心功能
-
-| 功能 | 描述 | 状态 |
+| 功能 | 状态 | 说明 |
 |------|------|------|
-| CartPole | DQN训练，实时游戏画面 | ⏳ |
-| 奖励分析 | 奖励曲线，滑动平均 | ⏳ |
-| 策略可视化 | 状态-动作映射 | ⏳ |
+| 对话界面 | ✅ | ChatGPT 风格，SSE 流式 |
+| Prompt 工程文档 | ✅ | 上下文工程、少样本示例等 |
+| RAG 向量检索 | ✅ | ChromaDB 集成 |
+| API 端点 | ✅ | /llm/chat, /llm/config |
+| LLM 知识生成 | ✅ | knowledge_generator.py |
 
-#### 技术挑战
+### Phase 6: 系统集成 🚧 **进行中**
 
-- [ ] 游戏环境渲染（前端）
-- [ ] 训练过程录像/回放
-
----
-
-### Phase 5: LLM模块 ⏳ **待规划**
-
-**时间**: Week 9-10  
-**状态**: ⏳ 待开始  
-**目标**: 大模型应用平台
-
-#### 核心功能
-
-| 功能 | 描述 | 状态 |
-|------|------|------|
-| 对话系统 | 历史记录，参数调节 | ⏳ |
-| RAG系统 | 文档上传，向量检索 | ⏳ |
-| Prompt管理 | 模板库，A/B测试 | ⏳ |
-
-#### 技术挑战
-
-- [ ] 流式输出
-- [ ] 向量数据库集成
-- [ ] 文档分块与索引
-
----
-
-### Phase 6: 系统集成 ⏳ **待规划**
-
-**时间**: Week 11-12  
-**状态**: ⏳ 待开始  
 **目标**: 完善平台功能，提升体验
 
-| 功能 | 描述 | 状态 |
+| 功能 | 状态 | 说明 |
 |------|------|------|
-| LLM智能助手 | 全局AI助手，上下文感知 | ⏳ |
-| 实验推荐 | 基于学习进度推荐 | ⏳ |
-| 知识图谱 | 知识点关联可视化 | ⏳ |
-| 学习路径 | 课程规划，进度追踪 | ⏳ |
-| 社区功能 | 实验分享，讨论区 | ⏳ |
+| OpenMAIC 视频课堂 | ✅ | 多智能体互动课堂，知识点传入 |
+| 首页优化 | ✅ | 星空背景，系统地图卡片 |
+| 深色主题统一 | ✅ | 全局深色主题适配 |
+| WSL 跨系统支持 | ✅ | 后端支持 WSL 地址 |
+
+#### 待完成
+- [ ] 用户学习进度追踪
+- [ ] 实验推荐系统
+- [ ] 知识图谱可视化
+- [ ] 社区功能（实验分享）
 
 ---
 
-## 🔧 配置说明
-
-### 环境配置
-
-复制 `.env.example` 到 `.env` 并配置：
-
-```bash
-cp .env.example .env
-```
-
-关键配置项：
-
-| 配置项 | 说明 | 必填 |
-|--------|------|------|
-| `LLM_API_KEY` | MiniMax API Key | ✅ |
-| `LLM_MODEL` | 模型名称 | 默认: MiniMax-M2.7-highspeed |
-| `SECRET_KEY` | JWT密钥 | 生产环境必须修改 |
-| `REDIS_URL` | Redis连接地址 | 默认: localhost:6379 |
-
-### 启动命令（一键启动）
-
-使用统一的启动脚本：
-
-```bash
-./start.sh
-```
-
-这个脚本会自动：
-1. ✅ 检查并启动 Redis（如果未运行）
-2. ✅ 启动后端 API (port 8000)
-3. ✅ 启动 ARQ Worker（任务队列）
-4. ✅ 启动前端 (port 5173)
-5. ✅ 等待所有服务就绪后显示访问地址
-
-**脚本特性：**
-- 自动检测端口占用并释放
-- 服务启动顺序管理（先Redis → 后端 → Worker → 前端）
-- 优雅关闭（Ctrl+C 停止所有服务）
-- 彩色日志输出区分不同服务
-
-**访问地址：**
-- 📱 前端界面: http://localhost:5173
-- 🔌 后端 API: http://localhost:8000
-- 📖 API 文档: http://localhost:8000/docs
-- 🔧 健康检查: http://localhost:8000/health
-
-### 手动启动（如需单独调试）
-
-```bash
-# Redis
-redis-server
-
-# 后端 API
-cd backend && uvicorn app.main:app --reload --port 8000
-
-# ARQ Worker
-cd backend && arq app.tasks.worker.WorkerSettings
-
-# 前端
-cd frontend && npm run dev
-```
-
----
-
-## 📚 API 文档
-
-### 认证接口
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/auth/register` | 用户注册 |
-| POST | `/api/auth/login` | 用户登录 |
-| GET | `/api/auth/me` | 获取当前用户 |
-| PUT | `/api/auth/me` | 更新用户信息 |
-| POST | `/api/auth/change-password` | 修改密码 |
+## API 文档
 
 ### 模块通用接口
 
@@ -407,75 +165,184 @@ cd frontend && npm run dev
 | GET | `/api/{module}/overview` | 模块概览 |
 | GET | `/api/{module}/knowledge` | 知识文章列表 |
 | GET | `/api/{module}/experiments` | 实验列表 |
-| POST | `/api/{module}/experiments` | 创建实验 |
-| POST | `/api/{module}/experiments/{id}/run` | 运行实验 |
+| POST | `/api/{module}/run-template` | 运行模板实验 |
+
+### ML 专用接口
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/ml/custom-experiments` | 创建自定义实验 |
+| GET | `/ml/custom-experiments/{id}/status` | 轮询实验状态 |
+| POST | `/ml/upload/dataset-multi` | 多格式数据集上传 |
+| GET | `/ml/experiments/{id}/results` | 获取实验结果 |
+| POST | `/ml/experiments/{id}/analyze` | LLM 分析实验结果 |
+
+### RL 专用接口
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/rl/run-template` | 运行 RL 模板实验 |
+| GET | `/rl/get-result` | 获取 RL 实验结果 |
+
+### 知识库接口
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/knowledge/list/{module}` | 知识库文章列表 |
+| POST | `/api/knowledge/chat` | 知识库问答 (SSE) |
+| POST | `/api/knowledge/append/{id}` | 追加内容到文章 |
+
+### LLM 接口
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/api/llm/chat` | 对话 (SSE 流式) |
+| GET | `/api/llm/config` | 获取 LLM 配置 |
 
 ### WebSocket 接口
 
 | 路径 | 说明 |
 |------|------|
-| `/ws` | 通用WebSocket连接 |
+| `/ws` | 通用 WebSocket 连接 |
 | `/ws/experiments/{id}` | 实验专用连接 |
 
 ---
 
-## 🎯 当前任务
+## 配置说明
 
-### 立即开始（Phase 2）
+### 环境配置
 
-1. **实现线性回归实验**
-   - [ ] 后端: 线性回归执行函数
-   - [ ] 后端: 数据生成器
-   - [ ] 后端: 结果可视化数据生成
-   - [ ] 前端: 参数配置表单
-   - [ ] 前端: 散点图+拟合线可视化
-   - [ ] 前端: Loss曲线实时更新
+```bash
+cp .env.example .env
+```
 
-2. **编写知识文档**
-   - [ ] 线性回归原理文档
-   - [ ] 最小二乘法推导
-   - [ ] Python实现代码
+关键配置项：
 
-3. **测试双模式执行**
-   - [ ] Python函数模式测试
-   - [ ] Jupyter Notebook模式测试
+| 配置项 | 说明 | 默认值 |
+|--------|------|--------|
+| `LLM_API_KEY` | MiniMax API Key | 必填 |
+| `LLM_MODEL` | 模型名称 | MiniMax-M2.7-highspeed |
+| `SECRET_KEY` | JWT 密钥 | 生产环境必须修改 |
+| `REDIS_URL` | Redis 连接地址 | localhost:6379 |
+| `BACKEND_PORT` | 后端端口 | 8897 |
+
+### 启动命令
+
+```bash
+./start.sh
+```
+
+启动顺序：Redis → Backend (8897) → ARQ Worker → Frontend (5173) → OpenMAIC (3742)
+
+### 访问地址
+
+- 前端界面: http://localhost:5173
+- 后端 API: http://localhost:8897
+- API 文档: http://localhost:8897/docs
+- OpenMAIC 课堂: http://localhost:3742
 
 ---
 
-## 📝 开发规范
-
-### 代码组织
+## 项目结构
 
 ```
-backend/
-├── app/
-│   ├── api/           # 路由层
-│   ├── services/      # 业务逻辑
-│   ├── models/        # 数据模型
-│   ├── core/          # 配置、常量
-│   ├── tasks/         # 异步任务（ARQ）
-│   └── utils/         # 工具函数
-├── experiments/       # 实验模板
-└── tests/
-
-frontend/
-├── src/
-│   ├── components/    # 通用组件
-│   │   ├── common/    # 跨模块通用
-│   │   └── charts/    # 图表组件
-│   ├── pages/         # 页面组件
-│   ├── hooks/         # 自定义Hooks
-│   ├── stores/        # 状态管理
-│   ├── api/           # API客户端
-│   ├── types/         # TypeScript类型
-│   └── utils/         # 工具函数
+kk_AILab/
+├── backend/
+│   ├── app/
+│   │   ├── api/           # API 路由
+│   │   │   ├── ml.py      # ML 实验 API
+│   │   │   ├── dl.py      # DL 实验 API
+│   │   │   ├── rl.py      # RL 实验 API
+│   │   │   ├── llm.py     # LLM API
+│   │   │   ├── knowledge.py # 知识库 API
+│   │   │   ├── notebooks.py # Jupyter 执行 API
+│   │   │   └── websocket.py # WebSocket 路由
+│   │   ├── core/          # 核心模块
+│   │   │   ├── auth.py
+│   │   │   ├── config.py
+│   │   │   ├── response.py
+│   │   │   └── websocket.py
+│   │   ├── models/        # 数据库模型
+│   │   │   ├── database.py
+│   │   │   └── db.py
+│   │   ├── services/      # 业务逻辑
+│   │   │   ├── ml_runner.py
+│   │   │   ├── dl_runner.py
+│   │   │   ├── rl_runner.py
+│   │   │   ├── pgm_runner.py
+│   │   │   ├── custom_runner.py
+│   │   │   ├── preprocessing.py
+│   │   │   ├── llm_service.py
+│   │   │   ├── knowledge_generator.py
+│   │   │   └── vector_store.py
+│   │   ├── config/        # 模板配置
+│   │   │   └── rl_templates.json
+│   │   └── tasks/         # ARQ 任务
+│   │       ├── config.py
+│   │       └── worker.py
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── api/
+│   │   │   └── index.ts   # Axios 客户端
+│   │   ├── components/
+│   │   │   ├── ModulePage.tsx
+│   │   │   ├── tabs/
+│   │   │   │   ├── KnowledgeTab.tsx
+│   │   │   │   ├── KnowledgeBaseTab.tsx
+│   │   │   │   ├── ExperimentsTab.tsx
+│   │   │   │   └── AnalysisTab.tsx
+│   │   │   ├── ml/
+│   │   │   │   ├── TemplateGallery.tsx
+│   │   │   │   └── CustomExperimentWizard.tsx
+│   │   │   ├── dl/
+│   │   │   │   ├── DLTemplateGallery.tsx
+│   │   │   │   └── DLCustomExperimentWizard.tsx
+│   │   │   └── rl/
+│   │   │       ├── RLTemplateGallery.tsx
+│   │   │       ├── RLExperimentCard.tsx
+│   │   │       ├── RLCustomExperimentWizard.tsx
+│   │   │       └── RLAnimationPlayer.tsx
+│   │   ├── pages/
+│   │   │   ├── Dashboard.tsx
+│   │   │   ├── Login.tsx
+│   │   │   └── ml/dl/rl/llm/index.tsx
+│   │   ├── stores/
+│   │   │   └── authStore.ts
+│   │   └── types/
+│   │       └── index.ts
+│   ├── package.json
+│   └── vite.config.ts
+├── OpenMAIC/              # OpenMAIC 视频课堂 (Next.js 16)
+├── knowledge/             # 知识文档 (ml, dl, rl, llm)
+├── uploads/               # 上传文件
+├── docs/                  # 文档
+├── start.sh               # 启动脚本
+└── docker-compose.yml     # Redis
 ```
+
+---
+
+## 进度追踪
+
+```
+Phase 1: 基础设施           [██████████] 100% ✅
+Phase 2: ML 模块           [██████████] 100% ✅
+Phase 3: DL 模块           [██████████] 100% ✅
+Phase 4: RL 模块           [██████████] 100% ✅
+Phase 5: LLM 模块          [██████████] 100% ✅
+Phase 6: 系统集成           [██░░░░░░░░]  20% 🚧
+```
+
+---
+
+## 开发规范
 
 ### Git 提交规范
 
 ```
 feat: 新功能
-fix: 修复bug
+fix: 修复 bug
 docs: 文档更新
 style: 代码格式调整
 refactor: 重构
@@ -483,46 +350,6 @@ perf: 性能优化
 test: 测试相关
 chore: 构建/工具相关
 ```
-
----
-
-## 📈 进度追踪
-
-```
-Phase 1: 基础设施           [██████████] 100% ✅
-Phase 2: ML模块完整版       [████░░░░░░]  40% 🚧
-Phase 3: DL模块基础         [░░░░░░░░░░]   0% ⏳
-Phase 4: RL模块             [░░░░░░░░░░]   0% ⏳
-Phase 5: LLM模块            [░░░░░░░░░░]   0% ⏳
-Phase 6: 系统集成           [░░░░░░░░░░]   0% ⏳
-```
-
----
-
-## 🤝 贡献指南
-
-### 开发流程
-
-1. 从主分支创建功能分支
-2. 完成功能开发
-3. 本地测试通过
-4. 提交 Pull Request
-5. Code Review
-6. 合并到主分支
-
-### 测试要求
-
-- 后端 API 需要单元测试
-- 前端组件需要基础渲染测试
-- 关键功能需要集成测试
-
----
-
-## 📞 联系方式
-
-- 项目文档: `/docs/`
-- API 文档: http://localhost:8000/docs
-- 问题反馈: 通过 Issue 提交
 
 ---
 

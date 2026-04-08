@@ -14,7 +14,7 @@ from app.core.response import (
     generic_exception_handler
 )
 from app.core.logging_config import logger
-from app.api import ml, dl, rl, llm, notebooks, websocket, knowledge, classroom, openmaic_integration
+from app.api import ml, dl, rl, llm, notebooks, websocket, knowledge
 
 # 创建 FastAPI 应用
 app = FastAPI(
@@ -59,8 +59,6 @@ app.include_router(rl.router, prefix="/api/rl", tags=["Reinforcement Learning"])
 app.include_router(llm.router, prefix="/api/llm", tags=["Large Language Models"])
 app.include_router(notebooks.router, prefix="/api/notebooks", tags=["Notebooks"])
 app.include_router(knowledge.router, prefix="/api/knowledge", tags=["Knowledge Base"])
-app.include_router(classroom.router, prefix="/api/classroom", tags=["Classroom"])
-app.include_router(openmaic_integration.router, prefix="/api/openmaic", tags=["OpenMAIC Integration"])
 
 # 注册 WebSocket 路由
 app.include_router(websocket.router)

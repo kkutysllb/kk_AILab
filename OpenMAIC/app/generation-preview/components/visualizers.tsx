@@ -54,12 +54,12 @@ function PdfScanVisualizer() {
         animate={{ opacity: [0.3, 0.6, 0.3] }}
         transition={{ duration: 2, repeat: Infinity }}
       />
-      <div className="w-20 h-28 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 shadow-xl relative overflow-hidden">
+      <div className="w-20 h-28 bg-[#1a2332] rounded-lg border border-[#374151]/60 shadow-xl relative overflow-hidden">
         <div className="p-3 space-y-2 mt-1">
           {[80, 60, 90, 45, 70].map((w, i) => (
             <motion.div
               key={i}
-              className="h-1.5 bg-slate-100 dark:bg-slate-700 rounded"
+              className="h-1.5 bg-[#2a3a4a] rounded"
               style={{ width: `${w}%` }}
               animate={{ opacity: [0.4, 1, 0.4] }}
               transition={{ duration: 2, repeat: Infinity, delay: i * 0.2 }}
@@ -68,7 +68,7 @@ function PdfScanVisualizer() {
         </div>
         {/* Scanning laser */}
         <motion.div
-          className="absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_12px_rgba(34,211,238,0.6)]"
+          className="absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_12px_rgba(0,212,255,0.6)]"
           animate={{ top: ['5%', '90%', '5%'] }}
           transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
         />
@@ -111,19 +111,19 @@ function WebSearchVisualizer({ sources }: { sources: Array<{ title: string; url:
     <div className="size-56 relative flex items-center justify-center">
       {/* Background glow */}
       <motion.div
-        className="absolute inset-0 blur-3xl rounded-full bg-teal-500/8"
+        className='absolute inset-0 blur-3xl rounded-full bg-cyan-500/10'
         animate={{ scale: [1, 1.15, 1], opacity: [0.3, 0.5, 0.3] }}
         transition={{ duration: 3.5, repeat: Infinity }}
       />
 
       {/* Search results card */}
-      <div className="w-44 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden relative">
+      <div className="w-44 bg-[#1a2332] rounded-xl border border-[#374151]/60 shadow-xl overflow-hidden relative">
         {/* Search bar header */}
-        <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-700 flex items-center gap-2">
-          <Search className="size-3 text-teal-500 shrink-0" />
-          <div className="flex-1 h-4 bg-slate-50 dark:bg-slate-700/50 rounded-full overflow-hidden flex items-center px-2">
+        <div className="px-3 py-2 border-b border-[#374151]/40 flex items-center gap-2">
+          <Search className="size-3 text-cyan-400 shrink-0" />
+          <div className="flex-1 h-4 bg-[#2a3a4a] rounded-full overflow-hidden flex items-center px-2">
             <motion.div
-              className="h-1.5 bg-teal-500/25 rounded-full"
+              className="h-1.5 bg-cyan-400/25 rounded-full"
               initial={{ width: 0 }}
               animate={{ width: '70%' }}
               transition={{ duration: 0.8, ease: 'easeOut' }}
@@ -136,7 +136,7 @@ function WebSearchVisualizer({ sources }: { sources: Array<{ title: string; url:
           {/* Sliding highlight */}
           {sources.length > 0 && (
             <motion.div
-              className="absolute left-2 right-2 rounded-lg bg-teal-500/[0.06] dark:bg-teal-400/[0.08]"
+              className="absolute left-2 right-2 rounded-lg bg-cyan-400/[0.06]"
               style={{ height: ROW_H - 6 }}
               animate={{ y: activeResult * ROW_H }}
               transition={{ type: 'spring', stiffness: 300, damping: 28 }}
@@ -157,18 +157,18 @@ function WebSearchVisualizer({ sources }: { sources: Array<{ title: string; url:
                   }}
                 >
                   <div
-                    className="h-1.5 bg-teal-200/40 dark:bg-teal-800/30 rounded"
+                    className="h-1.5 bg-cyan-400/20 rounded"
                     style={{ width: `${item.titleW}%` }}
                   />
                   <div
-                    className="h-1 bg-slate-100 dark:bg-slate-700 rounded"
+                    className="h-1 bg-[#2a3a4a] rounded"
                     style={{ width: `${item.urlW}%` }}
                   />
                   <div className="flex gap-1">
                     {item.snippetW.map((w, j) => (
                       <div
                         key={j}
-                        className="h-1 bg-slate-100 dark:bg-slate-700 rounded"
+                        className="h-1 bg-[#2a3a4a] rounded"
                         style={{ width: `${w * 0.5}%` }}
                       />
                     ))}
@@ -190,18 +190,18 @@ function WebSearchVisualizer({ sources }: { sources: Array<{ title: string; url:
                       className={cn(
                         'text-[8px] font-semibold truncate transition-colors duration-300 leading-tight',
                         isActive
-                          ? 'text-teal-600 dark:text-teal-400'
-                          : 'text-slate-600 dark:text-slate-400',
+                          ? 'text-cyan-400'
+                          : 'text-gray-400',
                       )}
                     >
                       {source.title}
                     </div>
-                    <div className="text-[6px] text-teal-500/50 truncate leading-tight">
+                    <div className="text-[6px] text-cyan-400/40 truncate leading-tight">
                       {source.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 32)}
                     </div>
                     <div className="flex gap-1">
-                      <div className="h-0.5 flex-1 bg-slate-100 dark:bg-slate-700 rounded-full" />
-                      <div className="h-0.5 w-1/3 bg-slate-100 dark:bg-slate-700 rounded-full" />
+                      <div className="h-0.5 flex-1 bg-[#2a3a4a] rounded-full" />
+                      <div className="h-0.5 w-1/3 bg-[#2a3a4a] rounded-full" />
                     </div>
                   </motion.div>
                 );
@@ -228,7 +228,7 @@ function WebSearchVisualizer({ sources }: { sources: Array<{ title: string; url:
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: 'spring', stiffness: 400, damping: 15 }}
-          className="absolute -top-2 -right-2 h-6 px-2 rounded-full bg-teal-500 text-white text-[10px] font-bold flex items-center justify-center shadow-lg shadow-teal-500/25 z-20 gap-0.5"
+          className="absolute -top-2 -right-2 h-6 px-2 rounded-full bg-cyan-500 text-white text-[10px] font-bold flex items-center justify-center shadow-lg shadow-cyan-500/25 z-20 gap-0.5"
         >
           <Globe className="size-2.5" />
           {sources.length}
@@ -251,9 +251,9 @@ function StreamingOutlineVisualizer({ outlines }: { outlines: SceneOutline[] }) 
   });
 
   return (
-    <div className="w-40 h-52 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xl p-4 overflow-hidden relative rotate-[-2deg] hover:rotate-0 transition-transform duration-500">
-      <div className="absolute top-0 inset-x-0 h-1 bg-blue-500/50" />
-      <div className="w-1/3 h-2 bg-slate-100 dark:bg-slate-700 rounded mb-3" />
+    <div className="w-40 h-52 bg-[#1a2332] rounded-xl border border-[#374151]/60 shadow-2xl p-4 overflow-hidden relative rotate-[-2deg] hover:rotate-0 transition-transform duration-500">
+      <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-cyan-500 to-purple-500" />
+      <div className="w-1/3 h-2 bg-[#2a3a4a] rounded mb-3" />
       <div className="space-y-1.5 font-mono text-[8px] text-muted-foreground leading-tight">
         {allLines.length === 0 ? (
           // Waiting for first outline — show placeholder skeleton
@@ -261,7 +261,7 @@ function StreamingOutlineVisualizer({ outlines }: { outlines: SceneOutline[] }) 
             {[60, 80, 50, 70].map((w, i) => (
               <motion.div
                 key={i}
-                className="h-1.5 bg-slate-100 dark:bg-slate-700 rounded"
+                className="h-1.5 bg-[#2a3a4a] rounded"
                 style={{ width: `${w}%` }}
                 animate={{ opacity: [0.3, 0.7, 0.3] }}
                 transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
@@ -277,8 +277,8 @@ function StreamingOutlineVisualizer({ outlines }: { outlines: SceneOutline[] }) 
               className={cn(
                 'truncate',
                 !line.startsWith('   ')
-                  ? 'text-blue-600 dark:text-blue-400 font-semibold text-[9px]'
-                  : 'pl-1 opacity-80',
+                  ? 'text-cyan-400 font-semibold text-[9px]'
+                  : 'pl-1 opacity-80 text-gray-400',
               )}
             >
               {line}
@@ -287,7 +287,7 @@ function StreamingOutlineVisualizer({ outlines }: { outlines: SceneOutline[] }) 
         )}
       </div>
       <motion.div
-        className="absolute bottom-3 right-3 size-2 bg-blue-500 rounded-full"
+        className="absolute bottom-3 right-3 size-2 bg-cyan-400 rounded-full"
         animate={{ opacity: [0, 1, 0] }}
         transition={{ repeat: Infinity, duration: 0.8 }}
       />
@@ -303,7 +303,7 @@ function AgentGenerationVisualizer() {
         {[0, 1, 2].map((i) => (
           <motion.div
             key={i}
-            className="w-14 h-20 rounded-lg bg-gradient-to-br from-purple-400 to-blue-500 dark:from-purple-600 dark:to-blue-700 shadow-lg"
+            className="w-14 h-20 rounded-lg bg-gradient-to-br from-cyan-500 to-purple-500 shadow-lg shadow-cyan-500/20"
             animate={{ y: [0, -8, 0], rotateZ: [0, 3, -3, 0] }}
             transition={{
               duration: 1.5,
@@ -351,7 +351,7 @@ function ContentVisualizer() {
           color: 'blue',
           label: 'SLIDE',
           badge:
-            'bg-blue-100 text-blue-600 border-blue-200 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-800',
+            'bg-cyan-500/10 text-cyan-400 border-cyan-400/20',
         };
       case 1:
         return {
@@ -388,7 +388,7 @@ function ContentVisualizer() {
         key={`glow-${index}`}
         className={cn(
           'absolute inset-0 blur-3xl rounded-full transition-colors duration-1000',
-          theme.color === 'blue' && 'bg-blue-500/10',
+          theme.color === 'blue' && 'bg-cyan-500/10',
           theme.color === 'purple' && 'bg-purple-500/10',
           theme.color === 'amber' && 'bg-amber-500/10',
           theme.color === 'emerald' && 'bg-emerald-500/10',
@@ -403,10 +403,10 @@ function ContentVisualizer() {
           key={i}
           className={cn(
             'absolute border rounded-full transition-colors duration-1000',
-            theme.color === 'blue' && 'border-blue-500/10',
-            theme.color === 'purple' && 'border-purple-500/10',
-            theme.color === 'amber' && 'border-amber-500/10',
-            theme.color === 'emerald' && 'border-emerald-500/10',
+            theme.color === 'blue' && 'border-cyan-400/10',
+            theme.color === 'purple' && 'border-purple-400/10',
+            theme.color === 'amber' && 'border-amber-400/10',
+            theme.color === 'emerald' && 'border-emerald-400/10',
           )}
           style={{
             width: 180 + i * 50,
@@ -434,11 +434,11 @@ function ContentVisualizer() {
             exit="exit"
             transition={{ type: 'spring', stiffness: 80, damping: 16 }}
             className={cn(
-              'absolute inset-0 bg-white dark:bg-slate-800 rounded-xl border shadow-xl overflow-hidden flex flex-col p-3 origin-center',
-              theme.color === 'blue' && 'border-blue-200 dark:border-blue-900/30',
-              theme.color === 'purple' && 'border-purple-200 dark:border-purple-900/30',
-              theme.color === 'amber' && 'border-amber-200 dark:border-amber-900/30',
-              theme.color === 'emerald' && 'border-emerald-200 dark:border-emerald-900/30',
+              'absolute inset-0 bg-[#1a2332] rounded-xl border shadow-xl overflow-hidden flex flex-col p-3 origin-center',
+              theme.color === 'blue' && 'border-cyan-400/20',
+              theme.color === 'purple' && 'border-purple-400/20',
+              theme.color === 'amber' && 'border-amber-400/20',
+              theme.color === 'emerald' && 'border-emerald-400/20',
             )}
           >
             {/* Consistent Badge - Now outside content logic */}
@@ -461,7 +461,7 @@ function ContentVisualizer() {
                   initial={{ width: '0%' }}
                   animate={{ width: '55%' }}
                   transition={{ delay: 0.2 }}
-                  className="h-2 bg-blue-500/20 rounded-full mb-3 shrink-0"
+                  className="h-2 bg-cyan-400/20 rounded-full mb-3 shrink-0"
                 />
                 <div className="flex gap-2 flex-1">
                   <div className="flex-1 space-y-2">
@@ -471,7 +471,7 @@ function ContentVisualizer() {
                         initial={{ width: 0 }}
                         animate={{ width: `${w * 100}%` }}
                         transition={{ delay: 0.3 + i * 0.1 }}
-                        className="h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full"
+                        className="h-1.5 bg-[#2a3a4a] rounded-full"
                       />
                     ))}
                   </div>
@@ -479,9 +479,9 @@ function ContentVisualizer() {
                     initial={{ scale: 0.8, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={{ delay: 0.4 }}
-                    className="w-12 h-12 bg-blue-50 dark:bg-blue-900/20 rounded-lg flex items-center justify-center shrink-0"
+                    className="w-12 h-12 bg-cyan-500/10 rounded-lg flex items-center justify-center shrink-0"
                   >
-                    <BarChart3 className="size-6 text-blue-500/60" />
+                    <BarChart3 className="size-6 text-cyan-400/60" />
                   </motion.div>
                 </div>
               </div>
@@ -510,19 +510,19 @@ function ContentVisualizer() {
                         'h-6 rounded border flex items-center px-2',
                         i === 1
                           ? 'bg-purple-500 text-white border-purple-500'
-                          : 'bg-slate-50 dark:bg-slate-700/50 border-slate-100 dark:border-slate-700',
+                          : 'bg-[#2a3a4a] border-[#374151]/50',
                       )}
                     >
                       <div
                         className={cn(
                           'size-1.5 rounded-full mr-2',
-                          i === 1 ? 'bg-white' : 'bg-slate-300',
+                          i === 1 ? 'bg-white' : 'bg-gray-500',
                         )}
                       />
                       <div
                         className={cn(
                           'h-1 w-8 rounded-full',
-                          i === 1 ? 'bg-white/50' : 'bg-slate-200 dark:bg-slate-600',
+                          i === 1 ? 'bg-white/50' : 'bg-[#2a3a4a]',
                         )}
                       />
                     </motion.div>
@@ -549,13 +549,13 @@ function ContentVisualizer() {
                       initial={{ y: 20, opacity: 0 }}
                       animate={{ y: 0, opacity: 1 }}
                       transition={{ delay: 0.2 + col * 0.15 }}
-                      className="flex-1 bg-slate-50 dark:bg-slate-700/30 rounded flex flex-col gap-1 p-1"
+                      className="flex-1 bg-[#1a2332] rounded flex flex-col gap-1 p-1"
                     >
-                      <div className="h-1 w-6 bg-slate-200 dark:bg-slate-600 rounded mb-1" />
+                      <div className="h-1 w-6 bg-[#2a3a4a] rounded mb-1" />
                       {[0, 1].map((card) => (
                         <div
                           key={card}
-                          className="h-3 w-full bg-white dark:bg-slate-600 rounded border border-slate-100 dark:border-slate-500 shadow-sm"
+                          className="h-3 w-full bg-[#2a3a4a] rounded border border-[#374151]/50 shadow-sm"
                         />
                       ))}
                     </motion.div>
@@ -568,13 +568,13 @@ function ContentVisualizer() {
             {index === 3 && (
               <div className="flex flex-col h-full relative pt-1">
                 {/* Browser Chrome - Padded right to avoid badge */}
-                <div className="flex items-center gap-1 mb-2 border-b border-slate-100 dark:border-slate-700 pb-1 pr-10">
+                <div className="flex items-center gap-1 mb-2 border-b border-[#374151]/40 pb-1 pr-10">
                   <div className="flex gap-0.5">
                     <div className="size-1.5 rounded-full bg-red-400" />
                     <div className="size-1.5 rounded-full bg-amber-400" />
                     <div className="size-1.5 rounded-full bg-green-400" />
                   </div>
-                  <div className="h-1.5 flex-1 bg-slate-100 dark:bg-slate-700 rounded-full ml-1" />
+                  <div className="h-1.5 flex-1 bg-[#2a3a4a] rounded-full ml-1" />
                 </div>
 
                 <div className="flex-1 flex gap-2 relative">
@@ -582,12 +582,12 @@ function ContentVisualizer() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.3 }}
-                    className="w-1/3 bg-slate-50 dark:bg-slate-700/30 rounded p-1 space-y-1"
+                    className="w-1/3 bg-[#1a2332] rounded p-1 space-y-1"
                   >
                     {[1, 2, 3].map((i) => (
                       <div
                         key={i}
-                        className="h-1 w-full bg-slate-200 dark:bg-slate-600 rounded-full"
+                        className="h-1 w-full bg-[#2a3a4a] rounded-full"
                       />
                     ))}
                   </motion.div>
@@ -607,7 +607,7 @@ function ContentVisualizer() {
 
             {/* Scanning beam (shared) */}
             <motion.div
-              className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/30 dark:via-white/10 to-transparent -skew-x-12 pointer-events-none"
+              className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent -skew-x-12 pointer-events-none"
               initial={{ left: '-150%' }}
               animate={{ left: '200%' }}
               transition={{
@@ -681,21 +681,21 @@ function ActionsVisualizer() {
     <div className="size-56 relative flex items-center justify-center">
       {/* Background pulse */}
       <motion.div
-        className="absolute inset-0 blur-3xl rounded-full bg-violet-500/8"
+        className="absolute inset-0 blur-3xl rounded-full bg-cyan-500/8"
         animate={{ scale: [1, 1.15, 1], opacity: [0.3, 0.5, 0.3] }}
         transition={{ duration: 3.5, repeat: Infinity }}
       />
 
       {/* Timeline card */}
-      <div className="w-44 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden relative">
+      <div className="w-44 bg-[#1a2332] rounded-xl border border-[#374151]/60 shadow-xl overflow-hidden relative">
         {/* Header */}
-        <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-700 flex items-center gap-2">
-          <Clapperboard className="size-3 text-violet-500" />
+        <div className="px-3 py-2 border-b border-[#374151]/40 flex items-center gap-2">
+          <Clapperboard className="size-3 text-cyan-400" />
           <motion.div
             initial={{ width: 0 }}
             animate={{ width: '50%' }}
             transition={{ delay: 0.2 }}
-            className="h-1.5 bg-violet-500/20 rounded-full"
+            className="h-1.5 bg-cyan-400/20 rounded-full"
           />
         </div>
 
@@ -703,7 +703,7 @@ function ActionsVisualizer() {
         <div className="p-2 space-y-1.5 relative">
           {/* Sliding highlight — absolute, animates via y transform, no layout impact */}
           <motion.div
-            className="absolute left-2 right-2 rounded-lg bg-violet-500/[0.06] dark:bg-violet-400/[0.08]"
+            className="absolute left-2 right-2 rounded-lg bg-cyan-400/[0.06]"
             style={{ height: ROW_H - 6 }}
             animate={{ y: activeIdx * ROW_H }}
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
@@ -724,7 +724,7 @@ function ActionsVisualizer() {
                 <div
                   className={cn(
                     'size-4 rounded flex items-center justify-center shrink-0 transition-colors duration-300',
-                    isActive ? item.color : 'text-slate-300 dark:text-slate-600',
+                    isActive ? item.color : 'text-gray-600',
                   )}
                 >
                   <Icon className="size-3" />
@@ -733,7 +733,7 @@ function ActionsVisualizer() {
                   <span
                     className={cn(
                       'text-[8px] font-semibold uppercase tracking-wider transition-colors duration-300',
-                      isActive ? item.color : 'text-slate-400 dark:text-slate-500',
+                      isActive ? item.color : 'text-gray-500',
                     )}
                   >
                     {item.label}
@@ -741,13 +741,13 @@ function ActionsVisualizer() {
                   <div
                     className={cn(
                       'h-1 flex-1 rounded-full transition-colors duration-300',
-                      isActive ? 'bg-current opacity-20' : 'bg-slate-100 dark:bg-slate-700',
+                      isActive ? 'bg-current opacity-20' : 'bg-[#2a3a4a]',
                     )}
                   />
                 </div>
                 {/* Pulsing dot — always rendered, opacity-controlled, no layout shift */}
                 <motion.div
-                  className="size-1.5 rounded-full bg-violet-500"
+                  className="size-1.5 rounded-full bg-cyan-400"
                   animate={{ opacity: isActive ? [1, 0.3, 1] : 0 }}
                   transition={isActive ? { duration: 0.8, repeat: Infinity } : { duration: 0.2 }}
                 />
