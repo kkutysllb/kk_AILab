@@ -61,4 +61,4 @@ node_modules/
 .pids/
 
 # data
-data/
+*./data/
