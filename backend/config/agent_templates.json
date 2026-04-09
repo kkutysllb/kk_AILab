@@ -1,0 +1,155 @@
+{
+  "templates": [
+    {
+      "id": "agent-01",
+      "name": "ReAct 推理框架",
+      "category": "reasoning",
+      "algorithm": "react",
+      "purpose": "理解 ReAct (Reasoning + Acting) 模式，结合推理和动作执行，通过思考-行动-观察循环解决问题",
+      "environment": {
+        "tools": ["calculator", "search"],
+        "max_steps": 5
+      },
+      "defaultParams": {
+        "model": "MiniMax-M2.7-highspeed",
+        "temperature": 0.7,
+        "max_tokens": 800,
+        "task": "",
+        "tools": ["calculator"],
+        "max_steps": 5
+      },
+      "difficulty": "入门"
+    },
+    {
+      "id": "agent-02",
+      "name": "基础工具调用 (Tool Use)",
+      "category": "tools",
+      "algorithm": "tool_use",
+      "purpose": "学习如何让 Agent 调用外部工具完成复杂任务，掌握工具定义和调用方法",
+      "environment": {
+        "tools": ["calculator", "search", "weather"],
+        "max_steps": 3
+      },
+      "defaultParams": {
+        "model": "MiniMax-M2.7-highspeed",
+        "temperature": 0.3,
+        "max_tokens": 500,
+        "task": "",
+        "tools": ["calculator"]
+      },
+      "difficulty": "入门"
+    },
+    {
+      "id": "agent-03",
+      "name": "对话记忆 (Conversation Memory)",
+      "category": "memory",
+      "algorithm": "memory",
+      "purpose": "让 Agent 记住对话历史，实现连续对话和上下文理解",
+      "environment": {
+        "memory_type": "conversation",
+        "max_history": 10
+      },
+      "defaultParams": {
+        "model": "MiniMax-M2.7-highspeed",
+        "temperature": 0.7,
+        "max_tokens": 500,
+        "system_prompt": "你是一个友善的助手，请记住之前的对话内容。",
+        "history_turns": 5
+      },
+      "difficulty": "初级"
+    },
+    {
+      "id": "agent-04",
+      "name": "任务分解 (Task Decomposition)",
+      "category": "planning",
+      "algorithm": "task_decomposition",
+      "purpose": "将复杂任务分解为简单子任务，逐步执行并整合结果",
+      "environment": {
+        "max_subtasks": 5
+      },
+      "defaultParams": {
+        "model": "MiniMax-M2.7-highspeed",
+        "temperature": 0.7,
+        "max_tokens": 800,
+        "task": ""
+      },
+      "difficulty": "初级"
+    },
+    {
+      "id": "agent-05",
+      "name": "思维树 (Tree of Thought)",
+      "category": "reasoning",
+      "algorithm": "tot",
+      "purpose": "探索多种推理路径，通过树形结构进行更深入的思考和决策",
+      "environment": {
+        "num_thoughts": 3,
+        "max_depth": 3
+      },
+      "defaultParams": {
+        "model": "MiniMax-M2.7-highspeed",
+        "temperature": 0.7,
+        "max_tokens": 1000,
+        "task": "",
+        "num_thoughts": 3,
+        "max_depth": 3
+      },
+      "difficulty": "中级"
+    },
+    {
+      "id": "agent-06",
+      "name": "多工具组合 (Multi-Tool Chaining)",
+      "category": "tools",
+      "algorithm": "multi_tool",
+      "purpose": "组合使用多个工具完成复杂任务，理解工具链的构建方法",
+      "environment": {
+        "tools": ["calculator", "search", "wiki"],
+        "max_steps": 8
+      },
+      "defaultParams": {
+        "model": "MiniMax-M2.7-highspeed",
+        "temperature": 0.5,
+        "max_tokens": 800,
+        "task": "",
+        "tools": ["calculator", "search"]
+      },
+      "difficulty": "中级"
+    },
+    {
+      "id": "agent-07",
+      "name": "反思与改进 (Reflexion)",
+      "category": "planning",
+      "algorithm": "reflexion",
+      "purpose": "让 Agent 在执行任务后进行反思，识别错误并改进",
+      "environment": {
+        "max_retries": 2
+      },
+      "defaultParams": {
+        "model": "MiniMax-M2.7-highspeed",
+        "temperature": 0.7,
+        "max_tokens": 800,
+        "task": "",
+        "max_retries": 2
+      },
+      "difficulty": "高级"
+    },
+    {
+      "id": "agent-08",
+      "name": "长期记忆 (Long-Term Memory)",
+      "category": "memory",
+      "algorithm": "long_term_memory",
+      "purpose": "使用向量数据库实现长期记忆存储和检索",
+      "environment": {
+        "memory_type": "vector",
+        "top_k": 3
+      },
+      "defaultParams": {
+        "model": "MiniMax-M2.7-highspeed",
+        "temperature": 0.7,
+        "max_tokens": 500,
+        "task": "",
+        "memory_type": "vector"
+      },
+      "difficulty": "高级"
+    }
+  ]
+}

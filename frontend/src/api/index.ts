@@ -116,7 +116,7 @@ export const notebookApi = {
 
 // ── LLM API ─────────────────────────────────────────────────────────────────
 
-export const llmApi = {
+const llmApiBase = {
   chat: (message: string, enableSearch?: boolean) =>
     api.post('/llm/chat', { message, enable_search: enableSearch }),
   generateKnowledgeDoc: (topic: string, content: string, language?: string) =>
@@ -124,6 +124,27 @@ export const llmApi = {
   summarize: (content: string, maxLength?: number) =>
     api.post('/llm/summarize', { content, max_length: maxLength }),
   getConfig: () => api.get('/llm/config'),
+}
+
+export const llmApi = {
+  ...llmApiBase,
+  getTemplates: () => api.get('/llm/templates'),
+  getTemplate: (id: string) => api.get(`/llm/templates/${id}`),
+  runTemplate: (id: string, params?: object) => api.post(`/llm/run-template/${id}`, params),
+  getExperiments: () => api.get('/llm/experiments'),
+  getExperimentResults: (expId: number) => api.get(`/llm/experiments/${expId}/results`),
+  deleteExperiment: (expId: number) => api.delete(`/llm/experiments/${expId}`),
+}
+
+// ── Agent API ─────────────────────────────────────────────────────────────────
+
+export const agentApi = {
+  getTemplates: () => api.get('/agent/templates'),
+  getTemplate: (id: string) => api.get(`/agent/templates/${id}`),
+  runTemplate: (id: string, params?: object) => api.post(`/agent/run-template/${id}`, params),
+  getExperiments: () => api.get('/agent/experiments'),
+  getExperimentResults: (expId: number) => api.get(`/agent/experiments/${expId}/results`),
+  deleteExperiment: (expId: number) => api.delete(`/agent/experiments/${expId}`),
 }
 
 // ── Knowledge API ───────────────────────────────────────────────────────────

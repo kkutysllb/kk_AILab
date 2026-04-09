@@ -40,6 +40,45 @@ export interface ExperimentRunResult {
   stdout?: string
   stderr?: string
   images?: string[]
+  // LLM 实验字段
+  response?: string
+  steps?: string[]
+  examples?: Array<{ input: string; output: string }>
+  task_prompt?: string
+  optimized_prompt?: string
+  parsed_output?: Record<string, any>
+}
+
+// LLM 实验模板类型
+export interface LLMExperimentTemplate {
+  id: string
+  name: string
+  category: string
+  algorithm: string
+  purpose: string
+  defaultParams: Record<string, any>
+  difficulty: string
+}
+
+// Agent 实验模板类型
+export interface AgentExperimentTemplate {
+  id: string
+  name: string
+  category: string
+  algorithm: string
+  purpose: string
+  environment: {
+    tools?: string[]
+    max_steps?: number
+    memory_type?: string
+    max_history?: number
+    num_thoughts?: number
+    max_depth?: number
+    max_retries?: number
+    top_k?: number
+  }
+  defaultParams: Record<string, any>
+  difficulty: string
 }
 
 export interface ExperimentVisualization {

@@ -14,7 +14,7 @@ from app.core.response import (
     generic_exception_handler
 )
 from app.core.logging_config import logger
-from app.api import ml, dl, rl, llm, notebooks, websocket, knowledge
+from app.api import ml, dl, rl, llm, agent, notebooks, websocket, knowledge
 
 # 创建 FastAPI 应用
 app = FastAPI(
@@ -38,8 +38,8 @@ if settings.CORS_ORIGINS == "*":
         "http://127.0.0.1:5173",
         "http://localhost:5174",
         "http://127.0.0.1:5174",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
+        "http://localhost:3742",
+        "http://127.0.0.1:3742",
     ]
 else:
     origins = settings.cors_origin_list
@@ -57,6 +57,7 @@ app.include_router(ml.router, prefix="/api/ml", tags=["Machine Learning"])
 app.include_router(dl.router, prefix="/api/dl", tags=["Deep Learning"])
 app.include_router(rl.router, prefix="/api/rl", tags=["Reinforcement Learning"])
 app.include_router(llm.router, prefix="/api/llm", tags=["Large Language Models"])
+app.include_router(agent.router, prefix="/api/agent", tags=["Agent"])
 app.include_router(notebooks.router, prefix="/api/notebooks", tags=["Notebooks"])
 app.include_router(knowledge.router, prefix="/api/knowledge", tags=["Knowledge Base"])
 
