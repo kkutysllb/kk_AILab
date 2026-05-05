@@ -281,7 +281,7 @@ export default function AnalysisTab({ module, experiments, color, onRefresh }: A
                           <VisualizationChart vis={vis} />
                         </Card>
                       ))
-                    : <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>{expResult.visualization.type === 'training_curve' ? '训练曲线' : expResult.visualization.type === 'loss_curve' ? '损失曲线' : expResult.visualization.type === 'policy_heatmap' ? '策略热力图' : expResult.visualization.type === 'q_table' ? 'Q 表' : expResult.visualization.type === 'animation' ? '动画' : '模型可视化'}</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
+                    : <Card title={<span style={{ fontSize: 16, fontWeight: 600, color: '#60a5fa' }}>{(expResult.visualization.type as string) === 'training_curve' ? '训练曲线' : (expResult.visualization.type as string) === 'loss_curve' ? '损失曲线' : (expResult.visualization.type as string) === 'policy_heatmap' ? '策略热力图' : (expResult.visualization.type as string) === 'q_table' ? 'Q 表' : (expResult.visualization.type as string) === 'animation' ? '动画' : '模型可视化'}</span>} style={{ background: '#1f2937', border: '1px solid #374151' }}>
                         <VisualizationChart vis={expResult.visualization} />
                       </Card>
                   }
@@ -473,7 +473,7 @@ function VisualizationChart({ vis }: { vis: any }) {
     const matrix = vis.matrix || []
     const labels = vis.labels || []
     const data: [number, number, number][] = []
-    matrix.forEach((row, i) => row.forEach((val, j) => data.push([j, i, val])))
+    matrix.forEach((row: any, i: number) => row.forEach((val: number, j: number) => data.push([j, i, val])))
     const maxVal = Math.max(...data.map(d => d[2]), 1)
     const option = {
       backgroundColor: 'transparent',
@@ -489,14 +489,14 @@ function VisualizationChart({ vis }: { vis: any }) {
   if (vis.type === 'feature_importance') {
     const features = vis.features || []
     const importances = vis.importances || []
-    const sorted = features.map((f, i) => ({ f, v: importances[i] })).sort((a, b) => b.v - a.v)
+    const sorted = features.map((f: any, i: number) => ({ f, v: importances[i] })).sort((a: any, b: any) => b.v - a.v)
     const option = {
       backgroundColor: 'transparent',
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
       grid: { left: 80, right: 20, top: 20, bottom: 40 },
       xAxis: { type: 'value', axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } } },
-      yAxis: { type: 'category', data: sorted.map(d => d.f), axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } } },
-      series: [{ type: 'bar', data: sorted.map(d => d.v), itemStyle: { color: '#34d399', borderRadius: [0, 4, 4, 0] }, label: { show: true, position: 'right', color: '#9ca3af', formatter: (p: any) => p.value.toFixed(3) } }],
+      yAxis: { type: 'category', data: sorted.map((d: any) => d.f), axisLabel: { color: '#9ca3af' }, axisLine: { lineStyle: { color: '#4b5563' } } },
+      series: [{ type: 'bar', data: sorted.map((d: any) => d.v), itemStyle: { color: '#34d399', borderRadius: [0, 4, 4, 0] }, label: { show: true, position: 'right', color: '#9ca3af', formatter: (p: any) => p.value.toFixed(3) } }],
     }
     return <ReactECharts option={option} style={{ height: Math.max(200, features.length * 36) }} />
   }
@@ -504,7 +504,7 @@ function VisualizationChart({ vis }: { vis: any }) {
     const clusters = vis.clusters || []
     const centers = vis.centers || []
     const COLORS = ['#60a5fa', '#f97316', '#34d399', '#a78bfa', '#fb7185']
-    const series = clusters.map((pts, i) => ({ name: `簇 ${i + 1}`, type: 'scatter', data: pts, itemStyle: { color: COLORS[i % COLORS.length], opacity: 0.75 }, symbolSize: 7 }))
+    const series = clusters.map((pts: any, i: number) => ({ name: `簇 ${i + 1}`, type: 'scatter', data: pts, itemStyle: { color: COLORS[i % COLORS.length], opacity: 0.75 }, symbolSize: 7 }))
     series.push({ name: '质心', type: 'scatter' as const, data: centers, itemStyle: { color: '#fbbf24' }, symbolSize: 16, symbol: 'diamond' } as any)
     const option = {
       backgroundColor: 'transparent',
@@ -690,9 +690,7 @@ function VisualizationChart({ vis }: { vis: any }) {
   if (vis.type === 'learning_curve') {
     const trainSizes = vis.train_sizes || []
     const trainScores = vis.train_scores_mean || []
-    const trainStd = vis.train_scores_std || []
     const testScores = vis.test_scores_mean || []
-    const testStd = vis.test_scores_std || []
     const option = {
       backgroundColor: 'transparent',
       tooltip: { trigger: 'axis' },

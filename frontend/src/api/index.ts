@@ -224,4 +224,20 @@ export const rlApi = {
   getResult: (expId: number) => api.get(`/rl/run/${expId}`),
 }
 
+// ── 全局统计 API（无认证）──────────────────────────────────────────────────
+
+export interface GlobalStats {
+  total_experiments: number
+  completed_experiments: number
+  total_articles: number
+  module_count: number
+  modules: string[]
+  module_experiments: Record<string, number>
+  module_articles: Record<string, number>
+}
+
+export const statsApi = {
+  getGlobalStats: () => api.get<{ code: number; data: GlobalStats }>('/stats'),
+}
+
 export default api

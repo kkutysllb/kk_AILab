@@ -21,7 +21,7 @@ const RLAnimationPlayer: React.FC<RLAnimationPlayerProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [playing, setPlaying] = useState(false)
   const [currentFrame, setCurrentFrame] = useState(0)
-  const [speed, setSpeed] = useState(1)
+  const [speed] = useState(1)
   const intervalRef = useRef<number | null>(null)
 
   useEffect(() => {

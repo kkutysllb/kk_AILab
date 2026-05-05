@@ -4,8 +4,8 @@
  */
 
 import React, { useState } from 'react'
-import { Modal, Steps, Button, Card, Input, App, Select, Slider, Tag, Space } from 'antd'
-import { PlayCircleOutlined, SaveOutlined } from '@ant-design/icons'
+import { Modal, Steps, Button, Card, Input, App, Select, Slider, Space } from 'antd'
+import { PlayCircleOutlined } from '@ant-design/icons'
 import { llmApi } from '../../api'
 
 const { TextArea } = Input
@@ -120,7 +120,7 @@ const LLMCustomExperimentWizard: React.FC<LLMCustomExperimentWizardProps> = ({
           params.user_message = taskInput
       }
 
-      const response = await llmApi.runTemplate(experimentType, params)
+      await llmApi.runTemplate(experimentType, params)
       msg.success('实验运行成功！')
       handleClose()
       onSuccess?.()
@@ -148,7 +148,7 @@ const LLMCustomExperimentWizard: React.FC<LLMCustomExperimentWizardProps> = ({
     switch (currentStep) {
       case 0:
         return (
-          <div space direction="vertical" style={{ width: '100%' }}>
+          <div style={{ width: '100%' }}>
             <div style={{ marginBottom: 16 }}>
               <label style={{ display: 'block', marginBottom: 8, color: '#e5e7eb' }}>
                 实验名称 *

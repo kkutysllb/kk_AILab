@@ -1,5 +1,73 @@
 # 进度记录
 
+## 2026-04-09
+
+### LLM & Agent 交互实验系统
+
+**后端新增文件**：
+- `backend/app/services/llm_runner.py` - LLM 算法执行服务
+- `backend/app/services/agent_runner.py` - Agent 算法执行服务
+- `backend/app/api/agent.py` - Agent API 路由
+- `backend/config/llm_templates.json` - LLM 实验模板配置
+- `backend/config/agent_templates.json` - Agent 实验模板配置
+
+**LLM 实验模板 (llm-01 ~ llm-08)**：
+
+| ID | 算法 | 分类 |
+|----|------|------|
+| llm-01 | fewshot_chat | prompt |
+| llm-02 | cot_chat | prompt |
+| llm-03 | structured_output | prompt |
+| llm-04 | basic_chat | chat |
+| llm-05 | contextual_chat | chat |
+| llm-06 | prompt_optimization | advanced |
+| llm-07 | text_classification | application |
+| llm-08 | summarization | application |
+
+**Agent 实验模板 (agent-01 ~ agent-08)**：
+
+| ID | 算法 | 分类 |
+|----|------|------|
+| agent-01 | react | reasoning |
+| agent-02 | tool_use | tools |
+| agent-03 | memory | memory |
+| agent-04 | task_decomposition | planning |
+| agent-05 | tot | reasoning |
+| agent-06 | multi_tool | tools |
+| agent-07 | reflexion | planning |
+| agent-08 | long_term_memory | memory |
+
+**前端新增组件**：
+- `llm/LLMTemplateGallery.tsx` - LLM 模板画廊
+- `llm/LLMTemplateCard.tsx` - LLM 模板卡片
+- `llm/LLMCustomExperimentWizard.tsx` - LLM 自定义实验向导
+- `llm/LLMExperimentResult.tsx` - LLM 实验结果展示
+- `llm/LLMAndAgentGallery.tsx` - LLM & Agent 统一标签页
+- `agent/AgentTemplateGallery.tsx` - Agent 模板画廊
+- `agent/AgentTemplateCard.tsx` - Agent 模板卡片
+- `agent/AgentCustomExperimentWizard.tsx` - Agent 自定义实验向导
+- `agent/AgentExperimentResult.tsx` - Agent 实验结果展示
+
+**实验结果可视化类型**：
+- agent_trace (ReAct 执行步骤)
+- tool_chain (多工具调用链)
+- thought_tree (思维树路径)
+- task_tree (任务分解)
+- reflexion (反思前后对比)
+- memory_retrieval (记忆检索表格)
+- chat_history (对话历史)
+- fewshot_examples (少样本示例)
+
+**架构调整**：
+- Agent 实验统一在 LLM 模块下通过标签页展示
+- 不再作为独立模块，合并到"大模型 & Agent"
+
+**修复的问题**：
+- datetime.utcnow() Python 3.13 兼容性（llm.py, agent.py）
+- 前端重复导出 llmApi 问题
+
+---
+
 ## 2026-04-08
 
 ### 视频课堂功能

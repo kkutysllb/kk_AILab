@@ -1,5 +1,5 @@
 import api from '../';
-import type { ExperimentTemplate, ExperimentResult } from '../../types/ml';
+import type { ExperimentTemplate } from '../../types/ml';
 
 export const dlTemplateApi = {
   /** 获取所有模板 */

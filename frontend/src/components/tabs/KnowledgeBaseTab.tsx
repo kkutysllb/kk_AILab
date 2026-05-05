@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react'
-import { Card, Input, Tag, Empty, Button, Modal, Spin, message } from 'antd'
+import { Card, Input, Tag, Empty, Button, Modal, Spin } from 'antd'
 import { SearchOutlined, EyeOutlined, FilterOutlined, CloseOutlined } from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'

@@ -84,18 +84,18 @@ npm run dev
 kk_AILab/
 ├── backend/                    # FastAPI 后端
 │   ├── app/
-│   │   ├── api/             # API 路由 (ml, dl, rl, llm, knowledge, notebooks, websocket)
+│   │   ├── api/             # API 路由 (ml, dl, rl, llm, agent, knowledge, notebooks, websocket)
 │   │   ├── core/            # 核心模块 (auth, config, logging, response, websocket)
 │   │   ├── models/          # 数据库模型
-│   │   ├── services/        # 业务逻辑 (ml_runner, dl_runner, rl_runner, llm_service, ...)
+│   │   ├── services/        # 业务逻辑 (ml_runner, dl_runner, rl_runner, llm_runner, agent_runner, ...)
 │   │   └── tasks/           # ARQ 后台任务
-│   ├── config/              # 实验模板配置 (rl_templates.json, ...)
+│   ├── config/              # 实验模板配置 (rl_templates.json, llm_templates.json, agent_templates.json)
 │   ├── scripts/             # 知识加载脚本
 │   └── requirements.txt
 ├── frontend/                  # React 前端
 │   ├── src/
-│   │   ├── api/            # Axios API 客户端
-│   │   ├── components/     # 组件 (ModulePage, tabs/, ml/, dl/, rl/)
+│   │   ├── api/            # Axios API 客户端 (mlApi, dlApi, rlApi, llmApi, agentApi, ...)
+│   │   ├── components/     # 组件 (ModulePage, tabs/, ml/, dl/, rl/, llm/, agent/)
 │   │   ├── pages/          # 页面 (Login, Dashboard, ml, dl, rl, llm)
 │   │   ├── stores/          # Zustand 状态管理
 │   │   └── types/          # TypeScript 类型
@@ -133,11 +133,33 @@ kk_AILab/
 - 经典环境: CartPole, Mountain Car, Lunar Lander
 - 动画播放器 + 训练曲线可视化
 
-### LLM 模块
+### LLM & Agent 模块
 - ChatGPT 风格对话界面
 - Prompt 工程知识文档
 - RAG 向量检索
 - MiniMax API 集成
+
+**LLM 实验模板 (llm-01 ~ llm-08)**：
+- fewshot_chat (少样本学习)
+- cot_chat (思维链推理)
+- structured_output (结构化输出)
+- basic_chat (基础对话)
+- contextual_chat (上下文对话)
+- prompt_optimization (Prompt优化)
+- text_classification (文本分类)
+- summarization (文本摘要)
+
+**Agent 实验模板 (agent-01 ~ agent-08)**：
+- react (ReAct推理)
+- tool_use (基础工具调用)
+- memory (对话记忆)
+- task_decomposition (任务分解)
+- tot (思维树)
+- multi_tool (多工具组合)
+- reflexion (反思与改进)
+- long_term_memory (长期记忆)
+
+**MockTool 工具库**: calculator, search, weather, wiki
 
 ### 视频课堂
 - OpenMAIC 多智能体互动课堂

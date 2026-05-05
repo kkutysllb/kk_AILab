@@ -4,7 +4,7 @@
  */
 
 import React from 'react'
-import { Card, Tag, Table, Empty, Spin } from 'antd'
+import { Card, Tag, Empty, Spin } from 'antd'
 import { LoadingOutlined } from '@ant-design/icons'
 
 const LLM_COLOR = '#a855f7'

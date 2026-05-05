@@ -15,6 +15,8 @@ import {
   ClusterOutlined,
 } from '@ant-design/icons'
 import { useAuthStore } from '../stores'
+import { statsApi, type GlobalStats } from '../api'
+import { useState, useEffect } from 'react'
 
 interface ModuleCardProps {
   title: string
@@ -90,9 +92,23 @@ function ModuleCard({ title, subtitle, description, icon, color, gradient, path,
 
 export default function Dashboard() {
   const { user } = useAuthStore()
+  const [stats, setStats] = useState<GlobalStats | null>(null)
 
   // 默认用户名（无登录状态）
   const username = user?.username || '学习者'
+
+  // 加载全局统计数据
+  useEffect(() => {
+    statsApi.getGlobalStats()
+      .then((res) => {
+        if (res.data.data) {
+          setStats(res.data.data)
+        }
+      })
+      .catch(() => {
+        // 接口不可用时静默降级
+      })
+  }, [])
 
   const modules = [
     {
@@ -613,7 +629,7 @@ export default function Dashboard() {
                 <CodeOutlined />
               </div>
               <div>
-                <div className="stat-value">{user?.total_experiments ?? 0}</div>
+                <div className="stat-value">{stats?.total_experiments ?? 0}</div>
                 <div className="stat-label">完成实验</div>
               </div>
             </div>
@@ -622,7 +638,7 @@ export default function Dashboard() {
                 <StarOutlined />
               </div>
               <div>
-                <div className="stat-value">{user?.total_articles_read ?? 0}</div>
+                <div className="stat-value">{stats?.total_articles ?? 0}</div>
                 <div className="stat-label">阅读文章</div>
               </div>
             </div>
@@ -631,7 +647,7 @@ export default function Dashboard() {
                 <RocketOutlined />
               </div>
               <div>
-                <div className="stat-value">4</div>
+                <div className="stat-value">{stats?.module_count ?? 4}</div>
                 <div className="stat-label">学习模块</div>
               </div>
             </div>

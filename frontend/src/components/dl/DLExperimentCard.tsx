@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { Card, Tag, Button, Modal, App } from 'antd';
+import { Card, Tag, Button, App } from 'antd';
 import { PlayCircleOutlined, EyeOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import { dlTemplateApi } from '../../api/dl/template';
 import type { ExperimentTemplate } from '../../types/ml';
@@ -42,7 +42,6 @@ const DLExperimentCard: React.FC<DLExperimentCardProps> = ({
 }) => {
   const { message: msg } = App.useApp();
   const [loading, setLoading] = useState(false);
-  const [codeModalVisible, setCodeModalVisible] = useState(false);
 
   const handleRun = async () => {
     setLoading(true);

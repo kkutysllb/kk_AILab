@@ -145,7 +145,7 @@ VIDEO_MINIMAX_BASE_URL=https://api.minimaxi.com
 pnpm dev
 ```
 
-Open **http://localhost:3000** and start learning!
+Open **http://localhost:3742** and start learning!
 
 ### 4. Build for Production
 
@@ -323,7 +323,7 @@ Optional config in `~/.openclaw/openclaw.json`:
           "accessCode": "sk-xxx",
           // Self-hosted mode: local repo path and URL
           "repoDir": "/path/to/OpenMAIC",
-          "url": "http://localhost:3000"
+          "url": "http://localhost:3742"
         }
       }
     }

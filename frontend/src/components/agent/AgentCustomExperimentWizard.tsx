@@ -4,8 +4,8 @@
  */
 
 import React, { useState } from 'react'
-import { Modal, Steps, Button, Card, Input, App, Select, Slider, Tag, Space } from 'antd'
-import { PlayCircleOutlined, SaveOutlined } from '@ant-design/icons'
+import { Modal, Steps, Button, Card, Input, App, Select, Slider } from 'antd'
+import { PlayCircleOutlined } from '@ant-design/icons'
 import { agentApi } from '../../api'
 
 const { TextArea } = Input
@@ -91,7 +91,7 @@ const AgentCustomExperimentWizard: React.FC<AgentCustomExperimentWizardProps> = 
         max_tokens: maxTokens,
       }
 
-      const response = await agentApi.runTemplate(algorithm, params)
+      await agentApi.runTemplate(algorithm, params)
       msg.success('实验运行成功！')
       handleClose()
       onSuccess?.()
@@ -122,7 +122,7 @@ const AgentCustomExperimentWizard: React.FC<AgentCustomExperimentWizardProps> = 
     switch (currentStep) {
       case 0:
         return (
-          <div space direction="vertical" style={{ width: '100%' }}>
+          <div style={{ width: '100%' }}>
             <div style={{ marginBottom: 16 }}>
               <label style={{ display: 'block', marginBottom: 8, color: '#e5e7eb' }}>
                 实验名称 *

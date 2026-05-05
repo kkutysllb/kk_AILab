@@ -145,7 +145,7 @@ VIDEO_MINIMAX_BASE_URL=https://api.minimaxi.com
 pnpm dev
 ```
 
-打开 **http://localhost:3000** 开始学习！
+打开 **http://localhost:3742** 开始学习！
 
 ### 4. 生产环境构建
 
@@ -323,7 +323,7 @@ cp -R /path/to/OpenMAIC/skills/openmaic ~/.openclaw/skills/openmaic
           "accessCode": "sk-xxx",
           // 本地部署模式：本地仓库路径和地址
           "repoDir": "/path/to/OpenMAIC",
-          "url": "http://localhost:3000"
+          "url": "http://localhost:3742"
         }
       }
     }

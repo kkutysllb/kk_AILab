@@ -108,7 +108,7 @@ const DLTemplateGallery: React.FC<DLTemplateGalleryProps> = ({ onRefresh }) => {
     setFilteredTemplates(filtered);
   };
 
-  const handleRun = async (templateId: string, results: any) => {
+  const handleRun = async (_templateId: string, _results: any) => {
     try {
       msg.success('实验运行成功');
       onRefresh?.();

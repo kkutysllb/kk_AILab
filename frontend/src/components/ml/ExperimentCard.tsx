@@ -13,13 +13,6 @@ interface ExperimentCardProps {
   onDetail?: (template: ExperimentTemplate) => void;
 }
 
-const categoryColors: Record<string, string> = {
-  supervised: 'blue',
-  unsupervised: 'green',
-  evaluation: 'orange',
-  pgm: 'purple',
-};
-
 const categoryLabels: Record<string, string> = {
   supervised: '监督学习',
   unsupervised: '无监督学习',

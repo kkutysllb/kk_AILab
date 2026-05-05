@@ -51,6 +51,30 @@ is_process_running() {
     fi
     return 1
 }
+# 如果被本项目进程占用则复用，被其他项目占用则告警跳过
+check_port_available() {
+    local port="$1"
+    local name="$2"
+    local pid_file="$3"
+    
+    if ! lsof -Pi :"$port" -sTCP:LISTEN -t >/dev/null 2>&1; then
+        # 端口空闲，可以启动
+        return 0
+    fi
+    
+    # 端口被占用，检查是否是本项目进程
+    if pid=$(is_process_running "$pid_file"); then
+        warn "$name 端口 $port 已被本项目占用 (PID: $pid)，复用现有进程"
+        return 2  # 本项目进程占用，复用
+    fi
+    
+    # 端口被其他项目占用，只告警不杀进程
+    local occupying_pids
+    occupying_pids=$(lsof -Pi :"$port" -sTCP:LISTEN -t 2>/dev/null || true)
+    error "$name 端口 $port 已被其他进程占用 (PID: $occupying_pids)，跳过启动"
+    error "如需释放端口，请手动处理: lsof -Pi :$port -sTCP:LISTEN"
+    return 1  # 其他项目占用，跳过
+}
 
 # 启动 Redis
 start_redis() {
@@ -61,7 +85,7 @@ start_redis() {
     fi
     
     info "启动 Redis..."
-    redis-server --daemonize no --loglevel warning >> "$LOG_DIR/redis.log" 2>&1 &
+    redis-server --daemonize no --loglevel warning > "$LOG_DIR/redis.log" 2>&1 &
     local redis_pid=$!
     echo "$redis_pid" > "$PID_DIR/redis.pid"
     
@@ -78,25 +102,37 @@ start_redis() {
     return 1
 }
 
-# 启动后端
+# 启动后端（mode: dev 开发模式含热重载, prod 生产模式）
 start_backend() {
+    local mode="${1:-dev}"
+
     if is_process_running "$PID_DIR/backend.pid"; then
         warn "后端已在运行 (PID: $(cat "$PID_DIR/backend.pid"))"
         return 0
     fi
 
-    info "启动后端 API (port 8897)..."
-    cd "$ROOT_DIR/backend"
-
-    # 检查端口是否被占用
-    if lsof -Pi :8897 -sTCP:LISTEN -t >/dev/null 2>&1; then
-        warn "端口 8897 已被占用，尝试关闭现有进程..."
-        lsof -Pi :8897 -sTCP:LISTEN -t | xargs kill -9 2>/dev/null || true
-        sleep 1
+    # 检查端口是否被其他项目占用
+    check_port_available "8897" "后端" "$PID_DIR/backend.pid"
+    local port_check=$?
+    if [ $port_check -eq 1 ]; then
+        return 1  # 被其他项目占用，跳过
+    fi
+    if [ $port_check -eq 2 ]; then
+        return 0  # 被本项目占用，复用
     fi
 
+    local reload_flag="--reload"
+    local mode_label="开发模式"
+    if [ "$mode" = "prod" ]; then
+        reload_flag=""
+        mode_label="生产模式"
+    fi
+
+    info "启动后端 API (${mode_label}, port 8897)..."
+    cd "$ROOT_DIR/backend"
+
     # 启动后端
-    nohup uvicorn app.main:app --reload --port 8897 --host 0.0.0.0 >> "$LOG_DIR/backend.log" 2>&1 &
+    nohup uvicorn app.main:app $reload_flag --port 8897 --host 0.0.0.0 > "$LOG_DIR/backend.log" 2>&1 &
     local backend_pid=$!
     echo "$backend_pid" > "$PID_DIR/backend.pid"
 
@@ -124,7 +160,7 @@ start_worker() {
     info "启动 ARQ Worker..."
     cd "$ROOT_DIR/backend"
     
-    nohup arq app.tasks.worker.WorkerSettings >> "$LOG_DIR/worker.log" 2>&1 &
+    nohup arq app.tasks.worker.WorkerSettings > "$LOG_DIR/worker.log" 2>&1 &
     local worker_pid=$!
     echo "$worker_pid" > "$PID_DIR/worker.pid"
     sleep 2
@@ -132,25 +168,38 @@ start_worker() {
     log "ARQ Worker 已启动 (PID: $worker_pid)"
 }
 
-# 启动前端
+# 启动前端（mode: dev 开发服务器, prod 构建产物预览）
 start_frontend() {
+    local mode="${1:-dev}"
+
     if is_process_running "$PID_DIR/frontend.pid"; then
         warn "前端已在运行 (PID: $(cat "$PID_DIR/frontend.pid"))"
         return 0
     fi
     
-    info "启动前端 (port 5173)..."
-    cd "$ROOT_DIR/frontend"
-    
-    # 检查端口是否被占用
-    if lsof -Pi :5173 -sTCP:LISTEN -t >/dev/null 2>&1; then
-        warn "端口 5173 已被占用，尝试关闭现有进程..."
-        lsof -Pi :5173 -sTCP:LISTEN -t | xargs kill -9 2>/dev/null || true
-        sleep 1
+    # 检查端口是否被其他项目占用
+    check_port_available "5173" "前端" "$PID_DIR/frontend.pid"
+    local port_check=$?
+    if [ $port_check -eq 1 ]; then
+        return 1  # 被其他项目占用，跳过
+    fi
+    if [ $port_check -eq 2 ]; then
+        return 0  # 被本项目占用，复用
     fi
     
-    # 启动前端
-    nohup npm run dev >> "$LOG_DIR/frontend.log" 2>&1 &
+    cd "$ROOT_DIR/frontend"
+    
+    if [ "$mode" = "prod" ]; then
+        # 生产模式：先构建，再用 vite preview 启动
+        info "构建前端 (Vite)..."
+        npm run build || { error "前端构建失败"; return 1; }
+        log "前端构建完成"
+        info "启动前端预览服务器 (port 5173)..."
+        nohup npm run preview -- --port 5173 --host 0.0.0.0 > "$LOG_DIR/frontend.log" 2>&1 &
+    else
+        info "启动前端开发服务器 (port 5173)..."
+        nohup npm run dev > "$LOG_DIR/frontend.log" 2>&1 &
+    fi
     local frontend_pid=$!
     echo "$frontend_pid" > "$PID_DIR/frontend.pid"
     
@@ -167,8 +216,10 @@ start_frontend() {
     warn "前端可能启动较慢，查看日志: tail -f $LOG_DIR/frontend.log"
 }
 
-# 启动 OpenMAIC
+# 启动 OpenMAIC（mode: dev 开发模式, prod 生产模式）
 start_openmaic() {
+    local mode="${1:-dev}"
+
     if is_process_running "$PID_DIR/openmaic.pid"; then
         warn "OpenMAIC 已在运行 (PID: $(cat "$PID_DIR/openmaic.pid"))"
         return 0
@@ -186,18 +237,29 @@ start_openmaic() {
         return 0
     fi
     
-    info "启动 OpenMAIC (port 3742)..."
-    cd "$ROOT_DIR/OpenMAIC"
-    
-    # 检查端口是否被占用
-    if lsof -Pi :3742 -sTCP:LISTEN -t >/dev/null 2>&1; then
-        warn "端口 3742 已被占用，尝试关闭现有进程..."
-        lsof -Pi :3742 -sTCP:LISTEN -t | xargs kill -9 2>/dev/null || true
-        sleep 1
+    # 检查端口是否被其他项目占用
+    check_port_available "3742" "OpenMAIC" "$PID_DIR/openmaic.pid"
+    local port_check=$?
+    if [ $port_check -eq 1 ]; then
+        return 1  # 被其他项目占用，跳过
+    fi
+    if [ $port_check -eq 2 ]; then
+        return 0  # 被本项目占用，复用
     fi
     
-    # 启动 OpenMAIC (Next.js 开发模式)
-    nohup pnpm exec next dev -p 3742 >> "$LOG_DIR/openmaic.log" 2>&1 &
+    cd "$ROOT_DIR/OpenMAIC"
+    
+    if [ "$mode" = "prod" ]; then
+        # 生产模式：先构建，再用 next start 启动
+        info "构建 OpenMAIC (Next.js)..."
+        pnpm build || { error "OpenMAIC 构建失败"; return 1; }
+        log "OpenMAIC 构建完成"
+        info "启动 OpenMAIC 生产服务器 (port 3742)..."
+        nohup pnpm exec next start -p 3742 > "$LOG_DIR/openmaic.log" 2>&1 &
+    else
+        info "启动 OpenMAIC 开发服务器 (port 3742)..."
+        nohup pnpm exec next dev -p 3742 > "$LOG_DIR/openmaic.log" 2>&1 &
+    fi
     local openmaic_pid=$!
     echo "$openmaic_pid" > "$PID_DIR/openmaic.pid"
     
@@ -215,6 +277,7 @@ start_openmaic() {
 }
 
 # 停止进程（支持可选端口清理）
+# 仅停止本项目启动的进程，不影响其他项目
 stop_process() {
     local name="$1"
     local pid_file="$2"
@@ -229,9 +292,10 @@ stop_process() {
             if ! kill -0 "$pid" 2>/dev/null; then
                 log "$name 已停止"
                 rm -f "$pid_file"
-                # 清理端口残留进程（pnpm/next 子进程可能不会被父进程 kill 链式终止）
+                # 清理端口残留子进程（pnpm/next 子进程可能不会被父进程 kill 链式终止）
+                # 传递父进程PID，只杀同进程组的子进程
                 if [ -n "$port" ]; then
-                    kill_port "$port" "$name"
+                    kill_port "$port" "$name" "$pid"
                 fi
                 return 0
             fi
@@ -242,33 +306,60 @@ stop_process() {
         warn "$name 未响应，强制终止..."
         kill -9 "$pid" 2>/dev/null || true
         rm -f "$pid_file"
-        # 清理端口残留进程
+        # 清理端口残留子进程
         if [ -n "$port" ]; then
-            kill_port "$port" "$name"
+            kill_port "$port" "$name" "$pid"
         fi
         log "$name 已强制停止"
     else
         log "$name 未运行"
-        # 即使 PID 文件不存在，也尝试清理端口残留
+        # PID 文件不存在，但端口可能有本项目残留的子进程
+        # 不传父进程PID，此时kill_port会杀端口上所有进程（注意：仅用于本项目PID已死的残留场景）
         if [ -n "$port" ]; then
             kill_port "$port" "$name"
         fi
     fi
 }
 
-# 清理占用指定端口的进程
+# 清理占用指定端口的本项目残留子进程
+# 只杀属于本项目进程组的子进程，不影响其他项目
 kill_port() {
     local port="$1"
     local name="$2"
+    local parent_pid="${3:-}"  # 可选：父进程PID，用于过滤
     local pids
     pids=$(lsof -Pi :"$port" -sTCP:LISTEN -t 2>/dev/null || true)
-    if [ -n "$pids" ]; then
-        info "清理 $name 端口 $port 残留进程: $pids"
-        echo "$pids" | xargs kill -9 2>/dev/null || true
+    if [ -z "$pids" ]; then
+        return 0  # 端口无进程，无需清理
+    fi
+    
+    # 如果有父进程PID，只杀属于同一进程组的子进程
+    local pids_to_kill=""
+    if [ -n "$parent_pid" ]; then
+        # 获取与父进程同进程组的子进程
+        local pgid
+        pgid=$(ps -o pgid= -p "$parent_pid" 2>/dev/null | tr -d ' ' || true)
+        for pid in $pids; do
+            local pid_pgid
+            pid_pgid=$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d ' ' || true)
+            if [ "$pid_pgid" = "$pgid" ]; then
+                pids_to_kill="$pids_to_kill $pid"
+            fi
+        done
+    else
+        # 无父进程信息时，只清理端口上的进程（仅用于 stop 时本项目 PID 已死的场景）
+        pids_to_kill="$pids"
+    fi
+    
+    if [ -n "$pids_to_kill" ]; then
+        info "清理 $name 端口 $port 残留子进程:$pids_to_kill"
+        echo $pids_to_kill | xargs kill -9 2>/dev/null || true
         sleep 0.5
         # 验证端口是否已释放
         if lsof -Pi :"$port" -sTCP:LISTEN -t >/dev/null 2>&1; then
-            warn "端口 $port 仍有进程占用"
+            local remaining
+            remaining=$(lsof -Pi :"$port" -sTCP:LISTEN -t 2>/dev/null || true)
+            warn "端口 $port 仍有进程占用 (PID: $remaining)，可能属于其他项目"
         else
             log "端口 $port 已释放"
         fi
@@ -302,7 +393,21 @@ check_status() {
 # ─────────────────────────────────────────────────────────────────────────────
 
 cmd_start() {
-    log "启动 AILab 所有服务..."
+    local mode="dev"
+
+    # 解析参数
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --prod) mode="prod"; shift ;;
+            *) shift ;;
+        esac
+    done
+
+    if [ "$mode" = "prod" ]; then
+        log "启动 AILab 所有服务（生产模式）..."
+    else
+        log "启动 AILab 所有服务（开发模式）..."
+    fi
     echo ""
     
     # 激活 conda
@@ -313,7 +418,7 @@ cmd_start() {
     echo ""
     
     # 启动后端
-    start_backend || exit 1
+    start_backend "$mode" || exit 1
     echo ""
     
     # 启动 Worker
@@ -321,11 +426,11 @@ cmd_start() {
     echo ""
     
     # 启动前端
-    start_frontend
+    start_frontend "$mode"
     echo ""
     
     # 启动 OpenMAIC
-    start_openmaic
+    start_openmaic "$mode"
     echo ""
     
     # 显示状态
@@ -333,6 +438,21 @@ cmd_start() {
 }
 
 cmd_stop() {
+    local stop_redis=false
+    
+    # 解析参数
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --with-redis)
+                stop_redis=true
+                shift
+                ;;
+            *)
+                shift
+                ;;
+        esac
+    done
+    
     log "停止 AILab 所有服务..."
     echo ""
     
@@ -341,13 +461,19 @@ cmd_stop() {
     stop_process "ARQ Worker" "$PID_DIR/worker.pid"
     stop_process "后端" "$PID_DIR/backend.pid" "8897"
     
-    # Redis 不停止（可能是系统服务）
-    if [ -f "$PID_DIR/redis.pid" ]; then
-        if pid=$(is_process_running "$PID_DIR/redis.pid"); then
-            info "停止 Redis (PID: $pid)..."
-            kill "$pid" 2>/dev/null || true
-            rm -f "$PID_DIR/redis.pid"
-            log "Redis 已停止"
+    # Redis 默认不停止（可能是系统服务或被其他项目共用）
+    if [ "$stop_redis" = true ]; then
+        if [ -f "$PID_DIR/redis.pid" ]; then
+            if pid=$(is_process_running "$PID_DIR/redis.pid"); then
+                info "停止 Redis (PID: $pid)..."
+                kill "$pid" 2>/dev/null || true
+                rm -f "$PID_DIR/redis.pid"
+                log "Redis 已停止"
+            fi
+        fi
+    else
+        if [ -f "$PID_DIR/redis.pid" ]; then
+            info "Redis 默认不停止（可能被其他项目共用），如需停止请使用: ./start.sh stop --with-redis"
         fi
     fi
     
@@ -358,10 +484,10 @@ cmd_stop() {
 cmd_restart() {
     log "重启 AILab 所有服务..."
     echo ""
-    cmd_stop
+    cmd_stop "$@"
     echo ""
     sleep 1
-    cmd_start
+    cmd_start "$@"
 }
 
 cmd_status() {
@@ -437,6 +563,41 @@ cmd_logs() {
     esac
 }
 
+cmd_build() {
+    log "构建前端项目..."
+    echo ""
+    
+    # ── 构建 AILab 前端 ──
+    if [ -d "$ROOT_DIR/frontend" ]; then
+        info "构建 AILab 前端 (Vite)..."
+        cd "$ROOT_DIR/frontend"
+        npm run build || {
+            error "AILab 前端构建失败"
+            return 1
+        }
+        log "AILab 前端构建完成 → frontend/dist/"
+    else
+        warn "AILab 前端目录不存在，跳过"
+    fi
+    echo ""
+    
+    # ── 构建 OpenMAIC 前端 ──
+    if [ -d "$ROOT_DIR/OpenMAIC" ]; then
+        info "构建 OpenMAIC 前端 (Next.js)..."
+        cd "$ROOT_DIR/OpenMAIC"
+        pnpm build || {
+            error "OpenMAIC 前端构建失败"
+            return 1
+        }
+        log "OpenMAIC 前端构建完成 → OpenMAIC/.next/"
+    else
+        warn "OpenMAIC 目录不存在，跳过"
+    fi
+    
+    echo ""
+    log "所有前端构建完成"
+}
+
 cmd_clean() {
     log "清理临时文件..."
     
@@ -468,23 +629,27 @@ show_usage() {
     echo "║  用法: ./start.sh <命令>                                     ║"
     echo "║                                                              ║"
     echo "║  命令:                                                       ║"
-    echo "║    start       启动所有服务（默认）                          ║"
-    echo "║    stop        停止所有服务                                  ║"
+    echo "║    start       启动所有服务（开发模式，默认）                ║"
+    echo "║    stop        停止所有服务（不含Redis）                      ║"
     echo "║    restart     重启所有服务                                  ║"
     echo "║    status      查看服务状态                                  ║"
     echo "║    logs [服务]  查看日志 (backend|frontend|worker|redis|openmaic|all) ║"
+    echo "║    build       构建前端项目 (AILab + OpenMAIC)              ║"
     echo "║    clean       清理临时文件                                  ║"
     echo "║    help        显示此帮助信息                                ║"
     echo "║                                                              ║"
     echo "║  示例:                                                       ║"
-    echo "║    ./start.sh                  # 启动所有服务                ║"
-    echo "║    ./start.sh start            # 启动所有服务                ║"
-    echo "║    ./start.sh stop             # 停止所有服务                ║"
+    echo "║    ./start.sh                  # 开发模式启动所有服务        ║"
+    echo "║    ./start.sh start            # 开发模式启动所有服务        ║"
+    echo "║    ./start.sh start --prod     # 生产模式（构建后启动）      ║"
+    echo "║    ./start.sh stop --with-redis  # 停止服务并停止Redis       ║"
     echo "║    ./start.sh restart          # 重启所有服务                ║"
+    echo "║    ./start.sh restart --prod   # 生产模式重启所有服务        ║"
     echo "║    ./start.sh status           # 查看服务状态                ║"
     echo "║    ./start.sh logs backend     # 查看后端日志                ║"
     echo "║    ./start.sh logs openmaic    # 查看 OpenMAIC 日志          ║"
     echo "║    ./start.sh logs all         # 查看所有日志                ║"
+    echo "║    ./start.sh build           # 构建所有前端项目             ║"
     echo "║    ./start.sh clean            # 清理临时文件                ║"
     echo "║                                                              ║"
     echo "╚══════════════════════════════════════════════════════════════╝"
@@ -499,13 +664,16 @@ COMMAND="${1:-start}"
 
 case "$COMMAND" in
     start)
-        cmd_start
+        shift
+        cmd_start "$@"
         ;;
     stop)
-        cmd_stop
+        shift  # 移除 'stop'
+        cmd_stop "$@"
         ;;
     restart)
-        cmd_restart
+        shift
+        cmd_restart "$@"
         ;;
     status)
         cmd_status
@@ -515,6 +683,9 @@ case "$COMMAND" in
         ;;
     clean)
         cmd_clean
+        ;;
+    build)
+        cmd_build
         ;;
     help|--help|-h)
         show_usage

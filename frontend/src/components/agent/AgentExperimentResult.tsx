@@ -50,7 +50,7 @@ const AgentExperimentResult: React.FC<AgentExperimentResultProps> = ({ result, l
     return <Empty description="暂无实验结果" />
   }
 
-  const { metrics, visualization, model_info, response, steps, final_answer } = result
+  const { metrics, visualization, model_info, response } = result
 
   // 根据 visualization type 渲染不同的展示
   const renderVisualization = () => {
@@ -84,7 +84,7 @@ const AgentExperimentResult: React.FC<AgentExperimentResultProps> = ({ result, l
       <div>
         <h4 style={{ color: '#e5e7eb', marginBottom: 16 }}>执行步骤</h4>
         <Timeline
-          items={traceSteps.map((step: any, index: number) => ({
+          items={traceSteps.map((step: any, _index: number) => ({
             color: step.observation ? 'green' : 'blue',
             children: (
               <div style={{ color: '#9ca3af' }}>
