@@ -284,6 +284,10 @@ stop_process() {
     local port="${3:-}"
     
     if pid=$(is_process_running "$pid_file"); then
+        # 在 kill 之前提前采集 PGID，避免进程死后无法查询
+        local pgid
+        pgid=$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d ' ' || true)
+        
         info "停止 $name (PID: $pid)..."
         kill "$pid" 2>/dev/null || true
         
@@ -293,9 +297,9 @@ stop_process() {
                 log "$name 已停止"
                 rm -f "$pid_file"
                 # 清理端口残留子进程（pnpm/next 子进程可能不会被父进程 kill 链式终止）
-                # 传递父进程PID，只杀同进程组的子进程
+                # 传递 PGID，只杀同进程组的子进程
                 if [ -n "$port" ]; then
-                    kill_port "$port" "$name" "$pid"
+                    kill_port "$port" "$name" "$pgid"
                 fi
                 return 0
             fi
@@ -308,48 +312,51 @@ stop_process() {
         rm -f "$pid_file"
         # 清理端口残留子进程
         if [ -n "$port" ]; then
-            kill_port "$port" "$name" "$pid"
+            kill_port "$port" "$name" "$pgid"
         fi
         log "$name 已强制停止"
     else
         log "$name 未运行"
-        # PID 文件不存在，但端口可能有本项目残留的子进程
-        # 不传父进程PID，此时kill_port会杀端口上所有进程（注意：仅用于本项目PID已死的残留场景）
+        # PID 文件不存在，无法确认端口上的进程是否属于本项目
+        # 为避免误杀其他项目，仅告警提示用户手动处理
         if [ -n "$port" ]; then
-            kill_port "$port" "$name"
+            local pids
+            pids=$(lsof -Pi :"$port" -sTCP:LISTEN -t 2>/dev/null || true)
+            if [ -n "$pids" ]; then
+                warn "$name 端口 $port 仍有进程占用 (PID: $pids)，无法确认是否属于本项目，未自动清理"
+                warn "如需清理，请手动处理: lsof -Pi :$port -sTCP:LISTEN"
+            fi
         fi
     fi
 }
 
 # 清理占用指定端口的本项目残留子进程
-# 只杀属于本项目进程组的子进程，不影响其他项目
+# 通过 PGID 精确过滤，只杀属于本项目进程组的子进程，不影响其他项目
 kill_port() {
     local port="$1"
     local name="$2"
-    local parent_pid="${3:-}"  # 可选：父进程PID，用于过滤
+    local pgid="${3:-}"  # 可选：进程组 PGID，用于过滤
     local pids
     pids=$(lsof -Pi :"$port" -sTCP:LISTEN -t 2>/dev/null || true)
     if [ -z "$pids" ]; then
         return 0  # 端口无进程，无需清理
     fi
     
-    # 如果有父进程PID，只杀属于同一进程组的子进程
-    local pids_to_kill=""
-    if [ -n "$parent_pid" ]; then
-        # 获取与父进程同进程组的子进程
-        local pgid
-        pgid=$(ps -o pgid= -p "$parent_pid" 2>/dev/null | tr -d ' ' || true)
-        for pid in $pids; do
-            local pid_pgid
-            pid_pgid=$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d ' ' || true)
-            if [ "$pid_pgid" = "$pgid" ]; then
-                pids_to_kill="$pids_to_kill $pid"
-            fi
-        done
-    else
-        # 无父进程信息时，只清理端口上的进程（仅用于 stop 时本项目 PID 已死的场景）
-        pids_to_kill="$pids"
+    # 必须有 PGID 才能安全过滤，避免误杀其他项目进程
+    if [ -z "$pgid" ]; then
+        warn "$name 端口 $port 有进程占用 (PID: $pids)，但无 PGID 信息，跳过自动清理以免影响其他项目"
+        return 0
     fi
+    
+    # 只杀属于同一进程组的子进程
+    local pids_to_kill=""
+    for pid in $pids; do
+        local pid_pgid
+        pid_pgid=$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d ' ' || true)
+        if [ "$pid_pgid" = "$pgid" ]; then
+            pids_to_kill="$pids_to_kill $pid"
+        fi
+    done
     
     if [ -n "$pids_to_kill" ]; then
         info "清理 $name 端口 $port 残留子进程:$pids_to_kill"
