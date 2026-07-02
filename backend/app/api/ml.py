@@ -30,6 +30,7 @@ MODULE = "ml"
 
 UPLOAD_DIR = Path(__file__).parent.parent.parent.parent / "uploads"
 CODE_DIR = UPLOAD_DIR.parent / "codes"
+ALLOWED_SCRIPT_PREFIX = str(CODE_DIR.resolve())
 
 
 def load_ml_templates():
@@ -254,6 +255,12 @@ def run_experiment(
             if not script_path or not Path(script_path).exists():
                 raise ValueError("脚本文件不存在")
 
+            # 安全校验：只允许执行 codes/ 目录下的脚本
+            allowed_dir = CODE_DIR.resolve()
+            resolved_path = Path(script_path).resolve()
+            if not str(resolved_path).startswith(str(allowed_dir)):
+                raise ValueError("不允许执行该路径的脚本")
+
             # 构建命令
             cmd = [sys.executable, script_path]
 
@@ -262,9 +269,10 @@ def run_experiment(
             if dataset_path:
                 cmd.extend(["--dataset", dataset_path])
 
+            timeout = (exp.config or {}).get("timeout", settings.ML_TIMEOUT)
             proc = subprocess.run(
                 cmd,
-                capture_output=True, text=True, timeout=60
+                capture_output=True, text=True, timeout=timeout
             )
 
             # 脚本模式也生成图表数据

@@ -114,7 +114,7 @@ def build_experiment_update(experiment_id: int, status: str, data: dict = None) 
         "experiment_id": experiment_id,
         "status": status,
         "data": data or {},
-        "timestamp": json.dumps({"__type__": "datetime", "value": str(__import__('datetime').datetime.utcnow())})
+        "timestamp": datetime.utcnow().isoformat()
     }
 
 
@@ -125,7 +125,7 @@ def build_experiment_log(experiment_id: int, log_line: str, level: str = "info")
         "experiment_id": experiment_id,
         "level": level,
         "message": log_line,
-        "timestamp": json.dumps({"__type__": "datetime", "value": str(__import__('datetime').datetime.utcnow())})
+        "timestamp": datetime.utcnow().isoformat()
     }
 
 
@@ -136,5 +136,5 @@ def build_notification(title: str, message: str, notification_type: str = "info"
         "notification_type": notification_type,  # info, success, warning, error
         "title": title,
         "message": message,
-        "timestamp": json.dumps({"__type__": "datetime", "value": str(__import__('datetime').datetime.utcnow())})
+        "timestamp": datetime.utcnow().isoformat()
     }

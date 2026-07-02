@@ -69,36 +69,31 @@ async def get_current_user(
     获取当前用户（依赖注入）
     无 token 时返回默认 Guest 用户，支持单用户模式
     """
-    # 无 token 或 token 无效时，返回默认用户
-    if not token:
-        # 尝试获取默认用户
+    # 辅助函数：获取或创建 Guest 用户
+    def _resolve_guest():
         user = db.query(User).filter(User.id == DEFAULT_GUEST_USER_ID).first()
         if user:
             return user
-        # 如果默认用户不存在，创建一个
         return _create_default_user(db)
 
+    # 无 token 时返回 Guest
+    if not token:
+        return _resolve_guest()
+
+    # token 无效时返回 Guest
     payload = decode_access_token(token)
     if payload is None:
-        # token 无效时也返回默认用户
-        user = db.query(User).filter(User.id == DEFAULT_GUEST_USER_ID).first()
-        if user:
-            return user
-        return _create_default_user(db)
+        return _resolve_guest()
 
+    # payload 中没有 sub 时返回 Guest
     user_id: str = payload.get("sub")
     if user_id is None:
-        user = db.query(User).filter(User.id == DEFAULT_GUEST_USER_ID).first()
-        if user:
-            return user
-        return _create_default_user(db)
+        return _resolve_guest()
 
+    # 用户不存在时返回 Guest
     user = db.query(User).filter(User.id == int(user_id)).first()
     if user is None:
-        user = db.query(User).filter(User.id == DEFAULT_GUEST_USER_ID).first()
-        if user:
-            return user
-        return _create_default_user(db)
+        return _resolve_guest()
 
     if not user.is_active:
         raise HTTPException(

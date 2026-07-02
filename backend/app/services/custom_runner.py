@@ -19,7 +19,9 @@ import pandas as pd
 from app.models.database import SessionLocal
 from app.models.db import Experiment
 
-# 全局任务存储（实际项目中应使用 Redis 或数据库）
+# ⚠️ 警告：TASKS 是进程内内存字典，在多 Uvicorn worker / 进程环境下不共享。
+#   threading.Thread 在 asyncio 框架中启动后台线程，无法被 await 或异常传播到调用方。
+#   生产环境应使用 Redis（ARQ 已集成）替代此实现。
 TASKS: Dict[str, Dict[str, Any]] = {}
 
 
@@ -388,7 +390,19 @@ def get_experiment_status(experiment_id: str) -> Dict[str, Any]:
     task = CustomExperimentRunner.get_task(experiment_id)
     if not task:
         print(f"[DEBUG] task not found for {experiment_id}", file=sys.stderr)
-        return None
+        return {
+            "id": experiment_id,
+            "status": "not_found",
+            "created_at": None,
+            "started_at": None,
+            "completed_at": None,
+            "result": None,
+            "error": "任务不存在",
+            "metrics": {},
+            "stdout": "",
+            "stderr": "",
+            "images": [],
+        }
 
     print(f"[DEBUG] task found, status={task['status']}", file=sys.stderr)
     return {
