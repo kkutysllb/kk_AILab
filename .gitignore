@@ -79,3 +79,6 @@ OpenMAIC/tsconfig.tsbuildinfo
 
 # 数据文件（手动放置，不应纳入版本控制）
 backend/data/
+
+# 课件项目（知识视频工厂，本地大文件，不进仓库）
+videolab/
